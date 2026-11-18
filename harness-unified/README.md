@@ -4,6 +4,7 @@
 
 ```sh
 cd /Users/tiagogouvea/www/treinamento/Pulsar/harness-unified
+nvm use
 yarn harness validate
 yarn harness run
 ```
