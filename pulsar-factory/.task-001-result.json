@@ -1,0 +1,37 @@
+{
+  "taskId": "task-001",
+  "outcome": "ready_for_verification",
+  "summary": "Scaffold, design system e base mobile-only do Pulsar concluídos e reverificados neste bloco. Stack React 19 + TypeScript 5.8 + Vite 6 + Firebase 11 + Tailwind CSS 4 (via @tailwindcss/postcss), com Vitest (jsdom) e Playwright (5 projetos de navegador). Interface pt-BR mobile-first com alvos de 390px e 430px; telas largas só refluem (largura fluida, blocos empilham, sem navegação/recursos exclusivos de desktop). Neste ciclo: fechadas lacunas de fidelidade com o design oficial (tokens warning/surface-tint/inverse-primary e raios sm/md do front matter, algarismos tabulares em .stat-display, .input-field consumindo token de raio, remoção de chave duplicada no tailwind.config.ts), instalados os navegadores firefox/webkit e documentada a variável PORT para E2E. Suíte completa verde: lint 0 avisos, 13 testes unitários, tsc + vite build, 25/25 E2E em chromium/firefox/webkit/Pixel 7/iPhone 15.",
+  "changedFiles": [
+    "src/lib/design/tokens.ts",
+    "tailwind.config.ts",
+    "src/styles/globals.css",
+    "src/lib/design/tokens.test.ts",
+    "docs/DECISIONS.md",
+    "docs/IMPLEMENTATION-STATUS.md",
+    "HARNESS_COMMANDS.md",
+    ".task-001-result.json"
+  ],
+  "claimedChecks": [
+    "yarn lint: PASS (ESLint 9 flat config, 0 erros/warnings)",
+    "yarn test: PASS (Vitest, 3 arquivos, 13 testes)",
+    "yarn build: PASS (tsc sem erros + vite build ok)",
+    "PORT=3001 yarn test:e2e: PASS (25/25 em chromium, firefox, webkit, Mobile Chrome/Pixel 7, Mobile Safari/iPhone 15: sem overflow horizontal em 390px, 430px e 1440px; header operável por toque; sem chrome exclusivo de desktop)",
+    "Credenciais não versionadas: .env e secrets/ ignorados pelo Git (git check-ignore confirma)"
+  ],
+  "decisions": [
+    "Front matter do design/pulsar_bio_analytics/DESIGN.md é a fonte canônica dos tokens; cores nomeadas apenas na narrativa entram como tokens semânticos aditivos (ex.: warning #f59e0b)",
+    "Algarismos tabulares (font-variant-numeric: tabular-nums) aplicados a .stat-display conforme a regra de Tabular Figures do design",
+    "Raios sm (0.5rem) e md (1.5rem) do front matter expostos como tokens; .input-field consome --border-radius-sm em vez de valor fixo",
+    "E2E: PORT=3001 evita colisão com servidor externo na porta 3000 deste ambiente; navegadores firefox/webkit instalados via yarn playwright install",
+    "Manutenção das decisões anteriores do bloco (pipe Tailwind v4 via @config, AppShell só dentro do router, lockfile versionado, .env/secrets fora do Git)"
+  ],
+  "blockers": [],
+  "suggestedFollowUps": [
+    "Task-002: Security Rules do Firestore e estado do usuário",
+    "Task-002: Componentes de registro (Fatores/Resultados) reutilizando Button/Input/Chip/Toggle",
+    "Task-003: Motor estatístico determinístico e dashboard de insights",
+    "Ampliar E2E para o fluxo completo de onboarding e novos projetos mobile (Pixel 7 / iPhone 15)",
+    "Avaliar unificar os tokens de tipografia duplicados entre index.html e globals.css em fonte única de verdade"
+  ]
+}

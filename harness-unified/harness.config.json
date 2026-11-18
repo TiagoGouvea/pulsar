@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "id": "pulsar-unified",
+    "workspace": "../pulsar-unified"
+  },
+  "models": {
+    "coder-a": {
+      "adapter": "fake",
+      "modelId": "fake-a",
+      "family": "a"
+    },
+    "coder-b": {
+      "adapter": "fake",
+      "modelId": "fake-b",
+      "family": "b"
+    },
+    "judge-a": {
+      "adapter": "fake",
+      "modelId": "fake-c",
+      "family": "c"
+    },
+    "judge-b": {
+      "adapter": "fake",
+      "modelId": "fake-d",
+      "family": "d"
+    }
+  },
+  "roles": {
+    "implementer": {
+      "mode": "compare",
+      "models": [
+        "coder-a",
+        "coder-b"
+      ],
+      "judges": [
+        "judge-a",
+        "judge-b"
+      ],
+      "humanEvaluation": true
+    }
+  },
+  "budget": {
+    "limitMicros": "0"
+  }
+}

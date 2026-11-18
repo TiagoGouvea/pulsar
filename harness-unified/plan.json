@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "tasks": [
+    {
+      "id": "statistics",
+      "stageId": "3-insights",
+      "title": "Motor estatístico determinístico",
+      "description": "Implementar REQ-3-001 segundo a especificação funcional.",
+      "criteria": [
+        "Cobrir limiares abaixo, igual e acima do limite.",
+        "Preservar lacunas e tratar séries constantes e amostras insuficientes."
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "dashboard",
+      "stageId": "3-insights",
+      "title": "Dashboard de insights",
+      "description": "Implementar REQ-3-002 preservando o fluxo de registro.",
+      "criteria": [
+        "Informar período, tamanho da amostra e números verificáveis.",
+        "Apresentar estados de carregamento, erro e ausência de dados."
+      ],
+      "dependencies": [
+        "statistics"
+      ]
+    }
+  ]
+}

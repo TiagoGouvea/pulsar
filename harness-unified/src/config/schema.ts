@@ -1,0 +1,68 @@
+import { z } from "zod";
+
+export const roles = ["planner", "testAuthor", "implementer", "functionalReviewer", "visualReviewer", "securityReviewer", "judge", "diagnostic", "testRepair", "responseFormatter", "stageAnalyst"] as const;
+export const roleSchema = z.enum(roles);
+const aliasList = z.array(z.string().min(1)).min(1).refine(items => new Set(items).size === items.length, "Aliases duplicados.");
+export const policySchema = z.object({
+  mode: z.enum(["single", "compare"]),
+  models: aliasList,
+  fallbackModels: z.array(z.string()).default([]),
+  judges: z.array(z.string()).default([]),
+  humanEvaluation: z.boolean().default(false),
+}).superRefine((policy, ctx) => {
+  if (policy.mode === "single" && policy.models.length !== 1) ctx.addIssue({ code: "custom", message: "Modo single exige um modelo." });
+  if (policy.mode === "compare" && policy.models.length < 2) ctx.addIssue({ code: "custom", message: "Comparação exige pelo menos dois modelos." });
+  if (new Set(policy.judges).size !== policy.judges.length || policy.judges.some(alias => policy.models.includes(alias))) ctx.addIssue({ code: "custom", message: "Julgadores devem ser distintos e externos aos candidatos." });
+});
+export const taskSchema = z.object({
+  id: z.string().regex(/^[\w-]+$/),
+  stageId: z.string(),
+  title: z.string().min(1),
+  description: z.string().min(1),
+  dependencies: z.array(z.string()).default([]),
+  criteria: z.array(z.string().min(1)).min(1),
+});
+export const planSchema = z.object({ schemaVersion: z.literal(1), tasks: z.array(taskSchema) }).superRefine((plan, ctx) => {
+  const ids = new Set(plan.tasks.map(task => task.id));
+  if (ids.size !== plan.tasks.length) ctx.addIssue({ code: "custom", message: "IDs de tarefa duplicados." });
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const visit = (id: string): void => {
+    if (visiting.has(id)) throw new Error("Dependência circular.");
+    if (visited.has(id)) return;
+    visiting.add(id);
+    for (const dep of plan.tasks.find(task => task.id === id)?.dependencies ?? []) {
+      if (!ids.has(dep)) throw new Error(`Dependência inexistente ${dep}.`);
+      visit(dep);
+    }
+    visiting.delete(id);
+    visited.add(id);
+  };
+  try { for (const id of ids) visit(id); }
+  catch (error) { ctx.addIssue({ code: "custom", message: String(error) }); }
+});
+const policyMap = z.partialRecord(roleSchema, policySchema);
+export const configSchema = z.object({
+  schemaVersion: z.literal(1),
+  project: z.object({ id: z.string(), workspace: z.string(), timezone: z.string().default("America/Sao_Paulo") }),
+  models: z.record(z.string(), z.object({ adapter: z.enum(["fake", "pi", "codex"]), modelId: z.string(), family: z.string() })),
+  roles: policyMap,
+  stages: z.record(z.string(), policyMap).default({}),
+  tasks: z.record(z.string(), policyMap).default({}),
+  budget: z.object({ limitMicros: z.string().regex(/^\d+$/) }),
+}).superRefine((config, ctx) => {
+  const maps = [config.roles, ...Object.values(config.stages), ...Object.values(config.tasks)];
+  for (const map of maps) for (const [role, policy] of Object.entries(map)) {
+    for (const alias of [...policy.models, ...policy.fallbackModels, ...policy.judges]) {
+      if (!config.models[alias]) ctx.addIssue({ code: "custom", message: `Modelo desconhecido ${alias}.` });
+    }
+    if (policy.mode === "compare" && policy.judges.length < (role === "implementer" ? 2 : 1)) ctx.addIssue({ code: "custom", message: `Julgadores insuficientes para ${role}.` });
+  }
+});
+export type HarnessConfig = z.infer<typeof configSchema>;
+export type Role = z.infer<typeof roleSchema>;
+export function resolvePolicy(config: HarnessConfig, role: Role, stageId: string, taskId: string) {
+  const policy = config.tasks[taskId]?.[role] ?? config.stages[stageId]?.[role] ?? config.roles[role];
+  if (!policy) throw new Error(`Papel sem configuração ${role}.`);
+  return policy;
+}

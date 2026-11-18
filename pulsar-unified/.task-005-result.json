@@ -1,0 +1,33 @@
+{
+  "taskId": "task-005",
+  "outcome": "ready_for_verification",
+  "summary": "Correção do bloqueio apontado na revisão independente da task-005 (REQ-2-001): os inputs de faixa ideal (idealMin/idealMax) do formulário de indicador ainda usavam disabled={frozen} e ficavam inacessíveis depois do primeiro registro, contrariando o critério de que direção/faixa ideal permanecem editáveis. A desabilitação foi removida dos dois inputs; o congelamento estrutural continua bloqueando grupo, tipo de resposta, unidade, escala/opções, frequência e agregação via firstEntryAt, enquanto nome, sigla, emoji, ordem, status e direção/faixa ideal seguem editáveis. Foram adicionados dois testes de regressão em EditIndicatorPage.test.tsx: editar uma faixa existente de um Resultado congelado e escolher uma faixa nova quando não havia faixa prévia (incluindo o bloqueio de salvar sem os valores obrigatórios). As Rules já aceitavam idealRange com histórico; não foi necessário alterá-las. O restante da implementação da task-005 (quatro tipos de resposta, validações/frequência/agregações, congelamento após o primeiro registro, arquivamento/restauração e reordenação) permanece como estava e foi aprovado na revisão.",
+  "changedFiles": [
+    "docs/IMPLEMENTATION-STATUS-TASK-005.md",
+    "src/components/indicators/IndicatorForm.tsx",
+    "src/pages/indicators/EditIndicatorPage.test.tsx",
+    ".task-005-result.json"
+  ],
+  "claimedChecks": [
+    "yarn lint: PASS (0 erros/avisos, --max-warnings 0)",
+    "yarn typecheck: PASS (app + functions)",
+    "yarn test: PASS (108 Vitest + 15 functions + 103 Rules + 7 exclusão com emuladores)",
+    "yarn build: PASS (tsc + functions + vite build)",
+    "E2E_PORT=3115 yarn test:e2e:emulators: PASS (85/85 em Chromium, Firefox, WebKit, Pixel 7 e iPhone 15, com Auth/Firestore emulados e reflow 390/430/1440 px)",
+    "git diff --check -- pulsar-codex: PASS (sem erros de whitespace)"
+  ],
+  "decisions": [
+    "Os inputs de faixa ideal deixaram de ser desabilitados por frozen. A especificação 4.1 mantém direção/faixa ideal editáveis após o primeiro registro, e buildIndicatorPatch e as Rules já permitiam essa atualização; o bloqueio era apenas um erro de UI.",
+    "O congelamento estrutural permanece inalterado: firstEntryAt funciona como catraca nas Rules e buildIndicatorPatch ignora grupo, tipo, frequência, agregação e configuração de valor quando há histórico; o formulário segue desabilitando esses campos.",
+    "A correção não relaxou validações: faixa ideal continua restrita a Resultados de escala ou número, exige mínimo e máximo numéricos, mínimo <= máximo e respeito aos limites da escala/unidade.",
+    "Foram cobertos os dois cenários sugeridos pela revisão: edição de faixa já existente em Resultado congelado e criação de faixa nova a partir de direção sem faixa, com o erro de obrigatoriedade antes do preenchimento.",
+    "Nenhuma alteração em firestore.rules foi necessária; a suíte de Rules continua passando integralmente.",
+    "Permanece o contrato com a task-006 (REQ-2-002): gravar firstEntryAt com serverTimestamp() no mesmo batch da primeira entrada de cada indicador."
+  ],
+  "blockers": [],
+  "suggestedFollowUps": [
+    "Task-006 (REQ-2-002): gravar firstEntryAt: serverTimestamp() no mesmo batch da primeira entrada de cada indicador, ativando o congelamento em produção.",
+    "Adicionar um cenário E2E de congelamento com faixa ideal quando a task-006 criar entradas reais, cobrindo o fluxo ponta a ponta com histórico.",
+    "O botão global de siglas do Header continua decorativo; a alternância global sigla/nome é REQ-2-002 (task-006)."
+  ]
+}

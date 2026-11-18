@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "b778d39524fb4ae08093e13d3f41ba3c24ffb590",
+  "sourceTree": "760031129aa02a436a7b92d1627bf17ed7cf5035",
+  "sourceProject": "pulsar-codex",
+  "branch": "3-insights",
+  "targets": [
+    "pulsar-unified",
+    "pulsar-factory"
+  ],
+  "harnessSources": {
+    "codex": "harness-codex",
+    "claude": "harness-claude",
+    "commit": "b778d39524fb4ae08093e13d3f41ba3c24ffb590"
+  }
+}

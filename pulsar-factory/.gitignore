@@ -1,0 +1,24 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+build
+functions/lib
+.firebase
+
+# Environment & secrets (never version credentials)
+.env
+.env.*
+!.env.example
+.secrets
+secrets
+
+# Editor & OS noise
+.DS_Store
+*.log
+
+# Test artifacts
+test-results
+playwright-report
+coverage
