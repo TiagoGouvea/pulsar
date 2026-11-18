@@ -52,5 +52,14 @@ export async function applicationEnvironment(cwd: string, fallbackVersion = "22"
   const executable = result.stdout.trim();
   if (!path.isAbsolute(executable) || !existsSync(executable)) throw new Error("nvm retornou um executável Node inválido.");
   const bin = path.dirname(executable);
-  return { ...inherited, PATH: `${bin}${path.delimiter}${inherited.PATH ?? ""}`, NVM_DIR: nvmDir, NVM_BIN: bin };
+  // Yarn lifecycle wrappers hardcode the parent's Node, even after PATH changes.
+  const inheritedPaths = (inherited.PATH ?? "").split(path.delimiter).filter(directory => !path.basename(directory).startsWith("yarn--"));
+  return {
+    ...inherited,
+    PATH: [bin, ...inheritedPaths].join(path.delimiter),
+    NODE: executable,
+    npm_node_execpath: executable,
+    NVM_DIR: nvmDir,
+    NVM_BIN: bin,
+  };
 }

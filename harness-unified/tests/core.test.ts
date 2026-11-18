@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, appendFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, appendFileSync, rmSync, writeFileSync, mkdirSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { EventStore } from "../src/state/store.js";
@@ -134,5 +134,29 @@ await test("application Node is selected through nvm and inherited by child scri
     assert.equal(child.code, 0);
     assert.equal(child.stdout.trim(), process.execPath);
     await assert.rejects(applicationEnvironment(root, "22", { ...process.env, NVM_DIR: path.join(root, "absent") }), /nvm install/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+await test("application Yarn bypasses lifecycle wrappers pinned to parent Node", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "unified-yarn-wrapper-"));
+  try {
+    const nvm = path.join(root, "nvm");
+    const wrapper = path.join(root, "yarn--parent");
+    const realBin = path.join(root, "bin");
+    for (const dir of [nvm, wrapper, realBin]) mkdirSync(dir);
+    writeFileSync(path.join(nvm, "nvm.sh"), 'nvm() { printf "%s\\n" "$HARNESS_TEST_NODE"; }\n');
+    writeFileSync(path.join(wrapper, "yarn"), '#!/bin/sh\nprintf "WRONG_NODE\\n"\n');
+    writeFileSync(path.join(realBin, "yarn"), '#!/usr/bin/env node\nconsole.log(process.execPath);\n');
+    for (const dir of [wrapper, realBin]) chmodSync(path.join(dir, "yarn"), 0o755);
+    const inherited = { ...process.env, NVM_DIR: nvm, HARNESS_TEST_NODE: process.execPath, NODE: "/wrong/node", npm_node_execpath: "/wrong/node", PATH: [wrapper, realBin, process.env.PATH ?? ""].join(path.delimiter) };
+    const before = await processCommand(["yarn"], root, "", 10_000, inherited);
+    assert.equal(before.stdout.trim(), "WRONG_NODE");
+    const env = await applicationEnvironment(root, "22", inherited);
+    const after = await processCommand(["yarn"], root, "", 10_000, env);
+    assert.equal(after.code, 0);
+    assert.equal(after.stdout.trim(), process.execPath);
+    assert.equal(env.NODE, process.execPath);
+    assert.equal(env.npm_node_execpath, process.execPath);
+    assert.ok(!env.PATH.split(path.delimiter).includes(wrapper));
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
