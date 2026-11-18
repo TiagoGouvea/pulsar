@@ -5,7 +5,7 @@ import { configSchema, planSchema, resolvePolicy } from "./config/schema.js";
 import { EventStore, atomicJson } from "./state/store.js";
 import { invokeWorker } from "./worker.js";
 import { Budget } from "./state/budget.js";
-import { checked, processCommand } from "./process.js";
+import { applicationEnvironment, checked, processCommand } from "./process.js";
 import { assessmentSchema, consolidate } from "./comparison.js";
 import { terminalLog } from "./terminal.js";
 
@@ -59,10 +59,12 @@ export async function runTask(root: string, taskId?: string) {
       if (model.adapter === "pi" && !process.env[model.credentialEnv]) throw new Error(`Credencial ausente ${model.credentialEnv}.`);
     }
     const prompt = taskContext(root, task);
-    const base = await checked(["git", "rev-parse", "HEAD"], repo);
     const taskDir = path.join(store.directory, "tasks", task.id);
     mkdirSync(taskDir, { recursive: true });
     const manifestPath = path.join(taskDir, "manifest.json");
+    const saved = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) as { base: string; protocolHash: string } : undefined;
+    const base = saved?.base ?? await checked(["git", "rev-parse", "HEAD"], repo);
+    if (await checked(["git", "rev-parse", `${base}:${relative}`], repo) !== await checked(["git", "rev-parse", `HEAD:${relative}`], repo)) throw new Error("Aplicação mudou desde a base do ensaio. Revalide antes de retomar.");
     const protocol = { base, branch, task, policy, models: config.models };
     const protocolHash = createHash("sha256").update(JSON.stringify(protocol)).digest("hex");
     if (existsSync(manifestPath)) {
@@ -83,12 +85,14 @@ export async function runTask(root: string, taskId?: string) {
       const cwd = path.join(tree, relative);
       console.log("");
       terminalLog(`${task.title} · candidato ${id} · ${alias}`, { tone: "blue" });
-      await checked(["yarn", "install", "--frozen-lockfile"], cwd, 600_000);
-      await invokeWorker({ store, config, alias, cwd, taskId: task.id, role: "implementer", prompt, readOnly: false });
+      const applicationEnv = await applicationEnvironment(cwd, config.project.nodeVersion);
+      terminalLog(`Node da aplicação · ${await checked(["node", "--version"], cwd, 30_000, applicationEnv)}`, { tone: "cyan" });
+      await checked(["yarn", "install", "--frozen-lockfile"], cwd, 600_000, applicationEnv);
+      await invokeWorker({ store, config, alias, cwd, taskId: task.id, role: "implementer", prompt, readOnly: false, applicationEnv });
       const gateResults = [];
       for (const command of ["typecheck", "lint", "test", "build", "test:e2e:emulators"]) {
         terminalLog(`${task.id} · candidato ${id} · gate ${command}`, { tone: "cyan" });
-        const result = await processCommand(["yarn", command], cwd);
+        const result = await processCommand(["yarn", command], cwd, "", undefined, applicationEnv);
         gateResults.push({ command, ...result });
         if (result.code !== 0 || result.timedOut) break;
       }
@@ -139,10 +143,14 @@ export async function acceptTask(root: string, taskId: string, candidateId: stri
     if (!candidate || !candidate.gatesPassed || !comparison.result.eligible.includes(candidateId)) throw new Error("Candidato sem elegibilidade para integração.");
     const repo = await checked(["git", "rev-parse", "--show-toplevel"], root);
     if (await checked(["git", "branch", "--show-current"], repo) !== comparison.branch) throw new Error("Branch mudou.");
-    if (await checked(["git", "rev-parse", "HEAD"], repo) !== comparison.base) throw new Error("Base avançou. Revalide a integração antes do aceite.");
+    const current = await checked(["git", "rev-parse", "HEAD"], repo);
+    const config = configSchema.parse(JSON.parse(readFileSync(path.join(root, "harness.config.json"), "utf8")));
+    const relative = path.relative(repo, path.resolve(root, config.project.workspace));
+    if (await checked(["git", "rev-parse", `${comparison.base}:${relative}`], repo) !== await checked(["git", "rev-parse", `HEAD:${relative}`], repo)) throw new Error("Aplicação mudou desde os gates. Revalide a integração antes do aceite.");
     if (await checked(["git", "status", "--porcelain"], candidate.cwd)) throw new Error("Candidato alterado após os gates.");
     if (await checked(["git", "rev-parse", "HEAD"], candidate.cwd) !== candidate.revision) throw new Error("Revisão do candidato mudou.");
-    await checked(["git", "merge", "--ff-only", candidate.revision], repo);
+    if (current === comparison.base) await checked(["git", "merge", "--ff-only", candidate.revision], repo);
+    else await checked(["git", "cherry-pick", candidate.revision], repo);
     store.append("task.accepted", { taskId, candidateId, revision: candidate.revision, actor: "human" }, `accept:${taskId}`);
     store.snapshot({ phase: "paused", accepted: taskId, next: "yarn harness run" });
     console.log("Candidato integrado. Execute yarn harness run para a próxima tarefa.");

@@ -1,4 +1,4 @@
-import { createAgentSession, ModelRuntime, SessionManager } from "@earendil-works/pi-coding-agent";
+import { createAgentSession, createBashToolDefinition, ModelRuntime, SessionManager, type ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { InMemoryCredentialStore } from "@earendil-works/pi-ai";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
@@ -13,6 +13,7 @@ export const reflectionPrompt = "O trabalho deste turno foi congelado. Responda 
 export async function invokeWorker(options: {
   store: EventStore; config: HarnessConfig; alias: string; cwd: string;
   taskId: string; role: string; prompt: string; readOnly: boolean;
+  applicationEnv?: NodeJS.ProcessEnv;
 }) {
   const { store, config, alias, cwd, taskId, role, prompt, readOnly } = options;
   const model = config.models[alias];
@@ -32,7 +33,7 @@ export async function invokeWorker(options: {
     let usage: unknown;
     if (model.adapter === "codex") {
       requestStarted = true;
-      const result = await processCommand(["codex", "exec", "--json", "-m", model.modelId, "-s", readOnly ? "read-only" : "workspace-write", "--skip-git-repo-check", "-C", cwd, "-"], cwd, prompt, model.timeoutMinutes * 60_000);
+      const result = await processCommand(["codex", "exec", "--json", "-m", model.modelId, "-s", readOnly ? "read-only" : "workspace-write", "--skip-git-repo-check", "-C", cwd, "-"], cwd, prompt, model.timeoutMinutes * 60_000, options.applicationEnv);
       atomicJson(path.join(artifact, "transcript.json"), result);
       const events = result.stdout.split("\n").filter(Boolean).map(line => {
         try { return JSON.parse(line) as Record<string, unknown>; }
@@ -50,7 +51,13 @@ export async function invokeWorker(options: {
       await runtime.setRuntimeApiKey(model.provider, credential);
       const resolved = runtime.getModel(model.provider, model.modelId);
       if (!resolved) throw new Error(`Modelo ausente no catálogo Pi: ${model.provider}/${model.modelId}.`);
-      const { session } = await createAgentSession({ cwd, modelRuntime: runtime, model: resolved, sessionManager: SessionManager.inMemory(), tools: readOnly ? ["read", "grep", "find", "ls"] : ["read", "bash", "edit", "write", "grep", "find", "ls"] });
+      const { session } = await createAgentSession({
+        cwd, modelRuntime: runtime, model: resolved, sessionManager: SessionManager.inMemory(),
+        tools: readOnly ? ["read", "grep", "find", "ls"] : ["read", "bash", "edit", "write", "grep", "find", "ls"],
+        customTools: !readOnly && options.applicationEnv ? [createBashToolDefinition(cwd, {
+          spawnHook: context => ({ ...context, env: { ...context.env, ...options.applicationEnv } }),
+        }) as unknown as ToolDefinition] : [],
+      });
       const outcome = { limitReached: false, timedOut: false };
       const timer = setTimeout(() => { outcome.timedOut = true; void session.abort(); }, model.timeoutMinutes * 60_000);
       const unsubscribe = session.subscribe(() => {

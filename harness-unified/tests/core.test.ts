@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, appendFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, appendFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { EventStore } from "../src/state/store.js";
@@ -10,7 +10,7 @@ import { importMirror } from "../src/state/import.js";
 import { planSchema } from "../src/config/schema.js";
 import { simulate } from "../src/simulation.js";
 import { taskContext, parseObject } from "../src/runner.js";
-import { processCommand } from "../src/process.js";
+import { applicationEnvironment, processCommand } from "../src/process.js";
 import { createHash } from "node:crypto";
 
 await test("replay preserves reservations and reconciles exactly once", () => {
@@ -117,4 +117,22 @@ await test("process runner preserves leading status spaces and sends stdin", asy
   const result = await processCommand([process.execPath, "-e", "process.stdin.on('data', chunk => process.stdout.write(' M ' + chunk))"], tmpdir(), "file.ts");
   assert.equal(result.code, 0);
   assert.equal(result.stdout, " M file.ts");
+});
+
+await test("application Node is selected through nvm and inherited by child scripts", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "unified-node-"));
+  const originalPath = process.env.PATH;
+  try {
+    const nvm = path.join(root, "nvm");
+    mkdirSync(nvm);
+    writeFileSync(path.join(nvm, "nvm.sh"), 'nvm() { [ "$1" = "which" ] && [ "$2" = "22" ] && printf "%s\\n" "$HARNESS_TEST_NODE"; }\n');
+    writeFileSync(path.join(root, ".nvmrc"), "22\n");
+    const env = await applicationEnvironment(root, "24", { ...process.env, NVM_DIR: nvm, HARNESS_TEST_NODE: process.execPath });
+    assert.ok(env.PATH.startsWith(path.dirname(process.execPath) + path.delimiter));
+    assert.equal(process.env.PATH, originalPath);
+    const child = await processCommand(["node", "-p", "process.execPath"], root, "", 10_000, env);
+    assert.equal(child.code, 0);
+    assert.equal(child.stdout.trim(), process.execPath);
+    await assert.rejects(applicationEnvironment(root, "22", { ...process.env, NVM_DIR: path.join(root, "absent") }), /nvm install/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });

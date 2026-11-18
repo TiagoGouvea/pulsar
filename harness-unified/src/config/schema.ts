@@ -49,7 +49,7 @@ const policyMap = z.partialRecord(roleSchema, policySchema);
 export const configSchema = z.object({
   schemaVersion: z.literal(1),
   environmentFile: z.string().optional(),
-  project: z.object({ id: z.string(), workspace: z.string(), timezone: z.string().default("America/Sao_Paulo") }),
+  project: z.object({ id: z.string(), workspace: z.string(), timezone: z.string().default("America/Sao_Paulo"), nodeVersion: z.string().default("22") }),
   models: z.record(z.string(), z.object({
     adapter: z.enum(["fake", "pi", "codex"]), modelId: z.string(), family: z.string(),
     provider: z.string().default("openrouter"), credentialEnv: z.string().default("OPENROUTER_API_KEY"),
