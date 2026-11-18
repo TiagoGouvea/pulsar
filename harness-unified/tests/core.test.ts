@@ -9,6 +9,9 @@ import { consolidate } from "../src/comparison.js";
 import { importMirror } from "../src/state/import.js";
 import { planSchema } from "../src/config/schema.js";
 import { simulate } from "../src/simulation.js";
+import { taskContext, parseObject } from "../src/runner.js";
+import { processCommand } from "../src/process.js";
+import { createHash } from "node:crypto";
 
 await test("replay preserves reservations and reconciles exactly once", () => {
   const root = mkdtempSync(path.join(tmpdir(), "unified-budget-"));
@@ -95,4 +98,23 @@ await test("simulation resumes without duplicate calls and preserves human compa
     assert.equal(store.events.filter(e => e.type === "comparison.prepared").length, 1);
     assert.throws(() => simulate(store, config, { ...plan, tasks: [] }), /mudou/);
   } finally { store.close(); rmSync(root, { recursive: true, force: true }); }
+});
+
+await test("productive context includes original source and refuses source drift", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "unified-context-"));
+  try {
+    const content = "Spearman exige 16 dias pareados e rho >= 0,55.";
+    writeFileSync(path.join(root, "source.md"), content);
+    const task = { id: "statistics", stageId: "3-insights", title: "Motor", description: "Implementar", criteria: ["Validar limiares"], sources: [{ path: "source.md", sha256: createHash("sha256").update(content).digest("hex") }] };
+    assert.ok(taskContext(root, task).includes(content));
+    writeFileSync(path.join(root, "source.md"), "Fonte alterada");
+    assert.throws(() => taskContext(root, task), /Fonte alterada/);
+    assert.deepEqual(parseObject('```json\n{"preference":"A"}\n```'), { preference: "A" });
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+await test("process runner preserves leading status spaces and sends stdin", async () => {
+  const result = await processCommand([process.execPath, "-e", "process.stdin.on('data', chunk => process.stdout.write(' M ' + chunk))"], tmpdir(), "file.ts");
+  assert.equal(result.code, 0);
+  assert.equal(result.stdout, " M file.ts");
 });

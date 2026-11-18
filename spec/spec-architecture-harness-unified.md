@@ -511,7 +511,7 @@ Os itens marcados possuem implementação ou evidência registrada. Os demais pe
 - [x] P00-02 Registrar commit e árvore aprovados de `pulsar-codex/`, especificações, design, regras e fixtures que formarão a base comum.
 - [x] P00-03 Registrar os commits de origem das peças Codex e Claude, incluindo as melhorias pós-etapa 2.
 - [ ] P00-04 Inventariar arquivos e estado que serão reaproveitados, preservando alterações locais existentes.
-- [ ] P00-05 Fixar o escopo das duas tarefas coesas da etapa 3 e a matriz requisito → tarefa → critério → evidência.
+- [x] P00-05 Fixar o escopo das duas tarefas coesas da etapa 3 e a matriz requisito → tarefa → critério → evidência.
 - [ ] P00-06 Definir tetos separados de preparação, execução do produto, comparações, reflexões e análise final, com total global autorizado.
 - [ ] P00-07 Definir a matriz inicial de modelos por papel e os ensaios planejados, incluindo os limites equivalentes de cada candidato.
 
@@ -729,3 +729,9 @@ Escolhas de implementação sugeridas neste documento incluem a estrutura intern
 - [Estado e espelho JSON do Codex](../harness-codex/src/state/store.ts), [executor Pi](../harness-codex/src/executors/pi.ts) e [relatórios](../harness-codex/src/reports/generator.ts).
 - [README da factory](https://github.com/zazencodes/zazencodes-season-3/blob/main/src/software-factory-claude-code-v2/README.md).
 - [Desenho da factory](https://github.com/zazencodes/zazencodes-season-3/blob/main/src/software-factory-claude-code-v2/DESIGN.md), [skill de referência](https://github.com/zazencodes/zazencodes-season-3/blob/main/src/software-factory-claude-code-v2/.claude/skills/factory/SKILL.md) e [script de estado e integração](https://github.com/zazencodes/zazencodes-season-3/blob/main/src/software-factory-claude-code-v2/factory/bin/job).
+
+## Registro de implementação do comando produtivo
+
+Em 2026-11-18, as tarefas statistics e dashboard foram enriquecidas com 15 e 11 critérios e snapshots por hash das três fontes oficiais. O CLI recebeu run, resume e accept, e o runtime recebeu adapters Pi e Codex CLI, worktrees destacadas, gates e chamada de dois julgadores. A configuração inicial usa quatro rotas Pi do catálogo local e teto global autorizado de US$ 12. A coleta da reflexão Pi encerra a sessão após salvar o relato.
+
+Tipos, lint, oito testes, build e validação das fontes passaram. A execução produtiva com provedores será iniciada pelo Tiago. A primeira execução real e a validação integral dos blocos correspondentes permanecem pendentes no checklist. A coleta estruturada de feedback humano, o painel e a factory ainda precisam dos blocos previstos.

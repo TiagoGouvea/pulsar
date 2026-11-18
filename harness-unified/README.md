@@ -1,43 +1,44 @@
 # Harness unified
 
-Implementação em andamento do plano em `../spec/spec-architecture-harness-unified.md`.
-
-## Bloco disponível
-
-O bloco inicial fornece configuração JSON validada, precedência por etapa e tarefa, plano com dependências, histórico JSONL com gravador exclusivo, importação do espelho Codex, reserva e conciliação financeira e consolidação de dois julgadores. O CLI também exercita o fluxo sintético de dois candidatos até a preparação das perguntas humanas.
+## Executar a etapa 3
 
 ```sh
-yarn install
+cd /Users/tiagogouvea/www/treinamento/Pulsar/harness-unified
 yarn harness validate
-yarn harness import ../harness-codex/.harness/runs/run-mvnyl7vo-04a32244/state.json
+yarn harness run
+```
+
+O Tiago inicia a execução no terminal. O comando começa pelo motor estatístico e prepara duas implementações em worktrees destacadas. Cada implementador recebe os critérios detalhados e os documentos oficiais com hashes verificados. Após instalar dependências, o harness roda typecheck, lint, testes, build e E2E em emuladores, e solicita dois julgamentos independentes.
+
+A configuração inicial usa Qwen Coder Next e GLM-5.3 para implementar e Gemini Flash e DeepSeek Flash para julgar. A configuração fica em `harness.config.json`. A existência dos modelos foi conferida no catálogo local Pi. As chamadas reais ainda precisam ser observadas durante o run do operador.
+
+O teto autorizado é US$ 12. O harness reserva o valor configurado antes de cada chamada, acompanha o custo estimado do SDK e mantém reservas incertas até conciliação. A cobrança final depende do provedor. O consumo reportado e a exposição financeira ficam no histórico JSONL.
+
+As credenciais são herdadas de `../harness-codex/.env` e sobrepõem variáveis homônimas do terminal. Para usar credenciais próprias, altere `environmentFile` e crie seu `.env` local.
+
+## Avaliar e continuar
+
+```sh
 yarn harness status
 yarn harness costs
-yarn harness simulate
-yarn verify
+yarn harness resume statistics
+yarn harness accept statistics A
+yarn harness run
 ```
 
-O ambiente atual compartilha temporariamente `node_modules` com `harness-codex` por um link local ignorado pelo Git. Uma instalação nova usa o `package.json` desta pasta.
+O formulário `avaliacao-statistics.md` contém cinco perguntas. Os caminhos de cada candidato, seus gates, diffs e votos ficam em `.harness/runs/3-insights/tasks/statistics/comparison.json`. Abra outro terminal no caminho `cwd` para testar a aplicação correspondente. O aceite recebe A ou B e verifica gates, revisão e branch antes de integrar por fast-forward. Após aceitar o motor, run inicia dashboard.
 
-A configuração entregue usa participantes `fake` e orçamento zero. A simulação grava resultados explicitamente sintéticos em `.harness/runs/simulation/`. A importação conserva o snapshot completo em `.harness/runs/preparation/inherited.json`, separado dos gastos novos. A origem também fica registrada por hash no histórico.
+A base e a configuração de um ensaio ficam congeladas. Alterações externas exigem revalidação. As worktrees são preservadas para diagnóstico e comparação.
 
-## Continuação da implementação
+No Pi, a reflexão ocorre após congelar a resposta, com ferramentas desativadas e encerramento posterior da sessão. A reflexão via continuação do Codex CLI ainda fica marcada como indisponível. O painel completo, o processamento estruturado das respostas humanas e a integração da factory continuam no checklist do plano.
 
-Permanecem pendentes os adapters reais Pi e Codex CLI, a execução produtiva em worktrees, os gates, a coleta real de reflexões, o painel, os comandos de aceite, a integração da factory e a execução comparativa da etapa 3. A simulação atual verifica o controle local e usa vereditos e reflexões sintéticos.
-
-As duas aplicações foram copiadas da base Codex. A configuração de portas, emuladores e serviços deve ser isolada no bloco de preparação dos ambientes antes de executar as trilhas em paralelo.
-
-## Recuperação e consulta
-
-O histórico `events.jsonl` é append-only. As reservas são persistidas antes das chamadas. Uma operação repetida conserva seu ID e conteúdo. Uma conciliação com conteúdo diferente exige investigação.
-
-Ao abrir o armazenamento, o PID da trava é conferido. Um processo ativo impede outro gravador. Uma cauda incompleta do histórico é guardada em arquivo para inspeção e a recuperação recebe evento próprio. Corrupção no meio do histórico interrompe a abertura com o arquivo preservado.
+## Desenvolvimento e histórico
 
 ```sh
-jq 'select(.type == "budget.reserved")' .harness/runs/preparation/events.jsonl
-jq '.mirror.approvals' .harness/runs/preparation/inherited.json
-jq '.questions' .harness/runs/simulation/comparisons/statistics/comparison.json
+yarn verify
+yarn harness import ../harness-codex/.harness/runs/run-mvnyl7vo-04a32244/state.json
 ```
 
-## Verificação do bloco inicial
+A importação preserva as evidências anteriores em `.harness/runs/preparation/inherited.json`. A execução produtiva usa o histórico separado de `3-insights`. O ambiente atual compartilha temporariamente node_modules com o harness Codex por um link ignorado. Em uma instalação nova, execute yarn install.
 
-Tipos, lint, seis testes e build aprovados em 2026-11-18. Importação real do snapshot Codex executada, com 15 tarefas e sete aprovações preservadas. A simulação das duas tarefas da etapa 3 chegou à fase `simulation_awaiting_human`.
+As verificações locais usam dados sintéticos e processos locais. A validação de inferência real será feita na execução iniciada pelo Tiago.

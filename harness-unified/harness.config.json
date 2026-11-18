@@ -6,24 +6,32 @@
   },
   "models": {
     "coder-a": {
-      "adapter": "fake",
-      "modelId": "fake-a",
-      "family": "a"
+      "adapter": "pi",
+      "provider": "openrouter",
+      "modelId": "qwen/qwen3-coder-next",
+      "family": "qwen",
+      "reservationMicros": "1500000"
     },
     "coder-b": {
-      "adapter": "fake",
-      "modelId": "fake-b",
-      "family": "b"
+      "adapter": "pi",
+      "provider": "openrouter",
+      "modelId": "z-ai/glm-5.3",
+      "family": "zhipu",
+      "reservationMicros": "2000000"
     },
     "judge-a": {
-      "adapter": "fake",
-      "modelId": "fake-c",
-      "family": "c"
+      "adapter": "pi",
+      "provider": "openrouter",
+      "modelId": "google/gemini-3.8-flash",
+      "family": "google",
+      "reservationMicros": "400000"
     },
     "judge-b": {
-      "adapter": "fake",
-      "modelId": "fake-d",
-      "family": "d"
+      "adapter": "pi",
+      "provider": "openrouter",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "family": "deepseek",
+      "reservationMicros": "400000"
     }
   },
   "roles": {
@@ -41,6 +49,7 @@
     }
   },
   "budget": {
-    "limitMicros": "0"
-  }
+    "limitMicros": "12000000"
+  },
+  "environmentFile": "../harness-codex/.env"
 }

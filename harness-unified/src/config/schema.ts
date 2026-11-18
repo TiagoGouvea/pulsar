@@ -21,6 +21,10 @@ export const taskSchema = z.object({
   description: z.string().min(1),
   dependencies: z.array(z.string()).default([]),
   criteria: z.array(z.string().min(1)).min(1),
+  requirementIds: z.array(z.string()).default([]),
+  scopeExclusions: z.array(z.string()).default([]),
+  contextSections: z.array(z.string()).default([]),
+  sources: z.array(z.object({ path: z.string(), sha256: z.string() })).default([]),
 });
 export const planSchema = z.object({ schemaVersion: z.literal(1), tasks: z.array(taskSchema) }).superRefine((plan, ctx) => {
   const ids = new Set(plan.tasks.map(task => task.id));
@@ -44,8 +48,14 @@ export const planSchema = z.object({ schemaVersion: z.literal(1), tasks: z.array
 const policyMap = z.partialRecord(roleSchema, policySchema);
 export const configSchema = z.object({
   schemaVersion: z.literal(1),
+  environmentFile: z.string().optional(),
   project: z.object({ id: z.string(), workspace: z.string(), timezone: z.string().default("America/Sao_Paulo") }),
-  models: z.record(z.string(), z.object({ adapter: z.enum(["fake", "pi", "codex"]), modelId: z.string(), family: z.string() })),
+  models: z.record(z.string(), z.object({
+    adapter: z.enum(["fake", "pi", "codex"]), modelId: z.string(), family: z.string(),
+    provider: z.string().default("openrouter"), credentialEnv: z.string().default("OPENROUTER_API_KEY"),
+    reservationMicros: z.string().regex(/^\d+$/).default("1000000"),
+    timeoutMinutes: z.number().positive().default(20),
+  })),
   roles: policyMap,
   stages: z.record(z.string(), policyMap).default({}),
   tasks: z.record(z.string(), policyMap).default({}),
