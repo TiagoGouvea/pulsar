@@ -43,3 +43,7 @@ yarn harness import ../harness-codex/.harness/runs/run-mvnyl7vo-04a32244/state.j
 A importação preserva as evidências anteriores em `.harness/runs/preparation/inherited.json`. A execução produtiva usa o histórico separado de `3-insights`. O ambiente atual compartilha temporariamente node_modules com o harness Codex por um link ignorado. Em uma instalação nova, execute yarn install.
 
 As verificações locais usam dados sintéticos e processos locais. A validação de inferência real será feita na execução iniciada pelo Tiago.
+
+## Problemas da etapa
+
+O registro persistente fica em `../evaluations/3-insights/problems.json`, com relatório humano em `../evaluations/3-insights/PROBLEMAS.md`. Cada problema principal recebe um ID preservado nas reincidências. As notas de validação local possuem contagem própria. O fechamento da etapa deve incorporar todos os itens, incluindo os já resolvidos, conforme as instruções de `AGENTS.md`.

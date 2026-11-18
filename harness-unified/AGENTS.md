@@ -7,3 +7,5 @@
 - Reflexões e retrospectivas são experimentais e ficam fora dos prompts produtivos.
 - Valide cada bloco concluído. Preserve alterações existentes e use caminhos explícitos nos commits.
 - Código, tipos e comentários em inglês. Documentação e mensagens em português.
+- Ao encontrar ou corrigir um problema da etapa 3, atualize `../evaluations/3-insights/problems.json` e o relatório `PROBLEMAS.md` na mesma pasta. Preserve o ID nas reincidências, registre evidências e conserve os problemas resolvidos no histórico.
+- No fechamento da etapa 3, confira todos os incidentes e notas de validação desse registro e apresente a contagem, a lista completa, o estado de cada item, as intervenções e os custos confirmados ou incertos conhecidos. Relacione o registro à retrospectiva e à comparação final das trilhas.

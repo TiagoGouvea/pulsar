@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "stageId": "3-insights",
+  "updated": "2026-11-18",
+  "scope": "Problemas de entrega, configuração, implementação e execução do harness desde sua preparação até o fechamento da etapa 3.",
+  "countingRule": "Cada ID representa um problema principal distinto. Repetições conservam o ID e recebem ocorrência. INC-3-004 registra a falta inicial de seleção Node; INC-3-006 registra a correção incompleta causada pelo wrapper Yarn. Notas de validação local têm IDs VAL e contagem própria. Problemas abertos permanecem no relatório até depois da resolução.",
+  "incidents": [
+    {
+      "id": "INC-3-001",
+      "title": "Execução produtiva entregue inicialmente só como simulação",
+      "category": "delivery",
+      "status": "resolved",
+      "observed": "2026-11-18",
+      "observation": "O primeiro bloco não atendia ao pedido de um harness capaz de implementar a etapa; run ainda não existia.",
+      "resolutionOrNextAction": "Conectados run/resume/accept, adapters, worktrees, gates e julgamento. A validação integral em uso real segue no plano.",
+      "evidence": [
+        "62c7d08",
+        "47430e5"
+      ]
+    },
+    {
+      "id": "INC-3-002",
+      "title": "Tarefas da etapa 3 pouco detalhadas",
+      "category": "planning",
+      "status": "resolved",
+      "observed": "2026-11-18",
+      "observation": "O plano inicial tinha somente dois critérios por tarefa e delegava detalhes à especificação.",
+      "resolutionOrNextAction": "Enriquecidas com 15 critérios do motor, 11 do dashboard e fontes oficiais conferidas por hash.",
+      "evidence": [
+        "47430e5"
+      ]
+    },
+    {
+      "id": "INC-3-003",
+      "title": "Link local node_modules incluído no commit",
+      "category": "implementation",
+      "status": "resolved",
+      "observed": "2026-11-18",
+      "observation": "O padrão node_modules/ não ignorou o link simbólico usado no ambiente local.",
+      "resolutionOrNextAction": "Removido do índice Git e corrigido o padrão de ignore.",
+      "evidence": [
+        "62c7d08",
+        "640ab16"
+      ]
+    },
+    {
+      "id": "INC-3-004",
+      "title": "Instalação da aplicação com Node incompatível",
+      "category": "runtime",
+      "status": "resolved",
+      "observed": "2026-11-18",
+      "observation": "O harness herdava Node 24 para yarn install, mas superstatic@9.2.0 aceita Node 18, 20 ou 22.",
+      "resolutionOrNextAction": "Adicionada resolução nvm do Node 22 e ambiente próprio para instalação, gates e shell do implementador.",
+      "evidence": [
+        "1ea3bcb"
+      ],
+      "relatedIncidents": [
+        "INC-3-006"
+      ],
+      "reportedOccurrences": [
+        {
+          "at": "2026-11-18T19:53:00-03:00",
+          "description": "Primeira falha de engine no install."
+        },
+        {
+          "at": "2026-11-18T19:53:19-03:00",
+          "description": "Repetição antes da aplicação da correção."
+        }
+      ]
+    },
+    {
+      "id": "INC-3-005",
+      "title": "nvm use sem .nvmrc no harness",
+      "category": "operation",
+      "status": "resolved",
+      "observed": "2026-11-18",
+      "observation": "O comando nvm use na pasta harness-unified falhava por ausência de versão declarada.",
+      "resolutionOrNextAction": "Adicionado .nvmrc com Node 24 para o harness. A aplicação seleciona Node 22 separadamente.",
+      "evidence": [
+        "3702fca"
+      ]
+    },
+    {
+      "id": "INC-3-006",
+      "title": "Wrapper do Yarn continuava fixando Node do processo pai",
+      "category": "runtime",
+      "status": "resolved",
+      "observed": "2026-11-18",
+      "observation": "Mesmo com node --version mostrando 22, o wrapper temporário yarn--* criado por yarn run executava Node 24 por caminho absoluto. A verificação inicial não reproduzia o script Yarn aninhado.",
+      "resolutionOrNextAction": "Removidos wrappers herdados do PATH da aplicação, alinhados NODE/npm_node_execpath e incluído teste de regressão. Instalação aninhada pelo Yarn real do projeto passou.",
+      "evidence": [
+        "55ea171"
+      ],
+      "relatedIncidents": [
+        "INC-3-004"
+      ],
+      "reportedOccurrences": [
+        {
+          "at": "2026-11-18T19:58:39-03:00",
+          "description": "Falha mesmo após seleção do Node 22."
+        },
+        {
+          "at": null,
+          "description": "Nova comunicação do mesmo problema pelo usuário; horário não confirmado."
+        }
+      ]
+    },
+    {
+      "id": "INC-3-007",
+      "title": "Primeira chamada Qwen encerrou sem resposta textual utilizável",
+      "category": "model_execution",
+      "status": "open",
+      "observed": "2026-11-18",
+      "observation": "call.failed e run.blocked registram Modelo encerrou sem resposta textual. Houve reflexão coletada, relatando falta de acesso/informação. Essas declarações são autorrelato e a causa da falha ainda não foi verificada.",
+      "resolutionOrNextAction": "Investigar resposta, uso de ferramentas e contexto da chamada antes de atribuir a falha à qualidade do modelo ou do harness.",
+      "evidence": [
+        "events.jsonl#sequence=6",
+        "events.jsonl#sequence=8",
+        "events.jsonl#sequence=11",
+        "events.jsonl#sequence=12"
+      ],
+      "callId": "d6533b08-06c9-4c34-9dbe-006d10cbbd28",
+      "financialExposure": {
+        "reservedMicros": "1550000",
+        "status": "uncertain",
+        "note": "Reserva da implementação de 1500000 e da reflexão de 50000 microdólares. Valor faturado ainda não conciliado."
+      }
+    }
+  ],
+  "validationNotes": [
+    {
+      "id": "VAL-3-001",
+      "title": "Erros de tipos e lint encontrados durante implementação",
+      "detail": "Inferência restrita de operationId por randomUUID, API Zod deprecated, Promises dos testes, rejeição sem Error, variável alterada em callback e invariância de ToolDefinition do SDK. Corrigidos antes dos commits finais dos respectivos blocos.",
+      "status": "resolved"
+    },
+    {
+      "id": "VAL-3-002",
+      "title": "Runner tsx bloqueado por IPC no sandbox",
+      "detail": "tsx --test tentou criar socket/pipe indisponível no sandbox. Alterado para node --import tsx.",
+      "status": "resolved"
+    },
+    {
+      "id": "VAL-3-003",
+      "title": "Instalação de dependências sem rede no sandbox",
+      "detail": "ENOTFOUND registry.yarnpkg.com na conferência local. A instalação foi repetida com acesso à rede e concluiu.",
+      "status": "resolved"
+    },
+    {
+      "id": "VAL-3-004",
+      "title": "Tentativa de fixar Yarn prerelease pelo Corepack",
+      "detail": "A verificação em pacote temporário tentou baixar yarn@1.23.0-20220130.1630 e falhou. A conferência seguinte usou o Yarn real do projeto e concluiu.",
+      "status": "resolved"
+    }
+  ]
+}
