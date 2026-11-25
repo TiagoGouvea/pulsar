@@ -388,3 +388,34 @@ VITE_FIREBASE_MEASUREMENT_ID=...
 - Rules cobrem ownership, schema, IDs, compatibilidade com o indicador, ausência/zero/false, arquivamento, substituição do dia, exclusão passada e catraca de `firstEntryAt`.
 - Vitest cobre datas locais, agregações, validações, repositório (ID determinístico, eventos, batch e confirmação), a página de registro, o olho global e a exibição mascarada.
 - Playwright cobre o fluxo real com emuladores: subconjunto, observação, `0`/`Não`/ausência, soma de eventos, substituição no dia, exclusão, nomes/emoji ocultos, valores visíveis e reinício em siglas após reload.
+
+## 17. Task-007 — Motor estatístico determinístico (07/11/2026)
+
+### Arquitetura do motor
+
+- O motor vive em funções puras sem Firebase (`src/features/insights`): `buildInsights({ indicators, entries, today })` devolve sempre a mesma saída para a mesma entrada. Nada é persistido pelo motor; as Rules de `insights`, `savedInsights` e `insightFeedback` seguem fechadas até a etapa 4.
+- A janela é de 30 dias corridos terminando em `today` (`rollingWindowDays`), com aritmética de datas pura via UTC para não sofrer com fuso/DST. `today` vem de `useTodayLocalDate`, então a abertura de um novo dia move a janela sem job diário.
+- As séries diárias reutilizam `aggregateDay` (sum/mean/last com desempate por timestamp + ID/any), então o motor enxerga exatamente o mesmo valor consolidado da tela de registro. Dias sem resposta não existem estatisticamente: nunca viram zero nem `Não`.
+- Pares Fator × Resultado usam somente dias com ambas as agregações válidas. Cada par recebe `hypothesisKey` (`association:factorId:resultId`) e `evidenceVersion` (hash determinístico da evidência), prontos para o like/dislike da etapa 4 sem tocar snapshots.
+
+### Limiares e tipagem estatística
+
+- Todos os limiares fixos da seção 6.5.1 são predicados puros exportados e testados abaixo/igual/acima. Igualdade nos limites “quebráveis” por dados inteiros (1 ponto, 1,5 ponto, 25 p.p., 14/16 dias, 4 valores distintos, 4 dias por janela) é coberta com dados reais; a igualdade dos critérios por desvio-padrão e ρ é coberta no predicado, porque 0,8·desvio e ρ=0,55 exatos não são representáveis de forma confiável em ponto flutuante.
+- Escala 0–10 é a configuração `min=0, max=10`. Escalas diferentes (ex.: 0–100) seguem o critério de valor numérico livre; `numeric` e qualquer `scale` contam como variável numérica para a associação de Spearman. Ordinais nunca entram em associações — apenas retrato e distribuição.
+- Tendências são geradas apenas para Resultados (Tipo 2 da especificação). Fatores com dados de tendência não produzem cartão de tendência; continuam com retratos, comparações, presença e distribuições, além de participarem de associações.
+- `desiredDirection` não participa de nenhuma decisão de elegibilidade (testado: saídas idênticas com direções diferentes). Ele só orienta o texto: `neutral` não julga, `higher`/`lower` indicam alinhamento ou contrariedade à preferência e `target_range` apresenta a faixa ideal definida pelo usuário (e “dentro/fora” nas tendências).
+- Desvio-padrão é sempre amostral (n-1) sobre os dias válidos. Desvio zero ou série constante bloqueiam tendência numérica livre, associação booleana × numérica livre e Spearman (sem divisão por zero).
+
+### Seleção, ordenação e texto
+
+- Orçamento de 5 cartões: 1 factual primeiro (quando existe), até 2 associações, até 2 tendências e o restante preenchido pelos melhores candidatos remanescentes por força, amostra e novidade. Força = efeito ÷ limiar próprio, o que permite comparar modalidades diferentes sem mudar elegibilidade.
+- Redundância: um cartão por hipótese; a comparação entre dias do mesmo indicador é descartada quando existe tendência elegível para ele (a tendência subsume a comparação com evidência mais forte). Retrato e comparação coexistem porque descrevem objetos diferentes.
+- `describeInsight` gera frases determinísticas em pt-BR com período, dias válidos, tamanhos por grupo e números usados. Associações e tendências carregam ressalva fixa (“correlação não implica causalidade” / “não indica causa”); nenhuma frase menciona causalidade, “comprovado”, confiança percentual ou doses — verificado por teste com regex sobre todas as frases geradas.
+- O nível de linguagem “sinal consistente” fica para etapas futuras: exigiria evidência repetida persistida. O motor emite apenas `descritivo` (fatos) e `exploratório` (tendências/associações).
+- Indicadores arquivados continuam contribuindo com histórico (4.5); a seção “Seus indicadores” do dashboard continua listando apenas ativos.
+
+### Integração e testes
+
+- `useInsights` memoiza `buildInsights` sobre indicadores/entradas/hoje: criar, substituir ou excluir registros e a virada do dia disparam o recálculo com o estado atual, sem reescrever nada salvo. `useInsightCards` só refaz os rótulos quando o olho muda, sem recalcular estatística.
+- O dashboard mostra a seção “Descobertas do algoritmo” com os cartões do design (`InsightCard`), estados de vazio/carregando/erro explícitos e o teaser metodológico apenas no estado vazio.
+- 78 testes Vitest do motor/texto cobrem: todos os limiares (abaixo/igual/acima), empates de Spearman com postos médios, relações positiva e negativa, ausência de relação, dados esparsos (2 dias, janelas com 3 dias válidos), zero e `false` explícitos, janela móvel (entrada cai na virada do dia), agregações alimentando os pares, composição/redistribuição dos 5 cartões, ordenação por força/amostra/novidade, determinismo e textos sem causalidade.

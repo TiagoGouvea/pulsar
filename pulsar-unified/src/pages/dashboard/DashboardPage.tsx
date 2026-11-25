@@ -16,6 +16,8 @@ import { createIndicator } from '@features/indicators/repository';
 import { INITIAL_INDICATOR_SUGGESTIONS } from '@features/indicators/suggestions';
 import type { Indicator, IndicatorSuggestion } from '@features/indicators/types';
 import { useIndicators } from '@features/indicators/useIndicators';
+import { useInsightCards, useInsights } from '@features/insights/useInsights';
+import { InsightCard } from '@components/insights/InsightCard';
 import { MaterialIcon, MaterialIconName } from '@components/ui/MaterialIcon';
 import { AccountSaveInvite } from './AccountSaveInvite';
 
@@ -58,11 +60,16 @@ export const DashboardPage: React.FC = () => {
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
   const invite = useAccountSaveInvite(anonymous);
-  const { entries } = useEntries(user?.uid);
+  const { entries, loading: entriesLoading, error: entriesError } = useEntries(user?.uid);
   const { isNameRevealed } = usePrivacyMode();
   const today = useTodayLocalDate();
 
-  const indicators = mergeIndicators(remoteIndicators, optimistic).filter((indicator) => !indicator.archivedAt);
+  // Archived indicators keep contributing their history to the statistical
+  // analyses (spec 4.5); only the daily filling list ignores them.
+  const allIndicators = mergeIndicators(remoteIndicators, optimistic);
+  const indicators = allIndicators.filter((indicator) => !indicator.archivedAt);
+  const insights = useInsights(allIndicators, entries, today);
+  const insightCards = useInsightCards(insights, allIndicators, isNameRevealed);
   const todayAggregates = useMemo(() => {
     const map = new Map<string, ReturnType<typeof aggregateDay>>();
     for (const indicator of indicators) map.set(indicator.id, aggregateDay(indicator, entries, today));
@@ -157,6 +164,44 @@ export const DashboardPage: React.FC = () => {
           {todayEntryCount} hoje
         </span>
       </Link>
+
+      <section aria-labelledby="insights-heading" className="flex flex-col gap-space-sm">
+        <div className="flex items-center justify-between gap-space-sm px-1">
+          <div className="flex items-center gap-1.5">
+            <MaterialIcon name="insights" size={20} className="text-primary" />
+            <h2 id="insights-heading" className="font-headline-md text-headline-md text-on-surface">
+              Descobertas do algoritmo
+            </h2>
+          </div>
+          {insightCards.length > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-surface-container-high font-label-code text-label-code text-primary font-semibold">
+              {insightCards.length}
+            </span>
+          )}
+        </div>
+
+        {entriesError ? (
+          <p role="alert" className="rounded-2xl bg-error-container text-on-error-container px-space-md py-space-sm font-body-sm text-body-sm">
+            Não foi possível atualizar suas descobertas. Verifique a conexão e tente novamente.
+          </p>
+        ) : insightCards.length > 0 ? (
+          <ul className="flex flex-col gap-space-sm">
+            {insightCards.map((card) => (
+              <li key={card.insight.key}>
+                <InsightCard card={card} />
+              </li>
+            ))}
+          </ul>
+        ) : entriesLoading ? (
+          <div aria-hidden="true" className="h-24 rounded-lg bg-surface-container-low animate-pulse" />
+        ) : (
+          <p className="rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-body-sm text-on-surface-variant">
+            {indicators.length > 0
+              ? 'Registre seus dias e as descobertas aparecem aqui; os números, a amostra e o período ficam em “Entender a análise”.'
+              : 'Crie seus primeiros indicadores para começar a descobrir padrões nos seus registros.'}
+          </p>
+        )}
+      </section>
 
       {invite.visible && (
         <div aria-live="polite">
@@ -299,6 +344,7 @@ export const DashboardPage: React.FC = () => {
         </Link>
       </section>
 
+      {insightCards.length === 0 && (
       <section className="bg-surface-container-lowest p-space-lg rounded-lg shadow-sm space-y-space-md" aria-labelledby="insights-explained-heading">
         <div className="flex items-center justify-between gap-space-sm">
           <div className="flex items-center gap-2 min-w-0">
@@ -342,6 +388,7 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
       </section>
+      )}
 
       <section className="bg-surface-container-low p-space-md rounded-lg flex items-start gap-space-sm" aria-labelledby="data-protection-heading">
         <span className="w-8 h-8 rounded-full bg-surface-container-high text-secondary flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">

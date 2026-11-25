@@ -1,7 +1,9 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePrivacyStore } from '@features/privacy/store';
+import type { Entry } from '@features/entries/types';
+import type { Indicator } from '@features/indicators/types';
 import DashboardPage from './DashboardPage';
 
 const mocks = vi.hoisted(() => ({
@@ -48,7 +50,7 @@ beforeEach(() => {
 });
 
 function renderDashboard() {
-  render(
+  return render(
     <MemoryRouter>
       <DashboardPage />
     </MemoryRouter>
@@ -174,5 +176,175 @@ describe('new account dashboard', () => {
     await waitFor(() => expect(mocks.createIndicator).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole('heading', { name: /Quer manter seus indicadores/i })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Nível de Energia/ })).toBeInTheDocument();
+  });
+});
+
+/** Local date `offset` days before the real today, in `YYYY-MM-DD`. */
+function realDay(offset: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() - offset);
+  return date.toLocaleDateString('sv-SE');
+}
+
+function insightIndicators(): Indicator[] {
+  return [
+    {
+      id: 'exe',
+      group: 'factor',
+      name: 'Exercício Físico',
+      abbreviation: 'EXE',
+      emoji: '',
+      valueType: 'boolean',
+      frequency: 'single_per_day',
+      sortOrder: 10,
+      firstEntryAt: '2026-11-01T00:00:00.000Z',
+      archivedAt: null,
+      createdAt: new Date(0).toISOString(),
+      updatedAt: new Date(0).toISOString()
+    },
+    {
+      id: 'ene',
+      group: 'result',
+      name: 'Nível de Energia',
+      abbreviation: 'ENE',
+      emoji: '',
+      valueType: 'scale',
+      scale: { min: 0, max: 10, step: 1 },
+      frequency: 'multiple_per_day',
+      dailyAggregation: 'mean',
+      desiredDirection: 'neutral',
+      sortOrder: 20,
+      firstEntryAt: '2026-11-01T00:00:00.000Z',
+      archivedAt: null,
+      createdAt: new Date(0).toISOString(),
+      updatedAt: new Date(0).toISOString()
+    }
+  ];
+}
+
+function fourteenDaysOfEntries(): Entry[] {
+  const entries: Entry[] = [];
+  for (let offset = 13; offset >= 0; offset -= 1) {
+    const isTrue = offset % 2 === 1;
+    entries.push({
+      id: `exe-${offset}`,
+      indicatorId: 'exe',
+      localDate: realDay(offset),
+      recordedAt: `${realDay(offset)}T08:00:00.000Z`,
+      valueType: 'boolean',
+      value: { boolean: isTrue },
+      note: ''
+    });
+    entries.push({
+      id: `ene-${offset}`,
+      indicatorId: 'ene',
+      localDate: realDay(offset),
+      recordedAt: `${realDay(offset)}T18:00:00.000Z`,
+      valueType: 'scale',
+      value: { number: isTrue ? 8 : 6 },
+      note: ''
+    });
+  }
+  return entries;
+}
+
+describe('dashboard insights', () => {
+  it('renders the deterministic association card with sample and period', () => {
+    mocks.useIndicators.mockReturnValue(insightIndicators());
+    mocks.useEntries.mockReturnValue({
+      entries: fourteenDaysOfEntries(),
+      loading: false,
+      error: ''
+    });
+
+    renderDashboard();
+
+    expect(screen.getByRole('heading', { name: 'Descobertas do algoritmo' })).toBeInTheDocument();
+    expect(screen.getByText('Possível associação')).toBeInTheDocument();
+    // Simple face: one plain sentence, without sample, period or deltas.
+    expect(
+      screen.getByText('Sua Nível de Energia tende a ser maior nos dias com Exercício Físico.')
+    ).toBeInTheDocument();
+    // The technical evidence stays behind the "Entender a análise" toggle.
+    expect(screen.queryByText(/dias pareados/)).not.toBeInTheDocument();
+
+    const associationCard = screen
+      .getAllByRole('article')
+      .find((card) => within(card).queryByText('Possível associação'));
+    if (!associationCard) throw new Error('expected an association card');
+    fireEvent.click(within(associationCard).getByRole('button', { name: /Entender a análise/i }));
+
+    expect(screen.getByText(/Base: 14 dias pareados/)).toBeInTheDocument();
+    expect(screen.getByText(/Média com “Exercício Físico: Sim”/)).toBeInTheDocument();
+    expect(
+      screen.getByText('Associação preliminar; correlação não implica causalidade.')
+    ).toBeInTheDocument();
+    // The static methodology teaser only remains for the empty state.
+    expect(screen.queryByRole('heading', { name: /Como os insights funcionam/i })).not.toBeInTheDocument();
+  });
+
+  it('shows at most five insight cards', () => {
+    mocks.useIndicators.mockReturnValue(insightIndicators());
+    mocks.useEntries.mockReturnValue({
+      entries: fourteenDaysOfEntries(),
+      loading: false,
+      error: ''
+    });
+
+    renderDashboard();
+
+    const cards = screen.getAllByRole('article');
+    expect(cards.length).toBeLessThanOrEqual(5);
+  });
+
+  it('recalculates the insights when records are excluded', () => {
+    mocks.useIndicators.mockReturnValue(insightIndicators());
+    mocks.useEntries.mockReturnValue({
+      entries: fourteenDaysOfEntries(),
+      loading: false,
+      error: ''
+    });
+    const first = renderDashboard();
+    expect(screen.getByText('Possível associação')).toBeInTheDocument();
+
+    // Deleting entries down to two days removes the association from the current view.
+    mocks.useEntries.mockReturnValue({
+      entries: fourteenDaysOfEntries().slice(-4),
+      loading: false,
+      error: ''
+    });
+    first.unmount();
+    renderDashboard();
+
+    expect(screen.queryByText('Possível associação')).not.toBeInTheDocument();
+  });
+
+  it('follows the privacy mode in the insight labels', () => {
+    usePrivacyStore.setState({ isNameRevealed: false });
+    mocks.useIndicators.mockReturnValue(insightIndicators());
+    mocks.useEntries.mockReturnValue({
+      entries: fourteenDaysOfEntries(),
+      loading: false,
+      error: ''
+    });
+
+    renderDashboard();
+
+    expect(screen.getByText('EXE → ENE')).toBeInTheDocument();
+    expect(screen.queryByText(/Exercício Físico: Sim/)).not.toBeInTheDocument();
+  });
+
+  it('explains the empty state while there are no insights yet', () => {
+    mocks.useIndicators.mockReturnValue(insightIndicators());
+    mocks.useEntries.mockReturnValue({ entries: [], loading: false, error: '' });
+
+    renderDashboard();
+
+    expect(
+      screen.getByText(
+        /Registre seus dias e as descobertas aparecem aqui; os números, a amostra e o período ficam em “Entender a análise”\./
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Como os insights funcionam/i })).toBeInTheDocument();
   });
 });
