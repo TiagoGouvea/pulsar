@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "taskId": "statistics",
+  "candidateId": "A",
+  "kind": "manual-diagnostic",
+  "sourceRevision": "e4722197ec9ee032cf110ce4ec5428a81cbbe419",
+  "createdDate": "2026-11-24",
+  "patchSha256": "88be291fad04d44019260f66ad418745216600588f256c80f262175975034fb9",
+  "originalModelSha256": "fb19526c98f9185e42c01aa8fb8511e8de0e660efcdaf46ebc500a157734fdf6",
+  "changes": [
+    "Ligação manual entre os registros e a saída do motor A no dashboard.",
+    "Apresentação das métricas existentes, com identificação da cópia manual e métricas ausentes.",
+    "Sem modificação das fórmulas originais nem dos gates e julgamentos de A."
+  ],
+  "files": [
+    "pulsar-unified/src/pages/dashboard/DashboardPage.tsx",
+    "pulsar-unified/src/pages/dashboard/ADiagnosticInsights.tsx",
+    "pulsar-unified/src/pages/dashboard/ADiagnosticInsights.test.tsx"
+  ]
+}

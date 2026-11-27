@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 
-export async function processCommand(command: string[], cwd: string, input = "", timeoutMs = 1_200_000, env: NodeJS.ProcessEnv = process.env) {
+export async function processCommand(command: string[], cwd: string, input = "", timeoutMs = 1_200_000, env: NodeJS.ProcessEnv = process.env, onStdout?: (chunk: string) => void, extendTimeout?: () => number | undefined) {
   const executable = command[0];
   if (!executable) throw new Error("Comando vazio.");
   return new Promise<{ code: number | null; stdout: string; stderr: string; timedOut: boolean }>((resolve, reject) => {
@@ -18,12 +18,15 @@ export async function processCommand(command: string[], cwd: string, input = "",
         catch (error) { if ((error as NodeJS.ErrnoException).code !== "ESRCH") reject(error instanceof Error ? error : new Error(String(error))); }
       }
     };
-    const timer = setTimeout(() => {
+    const onDeadline = () => {
+      const extraMs = extendTimeout?.();
+      if (extraMs && extraMs > 0) { timer = setTimeout(onDeadline, extraMs); return; }
       timedOut = true;
       kill("SIGTERM");
       forceTimer = setTimeout(() => kill("SIGKILL"), 3000);
-    }, timeoutMs);
-    child.stdout.setEncoding("utf8").on("data", (data: string) => { stdout += data; });
+    };
+    let timer = setTimeout(onDeadline, timeoutMs);
+    child.stdout.setEncoding("utf8").on("data", (data: string) => { stdout += data; onStdout?.(data); });
     child.stderr.setEncoding("utf8").on("data", (data: string) => { stderr += data; });
     child.on("error", error => { clearTimeout(timer); reject(error); });
     child.stdin.on("error", error => { if ((error as NodeJS.ErrnoException).code !== "EPIPE") reject(error); });

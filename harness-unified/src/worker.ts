@@ -1,12 +1,19 @@
-import { createAgentSession, createBashToolDefinition, ModelRuntime, SessionManager, type ToolDefinition } from "@earendil-works/pi-coding-agent";
+import { createAgentSession, createBashToolDefinition, ModelRuntime, SessionManager, SettingsManager, type ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { InMemoryCredentialStore } from "@earendil-works/pi-ai";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
+import { existsSync } from "node:fs";
 import { EventStore, atomicJson } from "./state/store.js";
 import { Budget } from "./state/budget.js";
+import { mayReserveAuxiliary } from "./judge-packet.js";
+import { boundProviderRequests, boundJudgeSession, judgeThinkingLevel, MAX_OUTPUT_TOKENS } from "./provider-policy.js";
+import { completionState, ensureFinalResponse } from "./final-response.js";
+import { ExecutionRecorder } from "./checkpoint.js";
+import { ExecutionTiming, TIME_POLICY } from "./execution-timing.js";
+import { TurnLimit, type TurnLimitReason } from "./turn-limit.js";
 import { processCommand } from "./process.js";
 import type { HarnessConfig } from "./config/schema.js";
-import { terminalLog } from "./terminal.js";
+import { actorLabel, elapsedLabel, startLiveProgress, terminalLog } from "./terminal.js";
 
 export const reflectionPrompt = "O trabalho deste turno foi congelado. Responda somente JSON com missingInformation, learned, errors, improvements e evidenceMissing, todos arrays de strings. Relate informação que faltou no início, descobertas, erros observáveis e como melhorar. Cite arquivos ou eventos. Não execute ferramentas nem altere arquivos.";
 
@@ -14,26 +21,60 @@ export async function invokeWorker(options: {
   store: EventStore; config: HarnessConfig; alias: string; cwd: string;
   taskId: string; role: string; prompt: string; readOnly: boolean;
   applicationEnv?: NodeJS.ProcessEnv;
+  auxiliaryReserveFloorMicros?: string;
+  limits?: { reservationMicros: string; timeoutMinutes: number };
 }) {
   const { store, config, alias, cwd, taskId, role, prompt, readOnly } = options;
-  const model = config.models[alias];
+  const route = config.models[alias];
+  const model = route ? { ...route, ...options.limits } : undefined;
   if (!model || model.adapter === "fake") throw new Error(`Rota produtiva inválida ${alias}.`);
   const callId = randomUUID();
   const budget = new Budget(store, BigInt(config.budget.limitMicros));
   budget.reserve(callId, model.reservationMicros);
   store.snapshot({ phase: "running", taskId, role, alias, callId, budget: budget.summary() });
   const start = Date.now();
+  const timing = new ExecutionTiming(model.timeoutMinutes * 60_000, role === "implementer" && !options.limits);
+  const extendTime = () => {
+    const extra = timing.extend();
+    const snapshot = timing.snapshot();
+    store.append("call.time_extension_checked", { callId, taskId, alias, ...snapshot.extensionCheck, effectiveLimitMs: snapshot.effectiveLimitMs, extensions: snapshot.extensions });
+    if (extra) limit.timeoutMs = snapshot.effectiveLimitMs;
+    if (extra) terminalLog(`${actorLabel(taskId, role, model.modelId, alias)} · prazo estendido +5min · limite total ${elapsedLabel(snapshot.effectiveLimitMs)}`, { timeZone: config.project.timezone, tone: "yellow" });
+    return extra;
+  };
   const artifact = path.join(store.directory, "calls", callId);
   atomicJson(path.join(artifact, "request.json"), { callId, taskId, role, alias, prompt, startedAt: new Date(start).toISOString() });
-  store.append("call.started", { callId, taskId, role, alias, adapter: model.adapter, modelId: model.modelId });
-  terminalLog(`${taskId} · ${role} · ${alias} · início`, { tone: "cyan" });
+  const recorder = new ExecutionRecorder(path.join(artifact, "execution.jsonl"));
+  store.append("call.started", { callId, taskId, role, alias, cwd, adapter: model.adapter, modelId: model.modelId, reservationMicros: model.reservationMicros, timeoutMinutes: model.timeoutMinutes, timePolicy: TIME_POLICY, timeExtensionEnabled: role === "implementer" && !options.limits });
+  const actor = actorLabel(taskId, role, model.modelId, alias);
+  terminalLog(`${actor} · início`, { timeZone: config.project.timezone, tone: "cyan" });
+  const progress = startLiveProgress();
   let requestStarted = false;
+  let completed = false;
+  const limit = new TurnLimit(model.timeoutMinutes * 60_000, Number(model.reservationMicros) / 1_000_000);
   try {
     let text = "";
     let usage: unknown;
     if (model.adapter === "codex") {
       requestStarted = true;
-      const result = await processCommand(["codex", "exec", "--json", "-m", model.modelId, "-s", readOnly ? "read-only" : "workspace-write", "--skip-git-repo-check", "-C", cwd, "-"], cwd, prompt, model.timeoutMinutes * 60_000, options.applicationEnv);
+      timing.setPhase("primary");
+      let pending = "";
+      const observe = (chunk: string) => {
+        pending += chunk;
+        const lines = pending.split("\n");
+        pending = lines.pop() ?? "";
+        for (const line of lines) {
+          try {
+            const event = JSON.parse(line) as Record<string, unknown>;
+            progress.event(event);
+            recorder.record(event);
+            timing.event(event);
+          }
+          catch { /* Non-JSON diagnostics remain in the transcript. */ }
+        }
+      };
+      const result = await processCommand(["codex", "exec", "--json", "-m", model.modelId, "-s", readOnly ? "read-only" : "workspace-write", "--skip-git-repo-check", "-C", cwd, "-"], cwd, prompt, Math.max(1, limit.timeoutMs - (Date.now() - start)), options.applicationEnv, observe, extendTime);
+      if (pending.trim()) observe("\n");
       atomicJson(path.join(artifact, "transcript.json"), result);
       const events = result.stdout.split("\n").filter(Boolean).map(line => {
         try { return JSON.parse(line) as Record<string, unknown>; }
@@ -42,7 +83,12 @@ export async function invokeWorker(options: {
       const messages = events.filter(event => event.type === "item.completed").map(event => event.item as { type?: string; text?: string } | undefined);
       text = messages.filter(item => item?.type === "agent_message").at(-1)?.text ?? "";
       usage = events.filter(event => event.type === "turn.completed").map(event => event.usage);
-      if (result.code !== 0 || result.timedOut) throw new Error(`Codex interrompido. Veja ${artifact}.`);
+      if (result.timedOut) {
+        limit.reach("time", Date.now() - start, null);
+        store.append("call.limit_reached", { callId, taskId, role, alias, ...limit.reached, timeoutMs: timing.snapshot().effectiveLimitMs, costLimitUsd: limit.costLimitUsd });
+        throw new Error(limit.message());
+      }
+      if (result.code !== 0) throw new Error(`Codex interrompido. Veja ${artifact}.`);
       store.append("reflection.unavailable", { callId, contextMode: "unavailable", reason: "Coleta por sessão CLI ainda pendente; transcript produtivo preservado." });
     } else {
       const credential = process.env[model.credentialEnv];
@@ -52,48 +98,99 @@ export async function invokeWorker(options: {
       const resolved = runtime.getModel(model.provider, model.modelId);
       if (!resolved) throw new Error(`Modelo ausente no catálogo Pi: ${model.provider}/${model.modelId}.`);
       const { session } = await createAgentSession({
-        cwd, modelRuntime: runtime, model: resolved, sessionManager: SessionManager.inMemory(),
-        tools: readOnly ? ["read", "grep", "find", "ls"] : ["read", "bash", "edit", "write", "grep", "find", "ls"],
+        cwd, modelRuntime: runtime, model: resolved, sessionManager: SessionManager.inMemory(), settingsManager: SettingsManager.inMemory(),
+        ...(role === "judge" ? { thinkingLevel: judgeThinkingLevel(resolved) } : {}),
+        tools: role === "judge" ? [] : readOnly ? ["read", "grep", "find", "ls"] : ["read", "bash", "edit", "write", "grep", "find", "ls"],
         customTools: !readOnly && options.applicationEnv ? [createBashToolDefinition(cwd, {
           spawnHook: context => ({ ...context, env: { ...context.env, ...options.applicationEnv } }),
         }) as unknown as ToolDefinition] : [],
       });
-      const outcome = { limitReached: false, timedOut: false };
-      const timer = setTimeout(() => { outcome.timedOut = true; void session.abort(); }, model.timeoutMinutes * 60_000);
-      const unsubscribe = session.subscribe(() => {
-        if (session.getSessionStats().cost * 1_000_000 >= Number(model.reservationMicros)) {
-          outcome.limitReached = true;
-          void session.abort();
-        }
+      boundProviderRequests(session);
+      if (role === "judge") {
+        session.setActiveToolsByName([]);
+        boundJudgeSession(session);
+      }
+      store.append("worker.provider_policy", { callId, maxOutputTokens: MAX_OUTPUT_TOKENS, automaticRetries: false, toolsEnabled: role !== "judge", ...(role === "judge" ? { thinkingLevel: session.thinkingLevel, automaticCompaction: false, maximumPrimaryTurns: 1 } : {}) });
+      const stopForLimit = (reason: TurnLimitReason) => {
+        const estimatedCostUsd = session.getSessionStats().cost;
+        if (!limit.reach(reason, Date.now() - start, estimatedCostUsd)) return;
+        store.append("call.limit_reached", { callId, taskId, role, alias, ...limit.reached, timeoutMs: timing.snapshot().effectiveLimitMs, costLimitUsd: limit.costLimitUsd });
+        terminalLog(`${actor} · ${limit.message() ?? "Limite atingido."}`, { timeZone: config.project.timezone, tone: "red" });
+        void session.abort();
+      };
+      const onDeadline = () => {
+        const extra = extendTime();
+        if (extra) timer = setTimeout(onDeadline, extra);
+        else stopForLimit("time");
+      };
+      let timer = setTimeout(onDeadline, Math.max(1, limit.timeoutMs - (Date.now() - start)));
+      const stream = session.agent.streamFunction;
+      session.agent.streamFunction = (model, context, options) => { timing.startRequest(); return stream(model, context, options); };
+      const unsubscribe = session.subscribe(event => {
+        timing.event(event as unknown as Record<string, unknown>);
+        progress.event(event as unknown as Record<string, unknown>);
+        recorder.record(event as unknown as Record<string, unknown>);
+        if (session.getSessionStats().cost >= limit.costLimitUsd) stopForLimit("cost");
       });
       try {
         requestStarted = true;
+        timing.setPhase("primary");
         await session.prompt(prompt);
-        text = session.getLastAssistantText() ?? "";
+        text = completionState(session.messages).text;
         usage = session.getSessionStats();
-        atomicJson(path.join(artifact, "result.json"), { text, usage, costStatus: "estimated" });
-        if (outcome.limitReached || outcome.timedOut) throw new Error("Limite de custo ou duração do turno atingido.");
+        atomicJson(path.join(artifact, "result.json"), { text, usage, completion: completionState(session.messages), costStatus: "estimated" });
+        if (limit.reached) throw new Error(limit.message());
+        text = await ensureFinalResponse({ session, store, budget, callId, artifact, reserveFloorMicros: options.auxiliaryReserveFloorMicros ?? "0",
+          onRecoveryStart: () => { timing.setPhase("recovery"); terminalLog(`${actor} · recuperando somente a resposta final · ferramentas desativadas`, { timeZone: config.project.timezone, tone: "yellow" }); },
+        });
+        usage = session.getSessionStats();
+        atomicJson(path.join(artifact, "result.json"), { text, usage, completion: completionState(session.messages), costStatus: "estimated" });
+        const afterRecoveryLimit = limit.message();
+        if (afterRecoveryLimit) throw new Error(afterRecoveryLimit);
+        recorder.freeze();
         const reflectionId = `${callId}:reflection`;
         try {
+          if (!mayReserveAuxiliary(budget.summary().availableMicros, options.auxiliaryReserveFloorMicros ?? "0")) throw new Error("Reflexão indisponível: saldo preservado para os julgamentos obrigatórios pendentes.");
           budget.reserve(reflectionId, "50000");
+          terminalLog(`${actorLabel(taskId, `reflexão de ${role}`, model.modelId, alias)} · início`, { timeZone: config.project.timezone, tone: "cyan" });
           session.setActiveToolsByName([]);
+          timing.setPhase("reflection");
           await session.prompt(reflectionPrompt);
           const reflection = session.getLastAssistantText() ?? "";
           store.append("reflection.collected", { callId, reflectionId, taskId, alias, role, contextMode: "same_session", text: reflection });
           budget.uncertain(reflectionId);
         } catch (error) { store.append("reflection.unavailable", { callId, reason: String(error) }); }
-      } finally { clearTimeout(timer); unsubscribe(); session.dispose(); }
+      } finally {
+        clearTimeout(timer);
+        recorder.freeze();
+        unsubscribe();
+        // Preserve productive state even when prompt() rejects during abort.
+        if (!existsSync(path.join(artifact, "result.json"))) {
+          atomicJson(path.join(artifact, "result.json"), { text: completionState(session.messages).text, completion: completionState(session.messages), usage: session.getSessionStats(), costStatus: "estimated" });
+        }
+        session.dispose();
+      }
+      const limitFailure = limit.message();
+      if (limitFailure) throw new Error(limitFailure);
     }
     if (!text.trim()) throw new Error("Modelo encerrou sem resposta textual.");
     atomicJson(path.join(artifact, "result.json"), { text, usage, costStatus: "uncertain" });
     budget.uncertain(callId);
     store.append("call.completed", { callId, taskId, role, alias, durationMs: Date.now() - start, usage, artifact, costStatus: "uncertain" });
-    terminalLog(`${taskId} · ${alias} · concluído em ${Math.round((Date.now() - start) / 1000)}s`, { tone: "green" });
+    completed = true;
     return { text, callId };
   } catch (error) {
+    const failure = limit.reached ? new Error(limit.message()) : error;
     if (requestStarted) budget.uncertain(callId);
     else budget.settle(callId, "0", "Falha local antes de iniciar inferência.");
-    store.append("call.failed", { callId, taskId, role, alias, durationMs: Date.now() - start, error: String(error), artifact });
-    throw error;
+    store.append("call.failed", { callId, taskId, role, alias, durationMs: Date.now() - start, error: String(failure), artifact, ...(limit.reached ? { limit: limit.reached } : {}) });
+    throw failure;
+  } finally {
+    recorder.freeze();
+    const timeReport = timing.snapshot();
+    atomicJson(path.join(artifact, "timing.json"), timeReport);
+    store.append("call.timing", { callId, taskId, role, alias, totalMs: timeReport.totalMs, toolWallMs: timeReport.toolWallMs, toolSummedMs: timeReport.toolSummedMs, extensions: timeReport.extensions });
+    const totals = progress.finish();
+    terminalLog(`${actor} · ${completed ? "concluído" : "falhou"} · duração ${elapsedLabel(Date.now() - start)} · turnos ${totals.turns} · ferramentas ${totals.tools} · erros ${totals.errors}`, { timeZone: config.project.timezone, tone: completed ? "green" : "red" });
   }
 }

@@ -1,4 +1,16 @@
 import { EventStore } from "./store.js";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+export function formatBudgetUsd(amount: bigint): string {
+  const sign = amount < 0n ? "-" : "";
+  const positive = amount < 0n ? -amount : amount;
+  const fraction = String(positive % 1_000_000n).padStart(6, "0").replace(/0+$/, "").padEnd(2, "0");
+  return `US$ ${sign}${positive / 1_000_000n}.${fraction}`;
+}
+
+const asRecord = (value: unknown): Record<string, unknown> => value !== null && typeof value === "object" ? value as Record<string, unknown> : {};
+
 
 export function micros(value: unknown): bigint {
   if (typeof value !== "string" || !/^\d+$/.test(value)) throw new Error("Valor financeiro deve ser uma string inteira não negativa em microdólares.");
@@ -34,13 +46,50 @@ export class Budget {
     return { confirmedMicros: String(confirmed), reservedMicros: String(reserved), uncertainMicros: String(uncertain), availableMicros: String(this.limit - confirmed - reserved) };
   }
 
+  /** SDK estimates are informational; they never release uncertain reservations. */
+  recordedEstimates() {
+    let estimatedUsd = 0;
+    let recordedCalls = 0;
+    let missingCalls = 0;
+    const calls = new Set(this.store.events.filter(event => event.type === "call.started").map(event => String(event.payload.callId)));
+    for (const callId of calls) {
+      let cost: unknown;
+      const completed = this.store.events.find(event => event.type === "call.completed" && event.payload.callId === callId);
+      cost = asRecord(completed?.payload.usage).cost;
+      if (typeof cost !== "number" && /^[\w-]+$/.test(callId)) {
+        const file = path.join(this.store.directory, "calls", callId, "result.json");
+        if (existsSync(file)) {
+          try { cost = asRecord(asRecord(JSON.parse(readFileSync(file, "utf8"))).usage).cost; }
+          catch { /* A missing estimate must not hide the financial block. */ }
+        }
+      }
+      if (typeof cost === "number" && Number.isFinite(cost) && cost >= 0) { estimatedUsd += cost; recordedCalls += 1; }
+      else missingCalls += 1;
+    }
+    return { estimatedUsd, recordedCalls, missingCalls };
+  }
+
+  insufficientMessage(amount: string): string {
+    const summary = this.summary();
+    const estimates = this.recordedEstimates();
+    const missing = micros(amount) - BigInt(summary.availableMicros);
+    return [
+      `Orçamento insuficiente para reservar ${formatBudgetUsd(micros(amount))}.`,
+      `Teto: ${formatBudgetUsd(this.limit)} · cobranças conciliadas: ${formatBudgetUsd(BigInt(summary.confirmedMicros))}.`,
+      `Reservas pendentes: ${formatBudgetUsd(BigInt(summary.reservedMicros))} (incertas: ${formatBudgetUsd(BigInt(summary.uncertainMicros))}). Reservas representam exposição, não cobrança conciliada.`,
+      `Disponível para reservar: ${formatBudgetUsd(BigInt(summary.availableMicros))} · faltam: ${formatBudgetUsd(missing > 0n ? missing : 0n)}.`,
+      estimates.recordedCalls ? `Consumo estimado parcial dos turnos produtivos: US$ ${estimates.estimatedUsd.toFixed(4)} · ${estimates.recordedCalls} chamada(s) com estimativa · ${estimates.missingCalls} sem estimativa. Reflexões não incluídas.` : "Consumo estimado indisponível nos registros produtivos. Cobrança final ainda depende de conciliação.",
+      "Reservas incertas permanecem bloqueadas até conciliação; o teto não foi aumentado.",
+    ].join("\n");
+  }
+
   reserve(callId: string, amount: string): void {
     const existing = this.store.events.find(e => e.type === "budget.reserved" && e.payload.callId === callId);
     if (existing) {
       if (existing.payload.amountMicros !== amount) throw new Error("Reserva existente com outro valor.");
       return;
     }
-    if (micros(amount) > BigInt(this.summary().availableMicros)) throw new Error("Orçamento insuficiente.");
+    if (micros(amount) > BigInt(this.summary().availableMicros)) throw new Error(this.insufficientMessage(amount));
     this.store.append("budget.reserved", { callId, amountMicros: amount }, `reserve:${callId}`);
   }
 

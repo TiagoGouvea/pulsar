@@ -735,3 +735,8 @@ Escolhas de implementação sugeridas neste documento incluem a estrutura intern
 Em 2026-11-18, as tarefas statistics e dashboard foram enriquecidas com 15 e 11 critérios e snapshots por hash das três fontes oficiais. O CLI recebeu run, resume e accept, e o runtime recebeu adapters Pi e Codex CLI, worktrees destacadas, gates e chamada de dois julgadores. A configuração inicial usa quatro rotas Pi do catálogo local e teto global autorizado de US$ 12. A coleta da reflexão Pi encerra a sessão após salvar o relato.
 
 Tipos, lint, oito testes, build e validação das fontes passaram. A execução produtiva com provedores será iniciada pelo Tiago. A primeira execução real e a validação integral dos blocos correspondentes permanecem pendentes no checklist. A coleta estruturada de feedback humano, o painel e a factory ainda precisam dos blocos previstos.
+
+
+## Decisões posteriores — 27/11/2026
+
+O [plano experimental da próxima etapa](../harness-unified/docs/experimentos-proxima-etapa.md) registra a matriz GLM/Terra/Gemini, controle de modelos caros, famílias externas de julgadores, tempo extensível e checagem de tamanho. Resultados e manifestos da etapa 3 ficam preservados; revisar o próximo plano antes de congelar e executar.

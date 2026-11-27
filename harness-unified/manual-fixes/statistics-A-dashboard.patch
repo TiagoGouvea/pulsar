@@ -1,0 +1,188 @@
+diff --git a/pulsar-unified/src/pages/dashboard/ADiagnosticInsights.test.tsx b/pulsar-unified/src/pages/dashboard/ADiagnosticInsights.test.tsx
+new file mode 100644
+index 0000000..81a2d12
+--- /dev/null
++++ b/pulsar-unified/src/pages/dashboard/ADiagnosticInsights.test.tsx
+@@ -0,0 +1,52 @@
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
++import { cleanup, render, screen } from '@testing-library/react';
++import type { Indicator } from '@features/indicators/types';
++import type { Entry } from '@features/entries/types';
++import { ADiagnosticInsights } from './ADiagnosticInsights';
++
++const today = '2026-11-24';
++const indicators: Indicator[] = [
++  { id: 'exercise', name: 'Demo Exercício', abbreviation: 'EXE', emoji: '', group: 'factor', valueType: 'boolean', frequency: 'single_per_day', sortOrder: 10, firstEntryAt: today, archivedAt: null, createdAt: today, updatedAt: today },
++  { id: 'energy', name: 'Demo Energia', abbreviation: 'ENE', emoji: '', group: 'result', valueType: 'scale', scale: { min: 0, max: 10, step: 1 }, frequency: 'single_per_day', sortOrder: 20, firstEntryAt: today, archivedAt: null, createdAt: today, updatedAt: today },
++];
++function history(): Entry[] {
++  return Array.from({ length: 28 }, (_, offset) => {
++    const date = new Date(`${today}T12:00:00`);
++    date.setDate(date.getDate() - offset);
++    const localDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
++    const base = { localDate, recordedAt: date.toISOString(), note: '' };
++    return [
++      { ...base, id: `exercise_${localDate}`, indicatorId: 'exercise', valueType: 'boolean' as const, value: { boolean: offset % 2 === 0 } },
++      { ...base, id: `energy_${localDate}`, indicatorId: 'energy', valueType: 'scale' as const, value: { number: (offset % 2 === 0 ? 7 : 3) + (offset < 7 ? 1 : 0) } },
++    ];
++  }).flat();
++}
++beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date(`${today}T12:00:00`)); });
++afterEach(() => { cleanup(); vi.useRealTimers(); });
++
++describe('manual diagnostic bridge for original A engine', () => {
++  it('renders real engine output with explicit manual provenance and missing metrics', () => {
++    render(<ADiagnosticInsights entries={history()} indicators={indicators} today={today} loading={false} error="" isNameRevealed />);
++    expect(screen.getByRole('heading', { name: 'Insights de A — diagnóstico' })).toBeVisible();
++    expect(screen.getByText(/Esta cópia não é a entrega original/)).toBeVisible();
++    expect(screen.getAllByRole('article').length).toBeGreaterThan(0);
++    expect(screen.getByRole('heading', { name: 'Associação' })).toBeVisible();
++    expect(screen.getByText('Demo Exercício × Demo Energia')).toBeVisible();
++    expect(screen.getAllByText('O motor original não informou métricas para este item.').length).toBeGreaterThan(0);
++  });
++  it('clears displayed output when the last entries disappear without remounting', () => {
++    const view = render(<ADiagnosticInsights entries={history()} indicators={indicators} today={today} loading={false} error="" isNameRevealed />);
++    expect(screen.getAllByRole('article').length).toBeGreaterThan(0);
++    view.rerender(<ADiagnosticInsights entries={[]} indicators={indicators} today={today} loading={false} error="" isNameRevealed />);
++    expect(screen.queryAllByRole('article')).toHaveLength(0);
++    expect(screen.getByText('Nenhuma saída produzida pelo motor de A para os dados atuais.')).toBeVisible();
++  });
++  it('respects privacy labels and exposes listener errors instead of stale cards', () => {
++    const view = render(<ADiagnosticInsights entries={history()} indicators={indicators} today={today} loading={false} error="" isNameRevealed={false} />);
++    expect(screen.getByText('EXE × ENE')).toBeVisible();
++    expect(screen.queryByText('Demo Exercício × Demo Energia')).not.toBeInTheDocument();
++    view.rerender(<ADiagnosticInsights entries={history()} indicators={indicators} today={today} loading={false} error="Falha local" isNameRevealed={false} />);
++    expect(screen.getByRole('alert')).toHaveTextContent('Falha local');
++    expect(screen.queryAllByRole('article')).toHaveLength(0);
++  });
++});
+diff --git a/pulsar-unified/src/pages/dashboard/ADiagnosticInsights.tsx b/pulsar-unified/src/pages/dashboard/ADiagnosticInsights.tsx
+new file mode 100644
+index 0000000..3cbe122
+--- /dev/null
++++ b/pulsar-unified/src/pages/dashboard/ADiagnosticInsights.tsx
+@@ -0,0 +1,82 @@
++import { useMemo } from 'react';
++import type { Entry } from '@features/entries/types';
++import type { Indicator } from '@features/indicators/types';
++import { privacyLabel } from '@features/entries/model';
++import { aggregateEntriesByDay, generateCandidates, getRecentPeriod, selectInsights } from '@features/stats/model';
++import type { InsightCandidate } from '@features/stats/types';
++
++type Props = {
++  entries: Entry[];
++  indicators: Indicator[];
++  today: string;
++  loading: boolean;
++  error: string;
++  isNameRevealed: boolean;
++};
++
++const labels = { portrait: 'Retrato', comparison: 'Comparação', trend: 'Tendência', association: 'Associação' };
++const metricLabels: Record<string, string> = {
++  groupAMean: 'Média do grupo A', groupBMean: 'Média do grupo B', difference: 'Diferença',
++  correlation: 'Correlação de Spearman', correlationName: 'Direção da correlação',
++  recentMean: 'Média recente', previousMean: 'Média anterior', recentDays: 'Dias recentes',
++  previousDays: 'Dias anteriores', value: 'Valor', valueType: 'Tipo de valor'
++};
++const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });
++function metric(value: unknown): string {
++  if (typeof value === 'number') return Number.isFinite(value) ? number.format(value) : 'Indisponível';
++  if (typeof value === 'string') return value;
++  return 'Indisponível';
++}
++
++/** Display the original A engine output; this bridge does not repair its formulas. */
++export function ADiagnosticInsights({ entries, indicators, today, loading, error, isNameRevealed }: Props) {
++  const output = useMemo(() => {
++    if (loading || error || !entries.length || !indicators.length) return { candidates: [] as InsightCandidate[], error: '' };
++    try {
++      const period = getRecentPeriod(new Date(`${today}T12:00:00`));
++      const candidates = generateCandidates(aggregateEntriesByDay(entries, indicators), indicators, period);
++      return { candidates: selectInsights(candidates), error: '' };
++    } catch {
++      return { candidates: [] as InsightCandidate[], error: 'O motor original de A não conseguiu calcular os dados.' };
++    }
++  }, [entries, indicators, today, loading, error]);
++  const byId = useMemo(() => new Map(indicators.map(indicator => [indicator.id, indicator])), [indicators]);
++  const failure = error || output.error;
++  return (
++    <section aria-labelledby="a-diagnostic-heading" className="bg-surface-container-lowest p-space-lg rounded-lg space-y-space-md">
++      <h2 id="a-diagnostic-heading" className="font-headline-md text-headline-md">Insights de A — diagnóstico</h2>
++      <p role="note" className="text-body-sm text-on-surface-variant">
++        Integração manual posterior ao julgamento. Esta cópia não é a entrega original de A.
++        As fórmulas e os resultados de A continuam sem aprovação.
++      </p>
++      {loading ? <p role="status">Carregando registros…</p> : failure ? <p role="alert">{failure}</p> : output.candidates.length === 0 ? (
++        <p>Nenhuma saída produzida pelo motor de A para os dados atuais.</p>
++      ) : (
++        <div className="grid gap-space-md">
++          {output.candidates.map(candidate => {
++            const names = [candidate.factorId, candidate.resultId].filter((id): id is string => Boolean(id)).map(id => {
++              const indicator = byId.get(id);
++              return indicator ? privacyLabel(indicator, isNameRevealed) : 'Indicador não informado';
++            });
++            const metrics = Object.entries(candidate.metrics ?? {}).filter(([, value]) => value !== undefined);
++            return (
++              <article key={candidate.key} className="min-w-0 rounded-lg border border-outline-variant p-space-md space-y-space-sm">
++                <h3 className="font-title-md">{labels[candidate.type]}</h3>
++                {names.length > 0 ? <p>{names.join(' × ')}</p> : null}
++                <p className="text-body-sm">Período: {candidate.period.from} a {candidate.period.to}</p>
++                <p className="text-body-sm">{candidate.isElegible ? 'Elegível segundo o motor A; não validado.' : 'Elegibilidade insuficiente segundo o motor A.'}</p>
++                {metrics.length ? (
++                  <dl className="grid gap-space-sm">
++                    {metrics.map(([key, value]) => <div key={key}><dt className="text-body-sm text-on-surface-variant">{metricLabels[key] ?? key}</dt><dd>{metric(value)}</dd></div>)}
++                  </dl>
++                ) : <p className="text-body-sm">O motor original não informou métricas para este item.</p>}
++                {candidate.sample ? <p className="text-body-sm">Dias pareados: {candidate.sample.pairedDays} · Grupo A: {candidate.sample.groupA} · Grupo B: {candidate.sample.groupB}</p> : null}
++                <p className="text-body-sm text-on-surface-variant">Os dados não comprovam causa e efeito.</p>
++              </article>
++            );
++          })}
++        </div>
++      )}
++    </section>
++  );
++}
+diff --git a/pulsar-unified/src/pages/dashboard/DashboardPage.tsx b/pulsar-unified/src/pages/dashboard/DashboardPage.tsx
+index 27131b8..c72808f 100644
+--- a/pulsar-unified/src/pages/dashboard/DashboardPage.tsx
++++ b/pulsar-unified/src/pages/dashboard/DashboardPage.tsx
+@@ -1,4 +1,5 @@
+ import React, { useMemo, useState } from 'react';
++import { ADiagnosticInsights } from './ADiagnosticInsights';
+ import { Link } from 'react-router-dom';
+ import { useFirebase } from '@lib/firebase/context';
+ import { useAccountSaveInvite } from '@features/account/useAccountSaveInvite';
+@@ -58,11 +59,11 @@ export const DashboardPage: React.FC = () => {
+   const [actionError, setActionError] = useState('');
+   const [notice, setNotice] = useState('');
+   const invite = useAccountSaveInvite(anonymous);
+-  const { entries } = useEntries(user?.uid);
++  const { entries, loading: entriesLoading, error: entriesError } = useEntries(user?.uid);
+   const { isNameRevealed } = usePrivacyMode();
+   const today = useTodayLocalDate();
+ 
+-  const indicators = mergeIndicators(remoteIndicators, optimistic).filter((indicator) => !indicator.archivedAt);
++  const indicators = useMemo(() => mergeIndicators(remoteIndicators, optimistic).filter((indicator) => !indicator.archivedAt), [remoteIndicators, optimistic]);
+   const todayAggregates = useMemo(() => {
+     const map = new Map<string, ReturnType<typeof aggregateDay>>();
+     for (const indicator of indicators) map.set(indicator.id, aggregateDay(indicator, entries, today));
+@@ -299,6 +300,8 @@ export const DashboardPage: React.FC = () => {
+         </Link>
+       </section>
+ 
++      <ADiagnosticInsights entries={entries} indicators={indicators} today={today} loading={entriesLoading} error={entriesError} isNameRevealed={isNameRevealed} />
++
+       <section className="bg-surface-container-lowest p-space-lg rounded-lg shadow-sm space-y-space-md" aria-labelledby="insights-explained-heading">
+         <div className="flex items-center justify-between gap-space-sm">
+           <div className="flex items-center gap-2 min-w-0">
+@@ -322,7 +325,7 @@ export const DashboardPage: React.FC = () => {
+           <div className="absolute inset-0 bg-gradient-to-t from-surface-container-low/90 via-transparent to-transparent flex items-end justify-center pb-2">
+             <span className="font-label-code text-label-code text-on-surface-variant flex items-center gap-1.5 bg-surface-container-lowest/80 px-2.5 py-1 rounded-full backdrop-blur-sm shadow-sm">
+               <MaterialIcon name="schedule" size={14} className="text-primary" />
+-              {indicators.length ? 'Aguardando seus primeiros registros' : 'Aguardando seus primeiros indicadores'}
++              {entries.length ? 'Como o motor A deveria analisar os dados' : indicators.length ? 'Aguardando seus primeiros registros' : 'Aguardando seus primeiros indicadores'}
+             </span>
+           </div>
+         </div>

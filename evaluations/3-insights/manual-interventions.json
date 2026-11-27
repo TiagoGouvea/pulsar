@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "stageId": "3-insights",
+  "interventions": [
+    {
+      "id": "manual-A-ui-2026-11-24",
+      "date": "2026-11-24",
+      "candidateId": "A",
+      "kind": "diagnostic-copy",
+      "sourceRevision": "e4722197ec9ee032cf110ce4ec5428a81cbbe419",
+      "patchSha256": "88be291fad04d44019260f66ad418745216600588f256c80f262175975034fb9",
+      "patch": "harness-unified/manual-fixes/statistics-A-dashboard.patch",
+      "description": "Integração manual da saída do motor A ao dashboard em cópia separada. Fórmulas originais mantidas; métricas ausentes explícitas. Sem novo julgamento, aceite ou reset de correções.",
+      "originalBenchmarkModified": false,
+      "validation": {
+        "applicationUnitTests": 179,
+        "harnessUnitTests": 55,
+        "browser": "Chromium headless; usuário temporário em emuladores; cinco cartões; recálculo sem remontagem; sem overflow a 390px; sem erros JS; conta removida",
+        "finalTargetedApplicationTests": 8
+      },
+      "url": "http://127.0.0.1:3125",
+      "harnessInferenceCalls": 0
+    },
+    {
+      "id": "manual-dashboard-B-tests-2026-11-26",
+      "date": "2026-11-26",
+      "candidateId": "B",
+      "taskId": "dashboard",
+      "kind": "manual-test-recovery",
+      "sourceRevision": "375994f66ca3d4cc3d21d0167317a1d207f6a97e",
+      "revision": "a8aec107b47c1d8d5c8984c26bd6d6b67265c2cc",
+      "patch": "harness-unified/manual-fixes/dashboard-B-test-recovery.patch",
+      "patchSha256": "5c38e1df093a0a8439a9649f9afb52dd64a675efc21a58589d8a970d1b30b81f",
+      "description": "Corrigidos dois parênteses extras; restaurados realDay, insightIndicators e fourteenDaysOfEntries da base aprovada; separados/restaurados testes de registro e conta salvos que foram perdidos/mesclados; teste da mesma instância verifica remoção da associação e preservação do retrato factual; comparação exige dois cartões, um por indicador. Nenhuma alteração no código de produção, motor ou tela. Aprovação dos bytes exatos dos testes aguarda comando explícito do operador.",
+      "validation": {
+        "applicationUnitTests": 234,
+        "typecheck": "passed",
+        "lint": "passed",
+        "officialGates": "blocked by test-protection until operator approval"
+      },
+      "originalRevisionsPreserved": true,
+      "harnessInferenceCalls": 0
+    },
+    {
+      "id": "manual-dashboard-B-insights-e2e-2026-11-26",
+      "date": "2026-11-26",
+      "taskId": "dashboard",
+      "candidateId": "B",
+      "kind": "manual-e2e-coverage",
+      "sourceRevision": "a8aec107b47c1d8d5c8984c26bd6d6b67265c2cc",
+      "revision": "8ad2ab057774d9dfeaf9c34850e96f6332c14f54",
+      "patch": "harness-unified/manual-fixes/dashboard-B-insights-e2e.patch",
+      "patchSha256": "8c40d6b02830185dd0fb2b7140a18bef4448159235f9dfe50547b285b68d7758",
+      "description": "Acrescentados três cenários E2E, executados em Chrome e Safari: dia inicial e registro/substituição/exclusão confirmada; histórico, detalhes, privacidade e gráficos com lacunas em 390/430px; perda de cobertura atualiza a mesma página sem reload. Fixtures sintéticas por UID anônimo de cada teste, restritas aos emuladores demo. Código de produção e motor não alterados. Trabalho manual do assistente, não atribuível ao GLM.",
+      "validation": {
+        "officialGates": "typecheck, lint, test, build, test:e2e:emulators passed",
+        "applicationUnitTests": 234,
+        "applicationE2ETests": 36,
+        "newE2ETests": 6,
+        "initialTestAuthoringIssues": "Seletores de categoria exata incluíam ícones; seletor EXE era ambíguo entre variável e sugestão. Corrigidos com escopo semântico em article e região de indicadores."
+      },
+      "harnessInferenceCalls": 0,
+      "originalRevisionsPreserved": true
+    },
+    {
+      "id": "manual-post-accept-charts-2026-11-27",
+      "date": "2026-11-27",
+      "taskId": "dashboard",
+      "candidateId": "B",
+      "kind": "post-accept-visual-fix",
+      "sourceRevision": "1b635f4cace839e8a929df3b5ee09c21b80a496f",
+      "description": "Ajuste manual após aceite de B: padding interno de 10 unidades, SVG com proporção preservada, altura maior e traço mais fino; ponto único centralizado; barras com área de valores separada e alturas proporcionais sem mínimo artificial. Capturas do componente real com fixtures sintéticas em 390/430px; círculos inteiros e circulares confirmados por DOM. Não modifica motor ou worktrees históricas.",
+      "files": [
+        "pulsar-unified/src/components/insights/InsightMiniChart.tsx"
+      ],
+      "sha256": "497991e4e0e6aca4efa77620e56e5672c5e6fdb8d0d6f8b4b0b4e40f07ac82f8",
+      "screenshots": "evaluations/3-insights/screenshots/chart-fix",
+      "validation": {
+        "relatedUnitTests": 22,
+        "typecheck": "passed",
+        "lint": "passed",
+        "browserWidths": [
+          390,
+          430
+        ],
+        "scope": "isolated real component; deterministic fixtures, not Firebase end-to-end"
+      },
+      "harnessInferenceCalls": 0,
+      "originalRevisionsPreserved": true
+    }
+  ]
+}

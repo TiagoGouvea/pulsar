@@ -10,14 +10,16 @@
       "provider": "openrouter",
       "modelId": "qwen/qwen3-coder-next",
       "family": "qwen",
-      "reservationMicros": "1500000"
+      "reservationMicros": "1500000",
+      "timeoutMinutes": 30
     },
     "coder-b": {
       "adapter": "pi",
       "provider": "openrouter",
       "modelId": "z-ai/glm-5.3",
       "family": "zhipu",
-      "reservationMicros": "2000000"
+      "reservationMicros": "2000000",
+      "timeoutMinutes": 30
     },
     "judge-a": {
       "adapter": "pi",
@@ -49,7 +51,7 @@
     }
   },
   "budget": {
-    "limitMicros": "12000000"
+    "limitMicros": "24200000"
   },
   "environmentFile": "../harness-codex/.env"
 }

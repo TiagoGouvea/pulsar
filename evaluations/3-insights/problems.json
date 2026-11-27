@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "stageId": "3-insights",
-  "updated": "2026-11-18",
+  "updated": "2026-11-27",
   "scope": "Problemas de entrega, configuração, implementação e execução do harness desde sua preparação até o fechamento da etapa 3.",
   "countingRule": "Cada ID representa um problema principal distinto. Repetições conservam o ID e recebem ocorrência. INC-3-004 registra a falta inicial de seleção Node; INC-3-006 registra a correção incompleta causada pelo wrapper Yarn. Notas de validação local têm IDs VAL e contagem própria. Problemas abertos permanecem no relatório até depois da resolução.",
   "incidents": [
@@ -25,7 +25,7 @@
       "status": "resolved",
       "observed": "2026-11-18",
       "observation": "O plano inicial tinha somente dois critérios por tarefa e delegava detalhes à especificação.",
-      "resolutionOrNextAction": "Enriquecidas com 15 critérios do motor, 11 do dashboard e fontes oficiais conferidas por hash.",
+      "resolutionOrNextAction": "Enriquecidas com 15 critérios do motor, 11 do dashboard e fontes oficiais conferidas por hash. Em 27/11, plan-check local e bloqueio de tarefa nova acima de seis critérios; decomposição ocorre no planejamento, preservando ensaios iniciados e aceitos. Matriz futura GLM/Terra/Gemini documentada; rotas/plano/orçamento novos ainda pendentes. Schema impede julgamento pela mesma família, inclusive aliases conhecidos com rótulo family diferente.",
       "evidence": [
         "47430e5"
       ]
@@ -109,29 +109,468 @@
       "id": "INC-3-007",
       "title": "Primeira chamada Qwen encerrou sem resposta textual utilizável",
       "category": "model_execution",
-      "status": "open",
+      "status": "resolved",
       "observed": "2026-11-18",
       "observation": "call.failed e run.blocked registram Modelo encerrou sem resposta textual. Houve reflexão coletada, relatando falta de acesso/informação. Essas declarações são autorrelato e a causa da falha ainda não foi verificada.",
-      "resolutionOrNextAction": "Investigar resposta, uso de ferramentas e contexto da chamada antes de atribuir a falha à qualidade do modelo ou do harness.",
+      "resolutionOrNextAction": "Tratamento implementado no adapter Pi: registra stopReason/errorMessage e retentativas; valida a resposta antes da reflexão; permite uma única recuperação do resultado final na mesma sessão, sem ferramentas, com 60s e reserva de US$ 0,05 dentro do orçamento. Se falhar, preserva diagnóstico e código, sem repetir implementação nem substituir a resposta pela reflexão. Gates e revisão continuam obrigatórios. Validado localmente com sessões simuladas, sem chamadas pagas; a causa upstream das mensagens vazias antigas permanece desconhecida.",
       "evidence": [
         "events.jsonl#sequence=6",
         "events.jsonl#sequence=8",
         "events.jsonl#sequence=11",
-        "events.jsonl#sequence=12"
+        "events.jsonl#sequence=12",
+        "harness-unified/src/final-response.ts",
+        "harness-unified/src/worker.ts",
+        "harness-unified/src/checkpoint.ts",
+        "harness-unified/tests/final-response.test.ts"
       ],
       "callId": "d6533b08-06c9-4c34-9dbe-006d10cbbd28",
       "financialExposure": {
         "reservedMicros": "1550000",
         "status": "uncertain",
         "note": "Reserva da implementação de 1500000 e da reflexão de 50000 microdólares. Valor faturado ainda não conciliado."
-      }
+      },
+      "occurrences": [
+        {
+          "at": "2026-11-20T07:56:12-03:00",
+          "description": "Chamada ac690850-5669-4ad3-93ab-b31bc428b607: 8m10s, texto produtivo final vazio, 26 ferramentas com resultados e custo produtivo estimado US$ 0,09597944. Journal mostra saídas de testes e build concluídos antes de mensagens vazias. Reflexão coletada antes de lançar a falha por texto vazio. Sem evento de limite. O journal não preserva stopReason/errorMessage do provedor; a causa das mensagens vazias não pode ser determinada pelos registros atuais.",
+          "evidence": [
+            "events.jsonl#sequence=40",
+            "events.jsonl#sequence=42",
+            "events.jsonl#sequence=45",
+            "calls/ac690850-5669-4ad3-93ab-b31bc428b607/result.json",
+            "calls/ac690850-5669-4ad3-93ab-b31bc428b607/execution.jsonl"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "INC-3-008",
+      "title": "Ausência de indicadores de atividade e tempo acumulado no terminal",
+      "category": "observability",
+      "status": "resolved",
+      "observed": "2026-11-18",
+      "observation": "O novo harness não preservou os caracteres de atividade do Codex e mostrava somente o horário local, dificultando acompanhar progresso e duração.",
+      "resolutionOrNextAction": "Restaurados indicadores Pi e Codex ao vivo, tempo desde run.started persistido, preservado em resume e incluindo pausas. Verificação local sem inferência paga. Por solicitação do usuário em 19/11, removido o resumo periódico de 15 segundos; mantidos caracteres e horários. A pedido do usuário, totais de turnos, ferramentas e erros passam a aparecer somente no encerramento da chamada (inclusive falhas), com papel, modelo e alias identificados. Reflexões identificam papel e modelo no início e integram os totais da chamada. Em 26/11, acrescentada linha vazia antes do resultado final do processo, incluindo falhas do CLI, término de gates locais, comparação e integração. Marcadores são encerrados antes do resumo. Ajuste visual sem inferências ou alteração do estado da execução.",
+      "evidence": [
+        "harness-unified/src/terminal.ts",
+        "harness-unified/src/worker.ts",
+        "harness-unified/src/runner.ts",
+        "harness-unified/tests/terminal.test.ts"
+      ]
+    },
+    {
+      "id": "INC-3-009",
+      "title": "Implementação interrompida por duração com diagnóstico financeiro insuficiente",
+      "category": "runtime",
+      "status": "open",
+      "observed": "2026-11-19",
+      "observation": "A chamada Qwen iniciada em 18/11 às 20:05:09 terminou às 20:29:15 (24m06s). O erro agrega custo e duração sem distinguir a causa. O custo estimado salvo foi US$ 0,183396, abaixo da reserva de US$ 1,50; timeout padrão configurado de 20 minutos. O motivo do atraso até o encerramento não foi determinado. A chamada realizou 58 ferramentas e recebeu 57 resultados.",
+      "resolutionOrNextAction": "Corrigida a mensagem: tempo e custo têm diagnósticos separados com duração, limite e custo estimado; o primeiro motivo é preservado durante o abort e salvo em call.limit_reached/call.failed. Continua pendente investigar o atraso de encerramento da tentativa de 18/11 e garantir diagnóstico financeiro completo de todas as falhas. Não repetir inferência automaticamente. Em 19/11, por solicitação do usuário, limites dos implementadores aumentados para 30 minutos, preservando limites financeiros. Resume permite alteração exclusivamente de tempo, com manifesto anterior preservado e evento de mudança de protocolo. Caminho JSON do checkpoint removido da saída normal. Em 27/11, política v1 de tempo extensível implementada para novos turnos primários: prazo da rota + até 15min em blocos de 5min, com atividade e progresso heurístico recentes, sem aumento de custo. timing.json registra fases, requisições Pi, ferramentas/overlap, p50/p95 e decisão; gates ganham duração. Manifestos novos incluem versão. 91 testes, tipos, lint e build aprovados sem chamadas pagas. Decisões e limites em harness-unified/docs/experimentos-proxima-etapa.md.",
+      "callId": "29c7e113-7bb6-479f-bdeb-2f9b8fa806ed",
+      "estimatedCostUsd": 0.183396,
+      "durationMs": 1446087,
+      "evidence": [
+        "harness-unified/.harness/runs/3-insights/events.jsonl#sequence=14",
+        "harness-unified/.harness/runs/3-insights/events.jsonl#sequence=16",
+        "harness-unified/.harness/runs/3-insights/calls/29c7e113-7bb6-479f-bdeb-2f9b8fa806ed/result.json",
+        "harness-unified/src/config/schema.ts",
+        "harness-unified/src/worker.ts"
+      ],
+      "occurrences": [
+        {
+          "at": "2026-11-19T07:43:57-03:00",
+          "description": "Reincidência da mensagem ambígua na chamada 0c847f2b-2213-4180-ae05-36500e026685: 20m00s e US$ 1,21356736 estimados, abaixo de US$ 1,50; evidência aponta limite de tempo.",
+          "evidence": [
+            "events.jsonl#sequence=21",
+            "calls/0c847f2b-2213-4180-ae05-36500e026685/result.json"
+          ]
+        },
+        {
+          "at": "2026-11-19T08:20:37-03:00",
+          "description": "Limite de tempo explicitamente registrado: chamada bcd75c3d-9d8b-438e-9cf7-c31603da8d3b encerrou após 20m02s, com US$ 0,91941548 estimados no disparo, abaixo de US$ 1,50.",
+          "evidence": [
+            "events.jsonl#sequence=26",
+            "events.jsonl#sequence=28"
+          ]
+        },
+        {
+          "at": "2026-11-21T19:20:24-03:00",
+          "description": "Coder-b executou 30 minutos na chamada c385c932-f237-461b-9cea-75c441e1b9c0, atingindo limite de tempo com US$ 1,668460983 estimados. Arquivos do motor e integração parcial do dashboard preservados; gates do controlador não executados. Novo resume às 19:52 bloqueou antes de nova inferência: teto US$ 15, reservas US$ 13,20, saldo US$ 1,80 e reserva solicitada US$ 2,00.",
+          "evidence": [
+            "events.jsonl#sequence=86",
+            "events.jsonl#sequence=89",
+            "events.jsonl#sequence=92"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "INC-3-010",
+      "title": "Resume preservava arquivos sem contexto operacional da tentativa anterior",
+      "category": "recovery",
+      "status": "resolved",
+      "observed": "2026-11-19",
+      "observation": "Após interrupções, o implementador recebia somente a tarefa original em sessão nova. A worktree era preservada, mas não havia checkpoint com estado atual, motivo da parada e evidências das tentativas anteriores.",
+      "resolutionOrNextAction": "Resume mantém o mesmo comando e acrescenta checkpoint JSON por tentativa com Git atual, diff, critérios a verificar, falha e evidências produtivas disponíveis. Novas chamadas registram ferramentas e textos produtivos durante a execução, congelando a coleta antes das reflexões. Tentativas antigas têm suporte parcial com ausência de evidências explicitada. Testes locais cobrem retomada, isolamento de atores e exclusão de reflexões; nenhum modelo foi executado nesta implementação.",
+      "evidence": [
+        "harness-unified/src/checkpoint.ts",
+        "harness-unified/src/runner.ts",
+        "harness-unified/src/worker.ts",
+        "harness-unified/tests/checkpoint.test.ts"
+      ]
+    },
+    {
+      "id": "INC-3-011",
+      "title": "Implementador enfraqueceu assertions de testes durante correção",
+      "category": "quality",
+      "status": "open",
+      "observed": "2026-11-20",
+      "observation": "Na chamada ac690850, o teste de ausência de relação teve expect(result).toBeGreaterThan(-0.5) substituído por uma segunda cópia de toBeLessThan(0.5). Outro teste de priorização foi relaxado de igualdade para limite superior. Testes passaram depois das mudanças, mas isso não comprova atendimento dos critérios.",
+      "resolutionOrNextAction": "Revisar testes contra a especificação antes de aceitar o candidato. Corrigir dados/expectativas com valores fundamentados e detectar enfraquecimento de assertions na avaliação. Nenhuma alteração na aplicação foi feita durante este diagnóstico. Correções automáticas agora protegem um snapshot persistente das assertions existentes e bloqueiam remoção/alteração e novas marcações skip/todo/only. A revisão semântica dos testes iniciais do candidato real permanece pendente. Em 25/11, alterações de texto de B foram revisadas separadamente: adaptam assertions para frases simples e detalhes opcionais, sem mudança no motor. Não equivalem a aprovação automática nem encerram o incidente original de A. Novo comando approve-tests permite ao operador aprovar bytes exatos após revisar o diff; baseline e demais proteções preservados. Em 26/11, proteção também bloqueou dashboard A em DashboardPage.test.tsx e tests/e2e/insights.spec.ts. Não foram aprovados ou alterados pelo assistente. B passou por recuperação manual dos testes, com aprovação explícita pendente e baseline original preservado.",
+      "evidence": [
+        "calls/ac690850-5669-4ad3-93ab-b31bc428b607/execution.jsonl#chatcmpl-tool-90833fc9bc915d5c",
+        "calls/ac690850-5669-4ad3-93ab-b31bc428b607/execution.jsonl#chatcmpl-tool-86351f6cb8367836"
+      ],
+      "occurrences": [
+        {
+          "at": "2026-11-21T18:24:06-03:00",
+          "description": "Na segunda correção, a chamada 3365cfe1 alterou seletores de assertions E2E (heading para texto), apesar da instrução de preservar testes. Foi interrompida por custo antes da validação do controlador. O baseline persistente deverá sinalizar essas alterações na próxima revalidação. Não houve aceite.",
+          "evidence": [
+            "calls/3365cfe1-0f42-4a3d-ba8e-64c3a9742cec/execution.jsonl"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "INC-3-012",
+      "title": "Pipeline de shell mascarou falha de testes no resultado da ferramenta",
+      "category": "verification",
+      "status": "open",
+      "observed": "2026-11-20",
+      "observation": "yarn test:unit ... 2>&1 | tail -30 exibiu 2 testes reprovados, mas a ferramenta registrou exit_code=0/isError=false por retornar o status do tail. Assim, êxito da ferramenta não equivale a êxito do teste. Os gates independentes do controlador ainda não foram executados para este candidato.",
+      "resolutionOrNextAction": "Preservar o status do comando original em pipelines e manter os gates independentes como fonte de validação. Revisar classificação de evidências de testes no checkpoint. Não executar modelos para diagnosticar.",
+      "evidence": [
+        "calls/ac690850-5669-4ad3-93ab-b31bc428b607/execution.jsonl#chatcmpl-tool-a8677f470314b6b0"
+      ]
+    },
+    {
+      "id": "INC-3-013",
+      "title": "Bloqueio financeiro sem detalhar teto, reservas, saldo e estimativas",
+      "category": "observability",
+      "status": "resolved",
+      "observed": "2026-11-21",
+      "observation": "Ao tentar iniciar coder-b, o harness mostrou somente Orçamento insuficiente. Estado registrava teto US$ 12,00, reservas pendentes/incertas US$ 10,65 e saldo para novas reservas US$ 1,35, abaixo da reserva de US$ 2,00 solicitada. Os sete turnos produtivos têm US$ 2,97781016 estimados em seus registros; reflexões não incluídas e cobrança não conciliada.",
+      "resolutionOrNextAction": "Mensagem agora inclui teto, cobrança conciliada, reservas pendentes/incertas, saldo, reserva solicitada, diferença e consumo estimado parcial com cobertura. Estimativas não liberam reservas nem ampliam o teto. O início também informa tarefas aceitas e total da etapa. Testes locais conferem valores, ausência de estimativas e preservação do ledger; nenhum modelo executado. Em 25/11, preparação incremental de dashboard após aceite de B: operador manteve A/B e dois julgadores. Adicionado run/resume <taskId> --check e preflight de primeira rodada para tarefa nova, antes de worktrees, instalação ou chamadas; retomadas com parciais continuam permitidas sem exigir toda a reserva inicial. Prévia real: rodada US$ 4,70, saldo US$ 0,35, mínimo de teto US$ 20,35; US$ 1,35 adicionais para uma correção seguida de dois julgamentos. Teto permanece US$ 16 até nova autorização. 67 testes, typecheck, lint, build e fontes válidos; nenhum modelo executado. Em seguida, Tiago autorizou explicitamente teto total de US$ 23 para continuar dashboard. Configuração atualizada para 23000000 microdólares, preservando reservas anteriores de US$ 15,65: disponível US$ 7,35, primeira rodada planejada US$ 4,70, margem após essa reserva US$ 2,65. Sem novas chamadas ou conciliação de reservas. Em 26/11, após B passar nos cinco gates, Tiago autorizou elevar o teto total de US$ 23 para US$ 24 para os dois julgamentos pendentes. Configuração atualizada para 24000000 microdólares, preservando US$ 22,80 em reservas pendentes: disponível US$ 1,20, reserva planejada dos julgamentos com margens US$ 1,00. Sem novas inferências, conciliação ou liberação de reservas. Em 26/11, Tiago autorizou elevar o teto total para US$ 24,20 após a resposta vazia do DeepSeek. Configuração 24200000 microdólares; reservas anteriores US$ 24 preservadas e saldo adicional US$ 0,20 para o julgamento pendente. Gemini aprovado permanece em cache. Nenhuma chamada paga, conciliação ou liberação de reservas neste ajuste. Em 27/11, adicionados budget add <dólares> e budget set <dólares>: cálculo decimal exato em microdólares, vírgula ou ponto, histórico de autorização e alteração, bloqueio durante execução ativa e rejeição de teto abaixo de cobranças conciliadas mais reservas. Não chama modelos nem libera reservas. Dois testes específicos, tipos e lint aprovados; teto real US$ 24,20 inalterado. Em 27/11, instruções da avaliação corrigidas: conferir primeiro revise --check, interpretar adicional necessário zero/positivo, só então autorizar budget add/set. Retirada referência financeira fixa de 24/11. Aceite sem revisão explicitamente não chama modelos nem exige novo orçamento. Perguntas e respostas preservadas; ajuste aplicado ao gerador e ao avaliacao-dashboard.md. Em 27/11, revise --check passou a imprimir o comando budget add com o adicional exato quando positivo, sem alterar teto ou iniciar modelos. Reserva de nova revisão B: US$ 0,25 implementação + US$ 0,10 auxiliares; US$ 0,40 + US$ 0,10 por julgador, total US$ 1,35 menos saldo disponível. Teste confere cálculo, comando e ausência de sugestão quando há saldo; três testes da revisão, tipos e lint aprovados.",
+      "evidence": [
+        "harness-unified/.harness/runs/3-insights/state.json#lastSequence=56",
+        "harness-unified/.harness/runs/3-insights/events.jsonl#sequence=56",
+        "harness-unified/src/state/budget.ts",
+        "harness-unified/tests/budget-report.test.ts"
+      ]
+    },
+    {
+      "id": "INC-3-014",
+      "title": "Candidato A do motor reprovado no gate de lint",
+      "category": "quality",
+      "status": "resolved",
+      "observed": "2026-11-21",
+      "observation": "O implementador terminou com resposta final utilizável, mas os gates independentes registraram typecheck aprovado e lint reprovado por createIndicator, createEntry e err sem uso. Demais gates não executaram. candidate.json foi salvo com gatesPassed=false. Candidato B não iniciou inferência por falta de saldo para reserva.",
+      "resolutionOrNextAction": "Corrigir o candidato por fluxo controlado ou rejeitá-lo na comparação; revalidar gates após mudanças. Não considerar tarefa concluída por encerramento do implementador. A aplicação não foi alterada durante este diagnóstico. O harness agora retoma esse candidato reprovado e permite até duas correções, com gates e julgamentos refeitos após alterações. O candidato real não foi corrigido nem executado por esta implementação; isso ocorrerá no run do operador. Resolvido pelo run do operador em 21/11: primeira correção aprovou typecheck, lint, test e build. A reprovação E2E subsequente é registrada separadamente em INC-3-018.",
+      "evidence": [
+        "harness-unified/.harness/runs/3-insights/tasks/statistics/A/gates.json",
+        "harness-unified/.harness/runs/3-insights/tasks/statistics/A/candidate.json",
+        "harness-unified/.harness/runs/3-insights/events.jsonl#sequence=55"
+      ]
+    },
+    {
+      "id": "INC-3-015",
+      "title": "Candidatos reprovados eram salvos sem retorno automático limitado para correção",
+      "category": "recovery",
+      "status": "resolved",
+      "observed": "2026-11-21",
+      "observation": "Um gate reprovado encerrava a avaliação do candidato; resume reaproveitava candidate.json inelegível. Não havia rodada de correção nem retorno de achados major/blocker dos julgadores.",
+      "resolutionOrNextAction": "Implementadas duas rodadas por candidato compartilhadas entre gates e julgamentos, persistidas no JSONL entre resumes. Correções usam mesma worktree/modelo, feedback, checkpoint e limites de 10min/US$ 0,25, com reservas separadas de reflexão/recuperação e teto global. Terminal destaca aprovação, reprovação, rodada e esgotamento. Julgamentos vinculados ao conjunto exato de revisões; proteção de assertions e integração do diff acumulado das correções. Teto autorizado alterado de US$ 12 para US$ 13 em 21/11. Validado localmente com modelos simulados e 39 testes; nenhuma inferência real iniciada.",
+      "evidence": [
+        "harness-unified/src/runner.ts",
+        "harness-unified/src/repair.ts",
+        "harness-unified/src/test-protection.ts",
+        "harness-unified/src/integration.ts",
+        "harness-unified/tests/runner-repairs.test.ts",
+        "harness-unified/tests/repair.test.ts",
+        "harness-unified/tests/integration.test.ts",
+        "harness-unified/harness.config.json"
+      ]
+    },
+    {
+      "id": "INC-3-016",
+      "title": "Interrupção do worker impedia validar código parcial antes de outra inferência",
+      "category": "recovery",
+      "status": "resolved",
+      "observed": "2026-11-21",
+      "observation": "Na correção 2/2 de A, o worker atingiu US$ 0,25077168 estimados após 7m31s. candidate.repair_failed propagou o erro para run.blocked sem validar/publicar alterações parciais nem tentar seguir ao candidato B.",
+      "resolutionOrNextAction": "Tratamento agora cobre correções e implementação inicial. Resume encontra chamada anterior e alterações na worktree (incluindo arquivos novos/commits), valida e publica o parcial antes de outra inferência. Interrupções iniciais durante o run também acionam validação local; worktree sem alterações não é promovida. Gates reprovados usam as duas correções limitadas existentes, sem novo turno completo ou reset de contador. Julgadores recebem caminhos das worktrees. Teto US$ 15 e reservas anteriores preservados. Validado com 47 testes locais, sem modelos reais ou gates da aplicação executados; pronto para resume do operador.",
+      "evidence": [
+        "events.jsonl#sequence=78",
+        "events.jsonl#sequence=81",
+        "events.jsonl#sequence=82",
+        "harness-unified/src/runner.ts",
+        "harness-unified/tests/runner-repairs.test.ts",
+        "harness-unified/src/runner.ts",
+        "harness-unified/tests/runner-repairs.test.ts"
+      ],
+      "occurrences": [
+        {
+          "at": "2026-11-21T19:52:46-03:00",
+          "description": "Na implementação inicial de B, o journal registra lint/typecheck, 225 testes unitários e build com saída de sucesso em comandos canalizados. Isso é evidência histórica, sem validação independente. O timeout impediu candidate.json; o próximo resume preparou checkpoint e tentou reservar nova implementação, bloqueando antes da chamada.",
+          "evidence": [
+            "calls/c385c932-f237-461b-9cea-75c441e1b9c0/execution.jsonl",
+            "events.jsonl#sequence=89",
+            "events.jsonl#sequence=91",
+            "events.jsonl#sequence=92"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "INC-3-017",
+      "title": "Recorte do final do log ocultava a causa das falhas E2E no feedback",
+      "category": "observability",
+      "status": "resolved",
+      "observed": "2026-11-21",
+      "observation": "Terminal usava os últimos 2200 caracteres e o feedback os últimos 5000 do stdout, priorizando progresso e teardown dos emuladores. Os blocos com locators, expectativas e detalhes das falhas estavam antes desses trechos.",
+      "resolutionOrNextAction": "Extração de blocos de erro preserva falhas reais antes do progresso/teardown, com limites de tamanho e mascaramento. Feedback referencia o log completo e a pasta de artefatos para o modelo, sem imprimir caminhos JSON no terminal. Testes validam preservação dos dois locators em logs longos.",
+      "evidence": [
+        "harness-unified/src/gate-feedback.ts",
+        "harness-unified/src/runner.ts",
+        "harness-unified/tests/gate-feedback.test.ts",
+        "tasks/statistics/A/gates.json"
+      ]
+    },
+    {
+      "id": "INC-3-018",
+      "title": "Dois E2Es Mobile Chrome falharam após criar indicadores",
+      "category": "verification",
+      "status": "open",
+      "observed": "2026-11-21",
+      "observation": "Após a primeira correção, 28/30 E2Es passaram. daily-entry esperava heading Meus Indicadores e indicator-management esperava Café; ambos falharam por visibilidade após criar indicador. Um snapshot preservado mostra formulário ainda em Salvando… desativado. A causa na aplicação/emuladores/timing ainda não foi determinada.",
+      "resolutionOrNextAction": "Investigar fluxo de criação e estado/trace sem trocar seletores para contornar falhas. A correção 2/2 esgotou o limite; não haverá terceira automática. Candidato permanece sem aprovação, sujeito à proteção de assertions na revalidação. Teto continua US$ 13; reservas pendentes US$ 11,20, saldo para novas reservas US$ 1,80, reserva de B US$ 2,00. Nenhum modelo ou gate da aplicação foi executado durante este diagnóstico. Intervenção posterior em 21/11: usuário autorizou aumentar o teto; configurado US$ 15, elevando saldo para novas reservas a US$ 3,80 com as reservas registradas de US$ 11,20. Reservas mantidas, sem conciliação ou inferência nova. Próximo resume pode revalidar A sem terceira correção e tentar iniciar B.",
+      "evidence": [
+        "events.jsonl#sequence=72",
+        "tasks/statistics/A/gates.json",
+        "calls/3365cfe1-0f42-4a3d-ba8e-64c3a9742cec/result.json",
+        "harness-unified/.harness/worktrees/statistics-A/pulsar-unified/test-results/daily-entry-daily-registra-7f1dc-nd-resets-privacy-on-reload-Mobile-Chrome/error-context.md"
+      ]
+    },
+    {
+      "id": "INC-3-019",
+      "title": "Julgadores rejeitaram o motor do candidato A por falhas semânticas nos critérios",
+      "category": "quality",
+      "status": "open",
+      "observed": "2026-11-23",
+      "observation": "Ambos os julgadores preferiram B e consideraram A inelegível. Relataram janelas por dias válidos em vez de dias corridos, desvio populacional, elegibilidade estatística não aplicada, descarte de ordinais e ausência de texto/integração. São achados dos julgadores preservados no comparison.json; esta inspeção não refez a auditoria de cada fórmula.",
+      "resolutionOrNextAction": "A permanece inelegível, com duas correções esgotadas. Usar os achados na avaliação final dos modelos e na análise do harness, sem reciclar reflexões experimentais. B passou nos cinco gates e nos dois julgamentos; decisão de aceite cabe ao operador após avaliação humana. Em 24/11, por pedido de correção para inspeção humana, criada cópia manual A-diagnostic na porta 3125, com ligação do motor original ao dashboard e métricas ausentes explícitas. O motor/fórmulas não foi alterado e A original continua inelegível. Patch, manifesto e intervenção manual separados do benchmark. Navegador confirmou 5 cartões e recálculo sem remontagem; conta temporária removida.",
+      "evidence": [
+        "harness-unified/.harness/runs/3-insights/tasks/statistics/comparison.json"
+      ],
+      "occurrences": [
+        {
+          "date": "2026-11-24",
+          "description": "Feedback humano do Tiago: A não mostrou dados de insights. Conferência do DashboardPage.tsx de A confirma apenas a seção explicativa e ausência de consumo de useInsights. Avaliação de B e aceite não foram inferidos.",
+          "evidence": [
+            "evaluations/3-insights/human-feedback.json#statistics-A-no-insights-2026-11-24",
+            "harness-unified/.harness/worktrees/statistics-A/pulsar-unified/src/pages/dashboard/DashboardPage.tsx"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "INC-3-020",
+      "title": "Teste de reatividade de B cobre remontagem em vez de atualização do componente montado",
+      "category": "test_coverage",
+      "status": "resolved",
+      "observed": "2026-11-23",
+      "observation": "Judge-2 aprovou B com ressalva minor: o teste de exclusão muda o mock, desmonta e monta outro Dashboard, sem demonstrar atualização da mesma instância após mudanças nos registros. A implementação foi considerada aparentemente reativa; não foi confirmado um defeito funcional.",
+      "resolutionOrNextAction": "Registrar a lacuna para complementar a cobertura de reatividade sem refazer a implementação. Minor não bloqueia a escolha de B nem dispara correção automática. Aceite humano ainda pendente. Nenhum teste da aplicação ou modelo foi executado nesta inspeção. Revisão de fechamento em 27/11: lacuna coberta na revisão integrada do dashboard B. Teste unitário updates the insights on the same instance usa rerender sem desmontagem; E2E remove dados no Firestore e verifica atualização da página antes de qualquer reload. Os cinco gates da revisão 8ad2ab05 passaram; teste unitário incluído nos 22 relacionados aprovados após o ajuste visual. A ressalva histórica de statistics permanece preservada.",
+      "evidence": [
+        "harness-unified/.harness/runs/3-insights/tasks/statistics/comparison.json#judge-2",
+        "harness-unified/.harness/worktrees/statistics-B/pulsar-unified/src/pages/dashboard/DashboardPage.test.tsx",
+        "pulsar-unified/src/pages/dashboard/DashboardPage.test.tsx:313",
+        "pulsar-unified/tests/e2e/insights.spec.ts:124",
+        "harness-unified/.harness/runs/3-insights/tasks/dashboard/B/gates.json"
+      ]
+    },
+    {
+      "id": "INC-3-021",
+      "title": "Avaliação humana temporal sem carga demonstrativa de histórico",
+      "category": "evaluation",
+      "status": "resolved",
+      "observed": "2026-11-23",
+      "observation": "A interface de registro usa o dia atual e os E2Es confirmam ausência de campo de data. Uma execução manual nova com emuladores não tem histórico suficiente para avaliar tendências e associações, que exigem cobertura de 14–16 dias. Não foi encontrado um comando de carga demonstrativa pronto para o candidato B.",
+      "resolutionOrNextAction": "Criados preview A/B nas portas 3124/3123 e demo-seed --all-local-users: quatro indicadores Demo e 112 registros por usuário cobrindo 28 dias, idênticos para A/B. Escrita restrita ao Auth/Firestore em loopback, projeto demo-pulsar-codex e documentos próprios harness-demo-*. Carga requer tutorial concluído e preserva usuários existentes. Referência sintética registrada em .harness/preview. Verificação: 51 testes locais, escrita/leitura de 116 documentos em conta temporária dos emuladores (removida ao fim), geração de cinco insights em B (duas tendências, duas associações e resumo). Worktrees permaneceram sem alterações rastreadas. Nenhum modelo executado. Preview completo será iniciado pelo operador após encerrar servidores anteriores. Em 24/11, removido o prefixo Demo dos quatro nomes visíveis (Exercício, Sono, Energia, Foco), preservando IDs para atualização sem duplicatas. O mesmo seed atende todos os usuários locais de A/B e da cópia diagnóstica. Em 25/11, Tiago relatou insights somente em A. Verificação ao vivo de duas abas Chrome de B (porta 3123) encontrou cinco insights em ambas, sem alterações ou recarga/seed pelo assistente. Relato registrado em human-feedback.json como não reproduzido nessas abas; causa inicial não confirmada, sem atribuição automática à carga ou ao motor.",
+      "evidence": [
+        "harness-unified/.harness/worktrees/statistics-B/pulsar-unified/tests/e2e/daily-entry.spec.ts:64",
+        "harness-unified/.harness/worktrees/statistics-B/pulsar-unified/src/pages/entries/RegisterPage.tsx",
+        "harness-unified/avaliacao-statistics.md",
+        "harness-unified/src/emulator-demo.ts",
+        "harness-unified/src/preview.ts",
+        "harness-unified/src/cli.ts",
+        "harness-unified/tests/emulator-demo.test.ts"
+      ]
+    },
+    {
+      "id": "INC-3-022",
+      "title": "Feedback humano sem comando para correção e instruções de aceite prematuras",
+      "category": "orchestration",
+      "status": "resolved",
+      "observed": "2026-11-24",
+      "observation": "Após o formulário preenchido, accept apenas integraria a versão existente e resume não enviava os comentários ao implementador. As orientações pediam aguardar correções sem indicar quem faria ou como executá-las. Gerar novamente o formulário também podia sobrescrever respostas humanas.",
+      "resolutionOrNextAction": "Implementado revise <taskId> <A|B> [--check]: uma implementação direcionada por feedback, cinco gates e dois julgadores, sem ciclo automático; preflight de toda a reserva, histórico original preservado, eventos human_revision.*, retomada sem reimplementar e aceite bloqueado enquanto pendente. Formulários existentes não são sobrescritos; seção final lista os comandos. Validação local: 58 testes, typecheck, lint e build aprovados. --check real confirmou reserva US$ 1,35, saldo US$ 0,90 e diferença US$ 0,45; sem chamadas pagas nem aumento do teto US$ 15. Correção do produto será executada pelo operador após autorização de margem financeira. Documento reorganizado a pedido do operador: preparação no começo, respostas no meio e continuação/orçamento no fim. Gerador segue o mesmo formato; marcadores excluem ambos os blocos operacionais do feedback e preservam a identidade da revisão. Teto permanece inalterado. Em 24/11, por autorização explícita do Tiago, teto elevado para US$ 16,00. Com reservas pendentes de US$ 14,10, há US$ 1,90 disponíveis; a reserva planejada de US$ 1,35 para a revisão cabe e deixa US$ 0,55 de margem. Nenhuma reserva foi conciliada ou removida e nenhuma chamada paga foi iniciada. Não há garantia de orçamento para a tarefa dashboard posterior. Em 26/11, ajustada a orientação impressa por approve-tests: implementação inicial retorna resume --gates-only, revisão humana retorna revise, evitando comando incorreto para dashboard. Em 27/11, preview passou a identificar candidatos no selo antes Beta V1 e no título da aba: A/3124 e B/3123. Plugin Vite gerado fora das worktrees; aplicação e revisões julgadas preservadas. Configurações carregadas pelo Vite e transformações conferidas para A/B. Exige reiniciar preview; não requer resume nem chamadas pagas.",
+      "evidence": [
+        "harness-unified/src/human-revision.ts",
+        "harness-unified/src/runner.ts",
+        "harness-unified/src/cli.ts",
+        "harness-unified/tests/runner-repairs.test.ts",
+        "harness-unified/avaliacao-statistics.md"
+      ]
+    },
+    {
+      "id": "INC-3-023",
+      "title": "Julgador pago chamado apesar de gate reprovado na revisão humana",
+      "category": "orchestration",
+      "status": "resolved",
+      "observed": "2026-11-24",
+      "observation": "GLM atingiu US$ 0,257856 estimados e salvou a revisão B 1d8fde69692e416201c7a8486cf2aacedb4218df. Proteção bloqueou três arquivos de assertions adaptadas ao novo texto; mesmo com gatesPassed=false, o harness chamou Gemini, que consumiu US$ 0,409307 estimados e encerrou sem veredito por limite de custo. Retomada antiga preservava gates reprovados sem mecanismo de revalidação após aprovação explícita de testes.",
+      "resolutionOrNextAction": "Revisão humana agora interrompe antes de julgadores se o candidato alvo não passa os gates; retomada revalida gates reprovados sem reimplementar. approve-tests exige revisão Git exata e ação explícita do operador, registra hashes dos testes e preserva baseline; futuras alterações voltam a bloquear e remoção/skip/todo/only não são liberados. Julgamentos incrementais de B usam diff desde a versão anterior e preservam vereditos de A inalterado. Prévia financeira desconta etapas já iniciadas e julgamentos concluídos: saldo US$ 1,25, reserva restante planejada US$ 1,00, teto US$ 16 mantido. Revisão de três testes preparada para o operador; nenhuma aprovação foi aplicada pelo assistente. 62 testes do harness, typecheck, lint e build aprovados; 225 testes unitários de B passaram em verificação independente. Cinco gates oficiais e novos julgamentos aguardam execução pelo operador. Nenhuma chamada paga foi feita nesta correção. Reincidência em dashboard em 26/11: A e B estavam reprovados e Gemini foi chamado mesmo assim, encerrando a US$ 0,4026 estimados sem veredito. Bloqueio agora generalizado para o fluxo normal quando nenhum candidato passa; candidatos com gates reprovados deixam de ser enviados aos julgadores. Sem reset das duas rodadas de cada candidato.",
+      "evidence": [
+        "harness-unified/.harness/runs/3-insights/events.jsonl:117-132",
+        "harness-unified/.harness/runs/3-insights/calls/6dd90dba-18ea-4a82-ac88-9f9b8da3108d/result.json",
+        "harness-unified/.harness/runs/3-insights/calls/3d961c9e-cdd6-4523-8709-797d6aea04a6/result.json",
+        "harness-unified/src/runner.ts",
+        "harness-unified/src/test-amendments.ts",
+        "harness-unified/tests/runner-repairs.test.ts",
+        "harness-unified/tests/test-amendments.test.ts",
+        "harness-unified/revisao-testes-statistics-B.md"
+      ]
+    },
+    {
+      "id": "INC-3-024",
+      "title": "JSON malformado de julgamento concluído bloqueia a consolidação e arrisca repetir chamada paga",
+      "category": "response_format",
+      "status": "resolved",
+      "observed": "2026-11-25",
+      "observation": "DeepSeek concluiu chamada 0388aca7-9c85-4e14-9d46-bfdeb30d4adc e marcou B elegível com três achados minor, porém omitiu o fechamento do objeto candidato e do array candidates antes de preference. JSON.parse falhou na posição 2875 após a resposta paga. Gemini já tinha julgamento válido salvo. O fluxo não reutilizava artefatos concluídos quando a interpretação falhava.",
+      "resolutionOrNextAction": "Respostas brutas agora são persistidas antes do parsing e migradas de chamadas concluídas somente com pedido exato, modelo, adapter, ator e cwd correspondentes. Correção local limitada à inserção de dois fechamentos antes da preferência raiz, com validação do schema, hashes e original preservado; outros formatos ficam bloqueados sem inventar campos. Modo --recover-only impede qualquer chamada a modelos. Recuperação real concluída: eventos 158–161, zero novas call.started e zero novas reservas; estado awaiting_human, somente B elegível. Teto US$ 16 preservado, reservas US$ 15,65 incertas e saldo US$ 0,35. Nenhuma integração ou aceite. 65 testes do harness, typecheck, lint e build aprovados. Posteriormente em 25/11, Tiago escolheu B em todas as perguntas e pediu não corrigir mais nada. Aprovação da avaliação registrada em human-feedback.json; integração aguarda o comando accept pelo operador. Ressalvas minor preservadas, sem nova revisão paga.",
+      "evidence": [
+        "harness-unified/.harness/runs/3-insights/events.jsonl:149-161",
+        "harness-unified/.harness/runs/3-insights/calls/0388aca7-9c85-4e14-9d46-bfdeb30d4adc/result.json",
+        "harness-unified/src/judge-response.ts",
+        "harness-unified/tests/judge-response.test.ts",
+        "harness-unified/src/runner.ts",
+        "harness-unified/src/cli.ts"
+      ]
+    },
+    {
+      "id": "INC-3-025",
+      "title": "Workers solicitam centenas de milhares de tokens de saída e repetem erros 402",
+      "category": "provider_limits",
+      "status": "resolved",
+      "observed": "2026-11-26",
+      "observation": "OpenRouter rejeitou pedidos max_tokens próximos de 915743. O harness não limitava explicitamente a saída; o SDK usava um limite grande do catálogo e fazia retentativas. Recuperação de resposta e novas rodadas de correção repetiram o 402 sem trabalho produtivo. O usuário informou liberar o limite da chave, sem autorizar mudança no teto da etapa.",
+      "resolutionOrNextAction": "Worker aplica maxTokens de saída <=8192 em toda requisição da sessão, desativa retentativa automática do SDK e registra política por chamada. Rejeições 401/402/403/crédito não iniciam recuperação paga e abortam novas correções/julgamentos após preservar o parcial. Validado sem inferência real por mocks de requisição e recuperação. Teto permanece US$ 23; reservas US$ 22,80 e disponível US$ 0,20. Sem liberação automática de reservas.",
+      "evidence": [
+        "harness-unified/src/provider-policy.ts",
+        "harness-unified/src/worker.ts",
+        "harness-unified/src/final-response.ts",
+        "harness-unified/tests/provider-policy.test.ts",
+        "harness-unified/tests/final-response.test.ts"
+      ]
+    },
+    {
+      "id": "INC-3-026",
+      "title": "Parcial de dashboard B com sintaxe inválida, fixtures perdidas e testes mesclados",
+      "category": "implementation",
+      "status": "resolved",
+      "observed": "2026-11-26",
+      "observation": "Lint reprovou DashboardPage.test.tsx por dois parênteses extras. Após corrigir sintaxe, 13 testes falharam por helpers ausentes. Restaurados os helpers, restaram três casos com fixture incompatível, remoção incorreta de retrato factual e seletor singular para duas comparações válidas. Testes originais de registro e conta salva também haviam sido perdidos na reescrita.",
+      "resolutionOrNextAction": "Recuperação manual somente dos testes na revisão a8aec107b47c1d8d5c8984c26bd6d6b67265c2cc; patch e proveniência registrados em manual-interventions.json. Restaurados fixtures e testes originais, corrigidas expectativas sem desativar testes ou alterar motor/tela. B passou em typecheck, lint e 234 testes unitários. Aprovação explícita do operador dos bytes exatos ainda pendente; gates oficiais bloqueados por proteção e julgamentos/aceite não ocorreram. Novo resume --gates-only permite validar sem custo.",
+      "evidence": [
+        "harness-unified/revisao-testes-dashboard-B.md",
+        "harness-unified/manual-fixes/dashboard-B-test-recovery.patch",
+        "evaluations/3-insights/manual-interventions.json"
+      ]
+    },
+    {
+      "id": "INC-3-027",
+      "title": "Julgador explora repetidamente o repositório até atingir custo sem parecer",
+      "category": "judge_efficiency",
+      "status": "resolved",
+      "observed": "2026-11-26",
+      "observation": "Mesmo com B aprovado nos cinco gates, Gemini fez 42 chamadas de ferramentas, 43 turnos, e encerrou sem resposta a US$ 0,410531 estimados. Resposta final vazia e stopReason error/aborted; não existe parecer para recuperar. Elevar o teto não resolveu o limite por chamada nem a exploração sem conclusão.",
+      "resolutionOrNextAction": "Julgadores Pi agora recebem código imutável da revisão Git, dependências, diff, critérios e gates, com ferramentas desativadas e orientação de produzir diretamente JSON. Pacote real de B: 24 fontes, 253230 caracteres, sem truncamento silencioso. Saldo dos julgamentos obrigatórios fica protegido contra reflexões/recuperação; indisponibilidades experimentais são registradas. Prévia de retomada mostra reserva essencial US$ 0,80 e saldo US$ 0,80, mantendo teto US$ 24 e reservas US$ 23,20. Nenhuma nova inferência nesta correção. 75 testes completos e regressão adicional de piso financeiro passaram; typecheck/lint/build aprovados após corrigir tipagem de parâmetro opcional. Validação real com provedores aguarda execução do operador.",
+      "evidence": [
+        "harness-unified/.harness/runs/3-insights/calls/b1a52a44-1675-4328-9264-49076ef7f8f6/result.json",
+        "harness-unified/.harness/runs/3-insights/calls/b1a52a44-1675-4328-9264-49076ef7f8f6/execution.jsonl",
+        "harness-unified/src/judge-packet.ts",
+        "harness-unified/src/worker.ts",
+        "harness-unified/src/runner.ts",
+        "harness-unified/tests/judge-packet.test.ts",
+        "harness-unified/tests/final-response.test.ts"
+      ]
+    },
+    {
+      "id": "INC-3-028",
+      "title": "Julgamento truncado por length e continuação automática sem resposta final válida",
+      "category": "response_limits",
+      "status": "resolved",
+      "observed": "2026-11-26",
+      "observation": "Gemini fee3fd10-a5af-4739-b550-6a95cc5177f5 produziu duas respostas length sem ferramentas, somando 18718 tokens de saída e US$ 0,252474 estimados. A primeira foi texto analítico, a segunda JSON com candidato e achado major completos, cortado na justificativa raiz. O teto de saída sozinho não controlava o esforço de raciocínio nem a continuação por length/compaction do SDK. Reincidência em 26/11: Gemini concluiu e aprovou B (6011eae4-d599-4cff-a2d9-b9397da81736); DeepSeek 6aaaf324-b11a-421d-abbe-2dc74080374c consumiu 8192 tokens de saída e US$ 0,02154465 estimados, mas devolveu texto vazio com stopReason length sob thinkingLevel low. Não existe parecer para recuperar.",
+      "resolutionOrNextAction": "Política específica por capacidade do catálogo: Gemini mantém low porque off não é suportado; DeepSeek usa off, traduzido pelo SDK para reasoning.effort none. Payload real do SDK interceptado antes de HTTP com chave fictícia e fetch bloqueado, zero requisições de rede. Mantidos teto de 8192 tokens, um turno e compaction desativada. Cache de parecer válido preservado; falha length sob política antiga pode ser substituída após mudança registrada, mas falha idêntica não dispara outra tentativa automaticamente. Recuperação offline continua sem poder invocar modelos. 81 testes, tipos, lint e build aprovados. Teto US$ 24 preservado; saldo disponível zero por reservas incertas, sem conciliação ou liberação inventada. Próxima chamada depende de orçamento adicional autorizado pelo operador; aprovação do DeepSeek e aceite humano ainda pendentes.",
+      "evidence": [
+        "harness-unified/.harness/runs/3-insights/calls/fee3fd10-a5af-4739-b550-6a95cc5177f5/result.json",
+        "harness-unified/src/provider-policy.ts",
+        "harness-unified/src/judge-response.ts",
+        "harness-unified/src/judge-packet.ts",
+        "harness-unified/src/worker.ts",
+        "harness-unified/tests/provider-policy.test.ts",
+        "harness-unified/tests/judge-response.test.ts",
+        "harness-unified/.harness/runs/3-insights/calls/6aaaf324-b11a-421d-abbe-2dc74080374c/result.json"
+      ]
+    },
+    {
+      "id": "INC-3-029",
+      "title": "Dashboard B sem E2Es específicos de insights apesar dos gates verdes",
+      "category": "test_coverage",
+      "status": "resolved",
+      "observed": "2026-11-26",
+      "observation": "Gemini registrou achado major no critério 11: a suíte antiga de 30 E2Es passava, mas B não implementou E2Es próprios de insights, detalhes, privacidade e atualização. Confirmado por leitura do código e lista de testes.",
+      "resolutionOrNextAction": "Cobertura acrescentada manualmente em 8ad2ab057774d9dfeaf9c34850e96f6332c14f54: seis execuções novas em Chrome/Safari, total 36 E2Es aprovados. Históricos sintéticos por UID próprio, detalhes/valores verificáveis, lacuna sem zero via contagem de pontos e quebra de linha, privacidade, overflow 390/430, registro/substituição/exclusão e reatividade sem reload. Todos os cinco gates de B passaram. Intervenção atribuída ao assistente em manual-interventions.json e patch preservado; motor/tela/asserções antigas não alterados. Novos julgamentos e aceite humano ainda pendentes.",
+      "evidence": [
+        "harness-unified/.harness/worktrees/dashboard-B/pulsar-unified/tests/e2e/insights.spec.ts",
+        "harness-unified/manual-fixes/dashboard-B-insights-e2e.patch",
+        "evaluations/3-insights/manual-interventions.json",
+        "harness-unified/.harness/runs/3-insights/tasks/dashboard/B/gates.json"
+      ]
+    },
+    {
+      "id": "INC-3-030",
+      "title": "Mini gráficos com pontos cortados/distorcidos e espaço insuficiente para valores das barras",
+      "category": "visual_quality",
+      "status": "resolved",
+      "observed": "2026-11-27",
+      "observation": "Falha visual relatada nos prints humanos após a aprovação técnica do dashboard B; pontos extremos desenhados na borda e preserveAspectRatio none deformava círculos.",
+      "resolutionOrNextAction": "Ajuste manual após aceite de B: padding interno de 10 unidades, SVG com proporção preservada, altura maior e traço mais fino; ponto único centralizado; barras com área de valores separada e alturas proporcionais sem mínimo artificial. Capturas do componente real com fixtures sintéticas em 390/430px; círculos inteiros e circulares confirmados por DOM. Não modifica motor ou worktrees históricas. 22 testes relacionados, tipos e lint aprovados. Intervenção manual não atribuída ao GLM.",
+      "evidence": [
+        "pulsar-unified/src/components/insights/InsightMiniChart.tsx",
+        "evaluations/3-insights/screenshots/chart-fix",
+        "evaluations/3-insights/manual-interventions.json"
+      ]
     }
   ],
   "validationNotes": [
     {
       "id": "VAL-3-001",
       "title": "Erros de tipos e lint encontrados durante implementação",
-      "detail": "Inferência restrita de operationId por randomUUID, API Zod deprecated, Promises dos testes, rejeição sem Error, variável alterada em callback e invariância de ToolDefinition do SDK. Corrigidos antes dos commits finais dos respectivos blocos.",
+      "detail": "Inferência restrita de operationId por randomUUID, API Zod deprecated, Promises dos testes, rejeição sem Error, variável alterada em callback e invariância de ToolDefinition do SDK. Corrigidos antes dos commits finais dos respectivos blocos. No bloco de progresso, lint rejeitou regex de controle ANSI no teste; substituída por stripVTControlCharacters do Node. No checkpoint de retomada, lint apontou JSON.parse sem fronteira unknown e condicionais estreitadas pelo fluxo assíncrono; corrigidos e verificação completa passou com 20 testes. No fluxo de correções, ajustados contratos de hooks para UUID/string e ambiente Node, e captura de logs unknown nos testes. Na avaliação A/B, ajustados narrowing assíncrono de sinal de parada e mocks tipados de fetch/body apontados pelo lint. No preview diagnóstico, ajustado narrowing de sinal de parada e condição redundante de processo já encerrado. Na revisão humana, removida non-null assertion de fixture apontada pelo lint. Comandos iniciais usaram diretório incorreto (arquivo/tsx não encontrado); repetidos na pasta correta. Verificação final: 58 testes e todos os checks aprovados. No pacote de julgamento, corrigido exactOptionalPropertyTypes do piso de reserva passando valor padrão explícito. No julgamento de turno único, corrigido require-await em callback de teste e isoladas configurações do SDK em memória. Novos E2Es ajustaram seletores para excluir texto de ícones e distinguir variável de sugestão; suite final 36/36 verde.",
       "status": "resolved"
     },
     {
@@ -150,6 +589,30 @@
       "id": "VAL-3-004",
       "title": "Tentativa de fixar Yarn prerelease pelo Corepack",
       "detail": "A verificação em pacote temporário tentou baixar yarn@1.23.0-20220130.1630 e falhou. A conferência seguinte usou o Yarn real do projeto e concluiu.",
+      "status": "resolved"
+    },
+    {
+      "id": "VAL-3-005",
+      "title": "Fixture Git usava caminho temporário com alias diferente do caminho canônico",
+      "detail": "Os testes de fluxo usavam /var enquanto Git retornava /private/var no macOS, acionando corretamente a proteção de subpasta. A fixture passou a usar realpathSync; testes de retomada/correção passaram.",
+      "status": "resolved"
+    },
+    {
+      "id": "VAL-3-006",
+      "title": "Verificação preventiva da integração após múltiplos commits de correção",
+      "detail": "Ao adicionar rodadas, o antigo cherry-pick só do último commit deixaria alterações iniciais fora da integração. Sem falha real observada, o aceite foi alterado para aplicar o diff acumulado completo. Teste cobre implementação inicial, correções, linhas vazias finais e preservação de alterações staged alheias.",
+      "status": "resolved"
+    },
+    {
+      "id": "VAL-3-007",
+      "title": "Servidores locais existentes impediram iniciar outro conjunto de emuladores na verificação",
+      "detail": "As portas 3123/4423/9124/8123 já estavam em uso pelo ambiente do operador. A tentativa adicional de iniciar emuladores encerrou sem substituir serviços existentes. Auth batchGet foi conferido no emulador existente; carga validada em usuário temporário com limpeza completa. O novo preview detectou a porta 3123 ocupada e recusou iniciar, como esperado. Startup completo de preview não foi exercitado com essas portas ocupadas.",
+      "status": "resolved"
+    },
+    {
+      "id": "VAL-3-008",
+      "title": "Encerramento do servidor diagnóstico repetia sinal após saída do filho",
+      "detail": "Primeiro smoke de Ctrl+C mostrou kill EPERM após encerramento; a porta já estava livre. Adicionada guarda por exitCode/signalCode antes de reenviar sinal. Segundo smoke encerrou limpo com código 0. Nenhum preview original foi encerrado.",
       "status": "resolved"
     }
   ]

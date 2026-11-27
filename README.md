@@ -64,6 +64,8 @@ Para registrar a evolução cronológica do projeto e permitir comparação prec
 | **2** | Harness | Claude | [`harness-claude/observacoes/etapa-2.md`](harness-claude/observacoes/etapa-2.md) |
 | **2** | Harness | Codex | [`harness-codex/docs/retrospectiva-2-registro.md`](harness-codex/docs/retrospectiva-2-registro.md) |
 | **2** | Observer | Agy | [`observer-agy/e-etapa-2-registro.md`](observer-agy/e-etapa-2-registro.md) |
+| **3** | Harness | Unified (Codex) | [`harness-unified/checkpoints/etapa-3/RELATORIO.md`](harness-unified/checkpoints/etapa-3/RELATORIO.md) |
+| **3** | Observer | Agy | [`observer-agy/f-etapa-3-insights.md`](observer-agy/f-etapa-3-insights.md) |
 
 ---
 

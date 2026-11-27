@@ -1,0 +1,190 @@
+diff --git a/pulsar-unified/src/pages/dashboard/DashboardPage.test.tsx b/pulsar-unified/src/pages/dashboard/DashboardPage.test.tsx
+index 8c4e797..826e849 100644
+--- a/pulsar-unified/src/pages/dashboard/DashboardPage.test.tsx
++++ b/pulsar-unified/src/pages/dashboard/DashboardPage.test.tsx
+@@ -82,6 +82,75 @@ function entriesState(entries: Entry[], overrides: Partial<EntriesMock> = {}): E
+   return { entries, loading: false, error: '', retry: vi.fn(), ...overrides };
+ }
+ 
++/** Local date `offset` days before the real today, in `YYYY-MM-DD`. */
++function realDay(offset: number): string {
++  const date = new Date();
++  date.setDate(date.getDate() - offset);
++  return date.toLocaleDateString('sv-SE');
++}
++
++function insightIndicators(): Indicator[] {
++  return [
++    {
++      id: 'exe',
++      group: 'factor',
++      name: 'Exercício Físico',
++      abbreviation: 'EXE',
++      emoji: '',
++      valueType: 'boolean',
++      frequency: 'single_per_day',
++      sortOrder: 10,
++      firstEntryAt: '2026-11-01T00:00:00.000Z',
++      archivedAt: null,
++      createdAt: new Date(0).toISOString(),
++      updatedAt: new Date(0).toISOString()
++    },
++    {
++      id: 'ene',
++      group: 'result',
++      name: 'Nível de Energia',
++      abbreviation: 'ENE',
++      emoji: '',
++      valueType: 'scale',
++      scale: { min: 0, max: 10, step: 1 },
++      frequency: 'multiple_per_day',
++      dailyAggregation: 'mean',
++      desiredDirection: 'neutral',
++      sortOrder: 20,
++      firstEntryAt: '2026-11-01T00:00:00.000Z',
++      archivedAt: null,
++      createdAt: new Date(0).toISOString(),
++      updatedAt: new Date(0).toISOString()
++    }
++  ];
++}
++
++function fourteenDaysOfEntries(): Entry[] {
++  const entries: Entry[] = [];
++  for (let offset = 13; offset >= 0; offset -= 1) {
++    const isTrue = offset % 2 === 1;
++    entries.push({
++      id: `exe-${offset}`,
++      indicatorId: 'exe',
++      localDate: realDay(offset),
++      recordedAt: `${realDay(offset)}T08:00:00.000Z`,
++      valueType: 'boolean',
++      value: { boolean: isTrue },
++      note: ''
++    });
++    entries.push({
++      id: `ene-${offset}`,
++      indicatorId: 'ene',
++      localDate: realDay(offset),
++      recordedAt: `${realDay(offset)}T18:00:00.000Z`,
++      valueType: 'scale',
++      value: { number: isTrue ? 8 : 6 },
++      note: ''
++    });
++  }
++  return entries;
++}
++
+ describe('new account dashboard', () => {
+   it('shows four optional suggestions and the custom-indicator action without creating anything', () => {
+     renderDashboard();
+@@ -137,7 +206,7 @@ describe('new account dashboard', () => {
+         createdAt: new Date(0).toISOString(),
+         updatedAt: new Date(0).toISOString()
+       }
+-    ])));
++    ]));
+     renderDashboard();
+ 
+     expect(screen.getByRole('heading', { name: 'EXE' })).toBeInTheDocument();
+@@ -149,23 +218,8 @@ describe('new account dashboard', () => {
+     expect(screen.getByRole('heading', { name: /🏋️ Exercício Físico/ })).toBeInTheDocument();
+   });
+ 
+-  it('offers the quick registration action and shows today values without masking them', () => {
+-    mocks.useIndicators.mockReturnValue(indicatorState([
+-      {
+-        id: 'exe',
+-        group: 'factor',
+-        name: 'Exercício Físico',
+-        abbreviation: 'EXE',
+-        emoji: '',
+-        valueType: 'boolean',
+-        frequency: 'single_per_day',
+-        sortOrder: 10,
+-        firstEntryAt: null,
+-        archivedAt: null,
+-        createdAt: new Date(0).toISOString(),
+-        updatedAt: new Date(0).toISOString()
+-      }
+-    ])));
++  it('renders the deterministic association card with sample and period', () => {
++    mocks.useIndicators.mockReturnValue(indicatorState(insightIndicators()));
+     mocks.useEntries.mockReturnValue(entriesState(fourteenDaysOfEntries()));
+ 
+     renderDashboard();
+@@ -272,7 +326,7 @@ describe('dashboard recalculation', () => {
+     );
+ 
+     expect(screen.queryByText('Possível associação')).not.toBeInTheDocument();
+-    expect(screen.queryByRole('article')).not.toBeInTheDocument();
++    expect(screen.getByText('Retrato do dia')).toBeInTheDocument();
+   });
+ 
+   it('recalculates the insights when the local day rolls over while the page stays open', () => {
+@@ -383,7 +437,7 @@ describe('dashboard recalculation', () => {
+ 
+     renderDashboard();
+ 
+-    expect(screen.getByText('Comparação entre dias')).toBeInTheDocument();
++    expect(screen.getAllByText('Comparação entre dias')).toHaveLength(2);
+     expect(screen.queryByText('Possível associação')).not.toBeInTheDocument();
+   });
+ 
+@@ -489,3 +543,56 @@ describe('dashboard subscription states', () => {
+     expect(screen.queryByText(/Carregando suas descobertas/)).not.toBeInTheDocument();
+   });
+ });
++
++
++describe('preserved registration and account flows', () => {
++  it('offers the quick registration action and shows today values without masking them', () => {
++    mocks.useIndicators.mockReturnValue(indicatorState([
++      {
++        id: 'exe',
++        group: 'factor',
++        name: 'Exercício Físico',
++        abbreviation: 'EXE',
++        emoji: '',
++        valueType: 'boolean',
++        frequency: 'single_per_day',
++        sortOrder: 10,
++        firstEntryAt: null,
++        archivedAt: null,
++        createdAt: new Date(0).toISOString(),
++        updatedAt: new Date(0).toISOString()
++      }
++    ]));
++    mocks.useEntries.mockReturnValue(entriesState([
++        {
++          id: 'exe-today',
++          indicatorId: 'exe',
++          localDate: new Date().toLocaleDateString('sv-SE'),
++          recordedAt: new Date().toISOString(),
++          valueType: 'boolean',
++          value: { boolean: false },
++          note: ''
++        }
++      ]));
++    renderDashboard();
++
++    expect(screen.getByRole('link', { name: /Registrar agora/i })).toHaveAttribute('href', '/registrar');
++    expect(screen.getByText('Não')).toBeInTheDocument();
++    expect(screen.queryByText('Sem registro')).not.toBeInTheDocument();
++  });
++
++  it('does not invite an already saved account to save again', async () => {
++    mocks.account = {
++      user: { uid: 'saved-dashboard', isAnonymous: false },
++      anonymous: false,
++      isLoading: false
++    };
++    renderDashboard();
++
++    fireEvent.click(screen.getByRole('button', { name: 'Adicionar Nível de Energia' }));
++
++    await waitFor(() => expect(mocks.createIndicator).toHaveBeenCalledTimes(1));
++    expect(screen.queryByRole('heading', { name: /Quer manter seus indicadores/i })).not.toBeInTheDocument();
++    expect(screen.getByRole('heading', { name: /Nível de Energia/ })).toBeInTheDocument();
++  });
++});

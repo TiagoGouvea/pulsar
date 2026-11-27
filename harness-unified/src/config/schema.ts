@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+/** Infer known vendors from model IDs so family aliases cannot disguise self-review. */
+function modelFamily(model: { modelId: string; family: string }) {
+  const id = model.modelId.toLowerCase().replace(/^openrouter\//, "");
+  for (const [pattern, family] of [[/^(google\/|gemini-)/, "google"], [/^(openai\/|gpt-)/, "openai"], [/^(anthropic\/|claude-)/, "anthropic"], [/^(deepseek\/|deepseek-)/, "deepseek"], [/^(z-ai\/|glm-)/, "zhipu"], [/^(qwen\/|qwen-)/, "qwen"], [/^(moonshotai\/|kimi-)/, "moonshot"]] as const) if (pattern.test(id)) return family;
+  return model.family.trim().toLowerCase();
+}
+
 export const roles = ["planner", "testAuthor", "implementer", "functionalReviewer", "visualReviewer", "securityReviewer", "judge", "diagnostic", "testRepair", "responseFormatter", "stageAnalyst"] as const;
 export const roleSchema = z.enum(roles);
 const aliasList = z.array(z.string().min(1)).min(1).refine(items => new Set(items).size === items.length, "Aliases duplicados.");
@@ -65,6 +72,7 @@ export const configSchema = z.object({
   for (const map of maps) for (const [role, policy] of Object.entries(map)) {
     for (const alias of [...policy.models, ...policy.fallbackModels, ...policy.judges]) {
       if (!config.models[alias]) ctx.addIssue({ code: "custom", message: `Modelo desconhecido ${alias}.` });
+      else if (policy.judges.includes(alias) && [...policy.models, ...policy.fallbackModels].some(coder => { const implementer = config.models[coder]; const judge = config.models[alias]; return implementer && judge && modelFamily(implementer) === modelFamily(judge); })) ctx.addIssue({ code: "custom", message: `Julgador ${alias} deve ser de outra família dos candidatos de ${role}.` });
     }
     if (policy.mode === "compare" && policy.judges.length < (role === "implementer" ? 2 : 1)) ctx.addIssue({ code: "custom", message: `Julgadores insuficientes para ${role}.` });
   }

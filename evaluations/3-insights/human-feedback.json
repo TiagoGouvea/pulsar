@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "stageId": "3-insights",
+  "observations": [
+    {
+      "id": "statistics-A-no-insights-2026-11-24",
+      "recordedDate": "2026-11-24",
+      "source": "human",
+      "author": "Tiago",
+      "taskId": "statistics",
+      "candidateId": "A",
+      "observation": "A não mostrou dados de insights.",
+      "acceptanceDecision": null
+    },
+    {
+      "id": "statistics-human-review-2026-11-24",
+      "recordedDate": "2026-11-24",
+      "source": "human",
+      "author": "Tiago",
+      "taskId": "statistics",
+      "candidateId": null,
+      "sourceFile": "harness-unified/avaliacao-statistics.md",
+      "observation": "Prefere B por ser mais visual, mas considera ambas as versões confusas e técnicas. Solicita frases simples, acessíveis, possivelmente sem números; detalhes estatísticos opcionais por ícone; remover metadados de base/período da apresentação principal. Pergunta de avaliação sobre fluxo ficou ambígua. Tratamento de poucos dados/erros: indiferente/confuso.",
+      "preference": "B",
+      "acceptanceDecision": null,
+      "sourceText": "# Avaliação humana — Motor estatístico determinístico\n\nCandidatos preservados em /Users/tiagogouvea/www/treinamento/Pulsar/harness-unified/.harness/runs/3-insights/tasks/statistics. Use os caminhos cwd em comparison.json para testar cada versão.\n\n1. Qual versão facilita concluir o fluxo?\n\nResposta (A/B/empate/nenhuma/não avaliado): \n Qual fluxo?\n\n2. Qual apresenta o resultado mais correto?\n\nResposta (A/B/empate/nenhuma/não avaliado):\nAchei os dois muitos confusos de ler com muitos números, onde era pra ter só uma frase simples estão vindo muitos dados.\n\n3. Qual explica melhor os números?\n\nResposta (A/B/empate/nenhuma/não avaliado):\n O menos pior foi o B. Do A não deu pra entender nada.\n\n4. Qual trata melhor poucos dados e erros?\n\nResposta (A/B/empate/nenhuma/não avaliado):\nIndiferente, ficou muito confuso.\n\n5. Qual escolheria e o que corrigiria?\n\nResposta (A/B/empate/nenhuma/não avaliado):\nB porque é mais visual que o A que ficou feio. Mas faria ser um texto simples de entender, para qualquer tipo de pessoa saber se uma coisa tem a ver com outra, onde melhorar, com uma dica talvez em alguns casos.\n\nApós testar, use yarn harness accept statistics A (ou B).\n\n## Observações humanas registradas\n\n- 24/11/2026 — Tiago: **A não mostrou dados de insights.** Avaliação de B ainda não informada nesta observação.\n- \"Nos 14 dias com “Demo · Exercício: Sim”, sua média de Demo · Energia foi 6,571/10; nos 14 dias com “Não”, foi 3,429/10. dataset Base: 28 dias pareados • 26 de out. a 24 de nov. Associação preliminar; correlação não implica causalidade.\" Não dá pra mostrar isso pro usuário, ele tem que ser formado em estatística pra entender isso.. precisa ser um texto simples, de fácil compreensão. Pode até ter um iconezinho que clica pra ver essa explicação técnica, mas o insight em si tem que ser algo leve de ler e de entender, talvez até sem números.\n- \"dataset Base: 28 dias pareados • 26 de out. a 24 de nov.\" não tem necessidade de ter isso, polui a interface\n"
+    },
+    {
+      "id": "statistics-B-insights-not-visible-2026-11-25",
+      "recordedDate": "2026-11-25",
+      "source": "human",
+      "author": "Tiago",
+      "taskId": "statistics",
+      "candidateId": "B",
+      "observation": "Apareceu insight só no A, no B não apareceu.",
+      "verification": {
+        "result": "not_reproduced_in_inspected_tabs",
+        "browser": "Chrome, duas abas existentes em http://127.0.0.1:3123/dashboard",
+        "visibleInsights": 5,
+        "details": "Ambas mostraram Descobertas do algoritmo com duas tendências, duas associações e um resumo de frequência. Modo discrição ativo, usando siglas. Não houve alteração da aplicação, carga de dados ou nova chamada a modelos. Causa do relato inicial não confirmada."
+      },
+      "acceptanceDecision": null
+    },
+    {
+      "id": "statistics-final-choice-B-2026-11-25",
+      "recordedDate": "2026-11-25",
+      "source": "human",
+      "author": "Tiago",
+      "taskId": "statistics",
+      "candidateId": "B",
+      "observation": "B escolhido nas cinco perguntas. Escolheria usar B por ser mais visual; não corrigir mais nada.",
+      "answers": {
+        "flow": "B",
+        "correctness": "B",
+        "explanation": "B",
+        "sparseDataAndErrors": "B",
+        "choiceAndChanges": "Escolheria usar o B porque é mais visual que o A que ficou feio. Não corrigir mais nada."
+      },
+      "preference": "B",
+      "acceptanceDecision": "human_review_approved_B",
+      "integrationStatus": "awaiting_operator_accept_command",
+      "candidateRevision": "1d8fde69692e416201c7a8486cf2aacedb4218df",
+      "sourceFile": "harness-unified/avaliacao-statistics.md",
+      "sourceFeedbackSha256": "631b001683f1331659917e4c60beb8f25192b1c60793bbd1c6bd0b82dcdeb8a2",
+      "sourceText": "# Avaliação humana — Motor estatístico determinístico\n\nCandidatos preservados em /Users/tiagogouvea/www/treinamento/Pulsar/harness-unified/.harness/runs/3-insights/tasks/statistics. Use os caminhos cwd em comparison.json para testar cada versão.\n\n1. Qual versão facilita concluir o fluxo?\n\nResposta (A/B/empate/nenhuma/não avaliado): \n B\n\n2. Qual apresenta o resultado mais correto?\n\nResposta (A/B/empate/nenhuma/não avaliado):\nB\n3. Qual explica melhor os números?\n\nResposta (A/B/empate/nenhuma/não avaliado):\n B\n\n4. Qual trata melhor poucos dados e erros?\n\nResposta (A/B/empate/nenhuma/não avaliado):\nB\n\n5. Qual escolheria e o que corrigiria?\n\nResposta (A/B/empate/nenhuma/não avaliado):\nEscolheria usar o B porque é mais visual que o A que ficou feio. Não corrigir mais nada.\n\nO aceite integra a versão existente; aguarde as melhorias solicitadas e sua validação antes de executá-lo.\n\n## Observações humanas registradas"
+    }
+  ]
+}
