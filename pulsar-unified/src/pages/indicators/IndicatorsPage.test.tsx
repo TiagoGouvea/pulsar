@@ -43,6 +43,11 @@ type IndicatorSeed = {
   idealRange?: { min: number; max: number };
 };
 
+/** Stable useIndicators state for the mocked hook. */
+function indicatorState(indicators: unknown[]) {
+  return { indicators, loading: false, error: '', retry: () => {} };
+}
+
 function seed(overrides: Partial<IndicatorSeed> & { id: string; name: string }): IndicatorSeed {
   return {
     group: 'factor',
@@ -108,7 +113,7 @@ function renderPage(initialEntry = '/indicators') {
 beforeEach(() => {
   vi.clearAllMocks();
   usePrivacyStore.setState({ isNameRevealed: true });
-  mocks.useIndicators.mockReturnValue(indicatorList);
+  mocks.useIndicators.mockReturnValue(indicatorState(indicatorList));
   mocks.archiveIndicator.mockResolvedValue(undefined);
   mocks.restoreIndicator.mockResolvedValue(undefined);
   mocks.reorderIndicators.mockResolvedValue(undefined);
@@ -213,7 +218,7 @@ describe('indicators list', () => {
   });
 
   it('shows the empty state when there are no indicators', () => {
-    mocks.useIndicators.mockReturnValue([]);
+    mocks.useIndicators.mockReturnValue(indicatorState([]));
     renderPage();
 
     expect(screen.getByRole('heading', { name: 'Nenhum indicador ainda' })).toBeInTheDocument();

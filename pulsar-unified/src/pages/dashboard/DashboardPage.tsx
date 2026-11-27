@@ -53,14 +53,24 @@ function mergeIndicators(remote: Indicator[], optimistic: Indicator[]): Indicato
 }
 
 export const DashboardPage: React.FC = () => {
-  const { user, anonymous } = useFirebase();
-  const remoteIndicators = useIndicators(user?.uid);
+  const { user, anonymous, isLoading } = useFirebase();
+  const {
+    indicators: remoteIndicators,
+    loading: indicatorsLoading,
+    error: indicatorsError,
+    retry: retryIndicators
+  } = useIndicators(user?.uid);
   const [optimistic, setOptimistic] = useState<Indicator[]>([]);
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
   const invite = useAccountSaveInvite(anonymous);
-  const { entries, loading: entriesLoading, error: entriesError } = useEntries(user?.uid);
+  const {
+    entries,
+    loading: entriesLoading,
+    error: entriesError,
+    retry: retryEntries
+  } = useEntries(user?.uid);
   const { isNameRevealed } = usePrivacyMode();
   const today = useTodayLocalDate();
 
@@ -69,7 +79,9 @@ export const DashboardPage: React.FC = () => {
   const allIndicators = mergeIndicators(remoteIndicators, optimistic);
   const indicators = allIndicators.filter((indicator) => !indicator.archivedAt);
   const insights = useInsights(allIndicators, entries, today);
-  const insightCards = useInsightCards(insights, allIndicators, isNameRevealed);
+  const insightCards = useInsightCards(insights, allIndicators, entries, isNameRevealed);
+  const insightsLoading = isLoading || entriesLoading || indicatorsLoading;
+  const insightsError = entriesError || indicatorsError;
   const todayAggregates = useMemo(() => {
     const map = new Map<string, ReturnType<typeof aggregateDay>>();
     for (const indicator of indicators) map.set(indicator.id, aggregateDay(indicator, entries, today));
@@ -180,10 +192,24 @@ export const DashboardPage: React.FC = () => {
           )}
         </div>
 
-        {entriesError ? (
-          <p role="alert" className="rounded-2xl bg-error-container text-on-error-container px-space-md py-space-sm font-body-sm text-body-sm">
-            Não foi possível atualizar suas descobertas. Verifique a conexão e tente novamente.
-          </p>
+        {insightsError ? (
+          <div
+            role="alert"
+            className="rounded-2xl bg-error-container text-on-error-container px-space-md py-space-sm font-body-sm text-body-sm flex flex-col gap-space-sm"
+          >
+            <p>Não foi possível atualizar suas descobertas. Verifique a conexão e tente novamente.</p>
+            <button
+              type="button"
+              className="self-start min-h-[44px] px-4 rounded-full bg-on-error-container text-error font-label-lg text-label-lg flex items-center gap-1.5 active:scale-95 transition-transform shadow-sm"
+              onClick={() => {
+                retryEntries();
+                retryIndicators();
+              }}
+            >
+              <MaterialIcon name="refresh" size={18} />
+              <span>Tentar novamente</span>
+            </button>
+          </div>
         ) : insightCards.length > 0 ? (
           <ul className="flex flex-col gap-space-sm">
             {insightCards.map((card) => (
@@ -192,16 +218,61 @@ export const DashboardPage: React.FC = () => {
               </li>
             ))}
           </ul>
-        ) : entriesLoading ? (
-          <div aria-hidden="true" className="h-24 rounded-lg bg-surface-container-low animate-pulse" />
-        ) : (
+        ) : insightsLoading ? (
+          <div role="status" aria-live="polite" className="flex flex-col gap-space-sm">
+            <span className="font-body-sm text-body-sm text-on-surface-variant">Carregando suas descobertas…</span>
+            <div aria-hidden="true" className="h-24 rounded-lg bg-surface-container-low animate-pulse" />
+          </div>
+        ) : indicators.length === 0 ? (
           <p className="rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-body-sm text-on-surface-variant">
-            {indicators.length > 0
-              ? 'Registre seus dias e as descobertas aparecem aqui; os números, a amostra e o período ficam em “Entender a análise”.'
-              : 'Crie seus primeiros indicadores para começar a descobrir padrões nos seus registros.'}
+            Crie seus primeiros indicadores para começar a descobrir padrões nos seus registros.
+          </p>
+        ) : entries.length === 0 ? (
+          <p className="rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-body-sm text-on-surface-variant">
+            Registre seus dias e as descobertas aparecem aqui; os números, a amostra e o período ficam em “Entender a análise”.
+          </p>
+        ) : (
+          <p className="rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-body-sm text-on-surface-variant flex flex-wrap items-center gap-x-1">
+            <span>Poucos dados ainda: as tendências exigem duas semanas com registros e as associações, catorze dias pareados.</span>
+            <Link
+              to="/registrar"
+              onClick={invite.markUsefulInteraction}
+              className="min-h-[44px] px-2 inline-flex items-center rounded-full font-label-lg text-label-lg text-primary hover:bg-surface-container-low active:scale-95 transition-transform"
+            >
+              Registrar agora
+            </Link>
           </p>
         )}
       </section>
+
+      <nav aria-label="Acesso rápido" className="grid grid-cols-2 gap-space-sm">
+        <Link
+          to="/indicators"
+          onClick={invite.markUsefulInteraction}
+          className="min-h-[72px] rounded-lg bg-surface-container-lowest p-space-md shadow-sm flex items-center gap-space-sm active:scale-[0.98] transition-transform"
+        >
+          <span className="w-10 h-10 rounded-full bg-secondary-fixed/50 text-secondary flex items-center justify-center shrink-0" aria-hidden="true">
+            <MaterialIcon name="tune" size={20} />
+          </span>
+          <span className="flex flex-col min-w-0">
+            <span className="font-label-lg text-label-lg text-on-surface truncate">Meus indicadores</span>
+            <span className="font-body-sm text-body-sm text-on-surface-variant truncate">Criar e organizar</span>
+          </span>
+        </Link>
+        <Link
+          to="/saved-insights"
+          onClick={invite.markUsefulInteraction}
+          className="min-h-[72px] rounded-lg bg-surface-container-lowest p-space-md shadow-sm flex items-center gap-space-sm active:scale-[0.98] transition-transform"
+        >
+          <span className="w-10 h-10 rounded-full bg-primary-fixed/60 text-on-primary-fixed-variant flex items-center justify-center shrink-0" aria-hidden="true">
+            <MaterialIcon name="auto_awesome" size={20} />
+          </span>
+          <span className="flex flex-col min-w-0">
+            <span className="font-label-lg text-label-lg text-on-surface truncate">Conclusões salvas</span>
+            <span className="font-body-sm text-body-sm text-on-surface-variant truncate">Descobertas curtidas</span>
+          </span>
+        </Link>
+      </nav>
 
       {invite.visible && (
         <div aria-live="polite">
@@ -401,6 +472,13 @@ export const DashboardPage: React.FC = () => {
           <p className="font-body-sm text-body-sm text-on-surface-variant">
             {accountDescription}
           </p>
+          <Link
+            to="/account"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-full px-2 -ml-2 font-label-lg text-label-lg text-primary hover:bg-surface-container-low active:scale-95 transition-transform"
+          >
+            <MaterialIcon name="manage_accounts" size={18} />
+            <span>Ver opções da conta</span>
+          </Link>
         </div>
       </section>
     </div>

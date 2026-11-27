@@ -10,12 +10,12 @@ import { ANALYSIS_WINDOW_DAYS } from './types';
  *
  * The card face stays light to read: one plain sentence per insight, in
  * everyday Portuguese, without statistical jargon. Every period, sample size
- * and number used by the calculation lives in `detail`, rendered behind the
- * "Entender a análise" toggle instead of polluting the card (human review of
- * the stage 3 candidates). Texts remain pure functions of the insight, of the
- * indicator configuration and of the display labels (name or abbreviation),
- * so the same evidence always renders the same words. They never claim
- * causality, never invent confidence and never recommend doses;
+ * and number used by the calculation lives in `detail` and `filtro`, rendered
+ * behind the "Entender a análise" toggle instead of polluting the card (human
+ * review of the stage 3 candidates). Texts remain pure functions of the
+ * insight, of the indicator configuration and of the display labels (name or
+ * abbreviation), so the same evidence always renders the same words. They
+ * never claim causality, never invent confidence and never recommend doses;
  * `desiredDirection` only orients the wording, never the eligibility decided
  * by the engine.
  */
@@ -39,6 +39,10 @@ export interface InsightDescription {
   metric: string | null;
   /** Sample and analyzed period, shown inside "Entender a análise". */
   basis: string;
+  /** Which days entered the calculation and which were left out. */
+  filtro: string | null;
+  /** Fixed data/health limitation caution; null for factual portraits. */
+  limitation: string | null;
   /** Fixed interpretation caution for trends and associations; null for factuals. */
   ressalva: string | null;
   /** The real numbers used by the calculation, shown inside "Entender a análise". */
@@ -161,6 +165,8 @@ function describeDayPortrait(
     basis: `Base: ${insight.items.length} ${
       insight.items.length === 1 ? 'indicador' : 'indicadores'
     } e ${insight.entryCount} ${insight.entryCount === 1 ? 'registro' : 'registros'} de hoje • ${fullDayLabel(insight.day)}`,
+    filtro: null,
+    limitation: null,
     ressalva: null,
     detail: [
       { label: 'Dia analisado', value: fullDayLabel(insight.day) },
@@ -215,6 +221,8 @@ function describeDayComparison(
         ? `Δ ${formatSigned(insight.numericDelta, DECIMALS_1)}${differenceUnit(indicator)}`
         : null,
     basis: `Base: 2 dias comparáveis • ${shortDayLabel(insight.previous.day)} a ${shortDayLabel(insight.current.day)}`,
+    filtro: `Apenas dias com resposta de ${label}; a comparação usa os dois mais recentes.`,
+    limitation: null,
     ressalva: null,
     detail
   };
@@ -232,6 +240,8 @@ function describeBooleanPresence(
     headline: `Você registrou ${label} em ${insight.daysTrue} dos ${insight.daysWithAnswer} dias com resposta nos últimos ${ANALYSIS_WINDOW_DAYS} dias.`,
     metric: rate,
     basis: `Base: ${insight.daysWithAnswer} dias com resposta • ${shortDayLabel(insight.period.from)} a ${shortDayLabel(insight.period.to)}`,
+    filtro: `Apenas dias com resposta explícita de ${label}; dias sem registro ficam de fora.`,
+    limitation: null,
     ressalva: null,
     detail: [
       { label: 'Dias com resposta', value: String(insight.daysWithAnswer) },
@@ -260,6 +270,8 @@ function describeOrdinalDistribution(
     headline: `Nos últimos ${ANALYSIS_WINDOW_DAYS} dias, seu ${label} foi ${joinWithAnd(counts)}.`,
     metric: null,
     basis: `Base: ${insight.daysWithAnswer} dias com resposta • ${shortDayLabel(insight.period.from)} a ${shortDayLabel(insight.period.to)}`,
+    filtro: `Apenas dias com resposta explícita de ${label}; dias sem registro ficam de fora.`,
+    limitation: null,
     ressalva: null,
     detail: insight.counts.map((count) => {
       const option = (indicator?.options ?? []).find((item) => item.id === count.optionId);
@@ -330,6 +342,8 @@ function describeTrend(
     headline,
     metric: `${formatSigned(insight.difference, DECIMALS_1)}${differenceUnit(indicator)}`,
     basis: `Base: ${insight.previous.days} + ${insight.current.days} dias com registro • ${shortDayLabel(insight.period.from)} a ${shortDayLabel(insight.period.to)}`,
+    filtro: `Duas janelas de 7 dias consecutivos; apenas dias com registro de ${label} entram no cálculo.`,
+    limitation: 'Fatores não registrados podem influenciar; novos dados podem mudar esta tendência.',
     ressalva: 'Tendência descritiva da sua amostra; não indica causa.',
     detail
   };
@@ -432,6 +446,9 @@ function describeAssociation(
     headline,
     metric,
     basis: `Base: ${insight.pairedDays} dias pareados • ${shortDayLabel(insight.period.from)} a ${shortDayLabel(insight.period.to)}`,
+    filtro: `Apenas dias com registro simultâneo de ${factorLabel} e ${resultLabel}; dias sem resposta em qualquer um dos dois ficam de fora.`,
+    limitation:
+      'Fatores não registrados podem influenciar; novos dados podem mudar esta associação. Não é orientação de saúde.',
     ressalva: 'Associação preliminar; correlação não implica causalidade.',
     detail
   };

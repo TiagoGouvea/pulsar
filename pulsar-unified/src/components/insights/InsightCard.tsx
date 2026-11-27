@@ -1,6 +1,7 @@
 import React, { useId, useState } from 'react';
 import clsx from 'clsx';
 import type { InsightCard as InsightCardData } from '@features/insights/useInsights';
+import { InsightMiniChart } from './InsightMiniChart';
 import { MaterialIcon, MaterialIconName } from '@components/ui/MaterialIcon';
 
 /**
@@ -9,10 +10,11 @@ import { MaterialIcon, MaterialIconName } from '@components/ui/MaterialIcon';
  *
  * The face keeps only the category chips and one simple sentence, so any
  * person can read it without statistical training (human review of the stage
- * 3 candidates). The period, the sample sizes and every number used by the
- * calculation stay one tap away, behind the "Entender a análise" toggle,
- * next to the fixed non-causal caution. Like/dislike belongs to a later stage
- * and is intentionally absent.
+ * 3 candidates). The period, the sample sizes, every number used by the
+ * calculation, the day filters, the health limitation caution and the mini
+ * chart of the real series stay one tap away, behind the "Entender a análise"
+ * toggle (touch target >= 44px). Like/dislike belongs to a later stage and is
+ * intentionally absent.
  */
 
 const KIND_ICON: Record<InsightCardData['insight']['kind'], MaterialIconName> = {
@@ -54,7 +56,7 @@ interface InsightCardProps {
 }
 
 export const InsightCard: React.FC<InsightCardProps> = ({ card }) => {
-  const { insight, description } = card;
+  const { insight, description, chart } = card;
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const detailId = useId();
   const icon = insight.kind === 'trend' ? trendIcon(card) : KIND_ICON[insight.kind];
@@ -85,7 +87,7 @@ export const InsightCard: React.FC<InsightCardProps> = ({ card }) => {
 
       <button
         type="button"
-        className="self-start min-h-[36px] flex items-center gap-1 px-2 rounded-full font-label-lg text-label-lg text-primary hover:bg-surface-container-low active:scale-95 transition-all"
+        className="self-start min-h-[44px] min-w-[44px] flex items-center gap-1 px-3 rounded-full font-label-lg text-label-lg text-primary hover:bg-surface-container-low active:scale-95 transition-all"
         aria-expanded={isDetailOpen}
         aria-controls={detailId}
         onClick={() => setIsDetailOpen((open) => !open)}
@@ -123,10 +125,21 @@ export const InsightCard: React.FC<InsightCardProps> = ({ card }) => {
             ))}
           </ul>
 
+          {chart && <InsightMiniChart chart={chart} />}
+
+          {description.filtro && (
+            <p className="font-body-sm text-body-sm text-on-surface-variant leading-snug">
+              <span className="font-semibold text-on-surface">Filtro:</span> {description.filtro}
+            </p>
+          )}
+
           <div className="flex items-center gap-1 text-on-surface-variant font-label-code text-label-code">
             <MaterialIcon name="dataset" size={14} />
             <span>{description.basis}</span>
           </div>
+          {description.limitation && (
+            <p className="font-body-sm text-body-sm text-outline italic">{description.limitation}</p>
+          )}
           {description.ressalva && (
             <p className="font-body-sm text-body-sm text-outline italic">{description.ressalva}</p>
           )}

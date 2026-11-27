@@ -54,7 +54,7 @@ function fallbackEntryValue(value: EntryValue): string {
 export const RegisterPage: React.FC = () => {
   const { user } = useFirebase();
   const uid = user?.uid;
-  const indicators = useIndicators(uid);
+  const { indicators } = useIndicators(uid);
   const { entries, loading: entriesLoading, error: entriesError } = useEntries(uid);
   const { isNameRevealed } = usePrivacyMode();
   const today = useTodayLocalDate();

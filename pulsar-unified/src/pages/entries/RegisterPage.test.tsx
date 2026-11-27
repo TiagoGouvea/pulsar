@@ -37,6 +37,12 @@ vi.mock('@features/entries/repository', () => ({
 
 const today = formatLocalDate();
 
+/** Stable useIndicators state for the mocked hook. */
+function indicatorState(indicators: unknown[]) {
+  return { indicators, loading: false, error: '', retry: () => {} };
+}
+
+
 function indicator(overrides: Partial<Indicator> & { id: string; name: string }): Indicator {
   return {
     group: 'factor',
@@ -123,7 +129,7 @@ function renderPage() {
 beforeEach(() => {
   vi.clearAllMocks();
   usePrivacyStore.setState({ isNameRevealed: false });
-  mocks.useIndicators.mockReturnValue(indicators);
+  mocks.useIndicators.mockReturnValue(indicatorState(indicators));
   mocks.useEntries.mockReturnValue({ entries: [], loading: false, error: '' });
   mocks.saveDailyEntries.mockResolvedValue({
     localDate: today,
@@ -282,7 +288,7 @@ describe('daily register', () => {
   });
 
   it('explains the empty state when no active indicator can be recorded', () => {
-    mocks.useIndicators.mockReturnValue([]);
+    mocks.useIndicators.mockReturnValue(indicatorState([]));
     renderPage();
 
     expect(screen.getByRole('heading', { name: /Nenhum indicador ativo/i })).toBeInTheDocument();

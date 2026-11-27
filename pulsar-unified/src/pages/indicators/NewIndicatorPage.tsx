@@ -11,7 +11,7 @@ import type { IndicatorInput } from '@features/indicators/types';
 export const NewIndicatorPage: React.FC = () => {
   const { user } = useFirebase();
   const uid = user?.uid;
-  const indicators = useIndicators(uid);
+  const { indicators } = useIndicators(uid);
   const navigate = useNavigate();
   const [pending, setPending] = useState(false);
   const [serverError, setServerError] = useState('');

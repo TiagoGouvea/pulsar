@@ -21,7 +21,7 @@ export const EditIndicatorPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useFirebase();
   const uid = user?.uid;
-  const indicators = useIndicators(uid);
+  const { indicators } = useIndicators(uid);
   const navigate = useNavigate();
 
   const indicator = useMemo(

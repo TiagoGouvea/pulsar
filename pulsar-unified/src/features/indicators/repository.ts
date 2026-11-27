@@ -149,10 +149,14 @@ function applyPatch(indicator: Indicator, patch: IndicatorPatch): Indicator {
  * Subscribes to the user's indicators with a local cache first. The cache keeps
  * the initial dashboard usable when Firestore is offline or rules are not
  * available yet; remote documents always win when both contain the same ID.
+ * A listener failure keeps the cached copy visible and, when `onError` is
+ * provided, reports the failure so the caller can offer an explicit retry
+ * instead of presenting an empty list as truth.
  */
 export function subscribeIndicators(
   uid: string,
-  onChange: (indicators: Indicator[]) => void
+  onChange: (indicators: Indicator[]) => void,
+  onError?: (error: unknown) => void
 ): () => void {
   let remote: Indicator[] = [];
 
@@ -180,6 +184,7 @@ export function subscribeIndicators(
     },
     () => {
       // Keep the locally cached indicators visible if the listener fails.
+      onError?.(new Error('indicators/subscription-failed'));
       emit();
     }
   );

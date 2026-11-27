@@ -24,6 +24,11 @@ vi.mock('@features/indicators/repository', () => ({
   restoreIndicator: mocks.restoreIndicator
 }));
 
+/** Stable useIndicators state for the mocked hook. */
+function indicatorState(indicators: unknown[]) {
+  return { indicators, loading: false, error: '', retry: () => {} };
+}
+
 function buildIndicator(overrides: Record<string, unknown>) {
   return {
     id: 'indicator-1',
@@ -64,7 +69,7 @@ beforeEach(() => {
 
 describe('edit indicator', () => {
   it('keeps structural fields editable before the first entry', async () => {
-    mocks.useIndicators.mockReturnValue([buildIndicator({})]);
+    mocks.useIndicators.mockReturnValue(indicatorState([buildIndicator({})]));
     renderPage();
 
     expect(screen.getByRole('button', { name: /Booleano/ })).toBeEnabled();
@@ -89,9 +94,9 @@ describe('edit indicator', () => {
   });
 
   it('freezes structural fields after the first entry but keeps name, emoji and direction editable', async () => {
-    mocks.useIndicators.mockReturnValue([
+    mocks.useIndicators.mockReturnValue(indicatorState([
       buildIndicator({ firstEntryAt: '2026-11-02T08:00:00.000Z' })
-    ]);
+    ]));
     renderPage();
 
     expect(screen.getByText('Estrutura travada')).toBeInTheDocument();
@@ -116,13 +121,13 @@ describe('edit indicator', () => {
   });
 
   it('keeps the ideal range editable after the first entry', async () => {
-    mocks.useIndicators.mockReturnValue([
+    mocks.useIndicators.mockReturnValue(indicatorState([
       buildIndicator({
         firstEntryAt: '2026-11-02T08:00:00.000Z',
         desiredDirection: 'target_range',
         idealRange: { min: 7, max: 9 }
       })
-    ]);
+    ]));
     renderPage();
 
     const idealMin = screen.getByLabelText('Mínimo ideal');
@@ -141,13 +146,13 @@ describe('edit indicator', () => {
   });
 
   it('allows choosing an ideal range for a frozen result without a prior range', async () => {
-    mocks.useIndicators.mockReturnValue([
+    mocks.useIndicators.mockReturnValue(indicatorState([
       buildIndicator({
         firstEntryAt: '2026-11-02T08:00:00.000Z',
         desiredDirection: 'higher',
         idealRange: null
       })
-    ]);
+    ]));
     renderPage();
 
     fireEvent.click(screen.getByRole('button', { name: /Faixa ideal/ }));
@@ -172,9 +177,9 @@ describe('edit indicator', () => {
   });
 
   it('archives and restores the indicator from the status row', async () => {
-    mocks.useIndicators.mockReturnValue([
+    mocks.useIndicators.mockReturnValue(indicatorState([
       buildIndicator({ archivedAt: '2026-11-01T12:00:00.000Z' })
-    ]);
+    ]));
     renderPage();
 
     expect(screen.getByText('Arquivado')).toBeInTheDocument();
@@ -185,7 +190,7 @@ describe('edit indicator', () => {
   });
 
   it('shows a not-found state for an unknown indicator', () => {
-    mocks.useIndicators.mockReturnValue([buildIndicator({ id: 'other' })]);
+    mocks.useIndicators.mockReturnValue(indicatorState([buildIndicator({ id: 'other' })]));
     renderPage('missing');
 
     expect(screen.getByRole('heading', { name: 'Indicador não encontrado' })).toBeInTheDocument();

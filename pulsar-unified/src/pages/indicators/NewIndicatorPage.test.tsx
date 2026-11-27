@@ -20,6 +20,11 @@ vi.mock('@features/indicators/repository', () => ({
   createIndicator: mocks.createIndicator
 }));
 
+/** Stable useIndicators state for the mocked hook. */
+function indicatorState(indicators: unknown[]) {
+  return { indicators, loading: false, error: '', retry: () => {} };
+}
+
 function renderPage() {
   return render(
     <MemoryRouter initialEntries={['/indicators/new']}>
@@ -33,7 +38,7 @@ function renderPage() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.useIndicators.mockReturnValue([]);
+  mocks.useIndicators.mockReturnValue(indicatorState([]));
   mocks.createIndicator.mockImplementation(async (_uid: string, input: Record<string, unknown>) => ({
     ...input,
     id: 'new-indicator',

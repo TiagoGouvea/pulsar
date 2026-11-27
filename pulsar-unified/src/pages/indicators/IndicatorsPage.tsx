@@ -72,7 +72,7 @@ function typeIcon(indicator: Indicator) {
 export const IndicatorsPage: React.FC = () => {
   const { user } = useFirebase();
   const uid = user?.uid;
-  const indicators = useIndicators(uid);
+  const { indicators } = useIndicators(uid);
   const location = useLocation();
   const navigate = useNavigate();
   const { isNameRevealed } = usePrivacyMode();
