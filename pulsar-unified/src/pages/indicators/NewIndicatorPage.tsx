@@ -63,6 +63,7 @@ export const NewIndicatorPage: React.FC = () => {
       <IndicatorForm
         submitLabel="Criar Indicador"
         pending={pending}
+        submitDisabled={!uid}
         serverError={serverError}
         frozen={false}
         onSubmit={(input) => void submit(input)}

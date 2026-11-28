@@ -67,6 +67,7 @@ interface IndicatorFormProps {
   frozen: boolean;
   submitLabel: string;
   pending: boolean;
+  submitDisabled?: boolean;
   serverError: string;
   onSubmit: (input: IndicatorInput) => void;
   onCancel: () => void;
@@ -77,6 +78,7 @@ export const IndicatorForm: React.FC<IndicatorFormProps> = ({
   frozen,
   submitLabel,
   pending,
+  submitDisabled = false,
   serverError,
   onSubmit,
   onCancel
@@ -135,6 +137,7 @@ export const IndicatorForm: React.FC<IndicatorFormProps> = ({
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending || submitDisabled) return;
     const validation = validateIndicatorForm(state);
     setErrors(validation);
     if (hasFormErrors(validation)) return;
@@ -686,7 +689,7 @@ export const IndicatorForm: React.FC<IndicatorFormProps> = ({
       <div className="flex flex-col gap-2 pt-2 pb-6">
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || submitDisabled}
           className="w-full min-h-[48px] rounded-full bg-primary text-on-primary font-label-lg text-label-lg shadow-md active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60"
         >
           <MaterialIcon name={pending ? 'hourglass_top' : 'add_circle'} size={20} />

@@ -15,6 +15,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -79,6 +80,21 @@ function without(data: DocumentData, key: string): DocumentData {
   const copy = { ...data }
   delete copy[key]
   return copy
+}
+
+/**
+ * Subscribes as the given session and reports whether the listener received
+ * data, an error (e.g. permission-denied) or nothing within the deadline.
+ */
+function listenOutcome(uid: string, path: string[]): Promise<'data' | 'error' | 'timeout'> {
+  return new Promise(resolve => {
+    onSnapshot(
+      collection(client(uid), ...path),
+      () => resolve('data'),
+      () => resolve('error')
+    )
+    setTimeout(() => resolve('timeout'), 2000)
+  })
 }
 
 function profile(overrides: DocumentData = {}) {
@@ -277,7 +293,10 @@ describe('internal fields and server-only collections', () => {
     )
   })
 
-  it('keeps insights, feedback and summaries closed until their own tasks add rules', async () => {
+  it('rejects schema-less payloads for insights, saved insights, feedback and summaries', async () => {
+    // The curation collections (REQ-4-001) now own their own schemas, but a
+    // payload without the required fields is still rejected; insights and
+    // daily summaries remain closed until their own tasks add rules.
     for (const [name, data] of [
       ['insights', { type: 'association' }],
       ['savedInsights', { type: 'association' }],
@@ -290,24 +309,28 @@ describe('internal fields and server-only collections', () => {
 })
 
 describe('isolation defense in depth', () => {
-  it.each([
-    'insights',
-    'savedInsights',
-    'insightFeedback',
-    'pushSubscriptions',
-    'dailySummaries',
-    'unknown'
-  ])('denies all access to %s for owner, foreign UID and unauthenticated clients', async name => {
-    await seed(['users', OWNER, name, 'existing'], { private: true })
-    for (const db of [client(OWNER), client(OTHER), testEnv.unauthenticatedContext().firestore()]) {
-      const reference = doc(db, 'users', OWNER, name, 'existing')
-      await assertFails(getDoc(reference))
-      await assertFails(getDocs(collection(db, 'users', OWNER, name)))
-      await assertFails(setDoc(doc(db, 'users', OWNER, name, 'new'), { private: false }))
-      await assertFails(updateDoc(reference, { private: false }))
-      await assertFails(deleteDoc(reference))
+  // savedInsights and insightFeedback left this fully-closed list when the
+  // curation task (REQ-4-001) added their schemas: the owner may now read and
+  // create them. Their foreign-UID and unauthenticated isolation, plus the
+  // immutability guarantees, are covered by the dedicated curation describe.
+  it.each(['insights', 'pushSubscriptions', 'dailySummaries', 'unknown'])(
+    'denies all access to %s for owner, foreign UID and unauthenticated clients',
+    async name => {
+      await seed(['users', OWNER, name, 'existing'], { private: true })
+      for (const db of [
+        client(OWNER),
+        client(OTHER),
+        testEnv.unauthenticatedContext().firestore()
+      ]) {
+        const reference = doc(db, 'users', OWNER, name, 'existing')
+        await assertFails(getDoc(reference))
+        await assertFails(getDocs(collection(db, 'users', OWNER, name)))
+        await assertFails(setDoc(doc(db, 'users', OWNER, name, 'new'), { private: false }))
+        await assertFails(updateDoc(reference, { private: false }))
+        await assertFails(deleteDoc(reference))
+      }
     }
-  })
+  )
 
   it('rejects collection-group queries and writes to arbitrary nested paths', async () => {
     await seed(['users', OWNER, 'indicators', 'existing'], booleanIndicator())
@@ -425,10 +448,19 @@ describe('indicator schema and limits', () => {
   it.each([
     ['boolean / single', booleanIndicator()],
     ['boolean / single with null aggregation', { ...booleanIndicator(), dailyAggregation: null }],
-    ['boolean / multiple with presence', { ...booleanIndicator(), frequency: 'multiple_per_day', dailyAggregation: 'any' }],
-    ['boolean / multiple with last', { ...booleanIndicator(), frequency: 'multiple_per_day', dailyAggregation: 'last' }],
+    [
+      'boolean / multiple with presence',
+      { ...booleanIndicator(), frequency: 'multiple_per_day', dailyAggregation: 'any' }
+    ],
+    [
+      'boolean / multiple with last',
+      { ...booleanIndicator(), frequency: 'multiple_per_day', dailyAggregation: 'last' }
+    ],
     ['numeric / multiple with sum', numericIndicator()],
-    ['numeric / multiple without unit', { ...numericIndicator(), numeric: { unit: '', min: 0, max: null, step: 0.5 } }],
+    [
+      'numeric / multiple without unit',
+      { ...numericIndicator(), numeric: { unit: '', min: 0, max: null, step: 0.5 } }
+    ],
     ['scale / single with direction', scaleIndicator()],
     ['scale / single with target range', targetRangeIndicator()],
     ['ordinal / single with options', ordinalIndicator()],
@@ -748,7 +780,9 @@ describe('indicator structural freeze after the first entry', () => {
     await assertFails(
       setDoc(indicatorPath(OWNER), { ...booleanIndicator(), firstEntryAt: serverTimestamp() })
     )
-    await assertSucceeds(setDoc(indicatorPath(OWNER), { ...booleanIndicator(), firstEntryAt: null }))
+    await assertSucceeds(
+      setDoc(indicatorPath(OWNER), { ...booleanIndicator(), firstEntryAt: null })
+    )
   })
 
   it('lets the first entry be marked once with the request time', async () => {
@@ -817,12 +851,8 @@ describe('indicator structural freeze after the first entry', () => {
     await seedFrozen(numericIndicator())
     const path = indicatorPath(OWNER, frozenId)
 
-    await assertSucceeds(
-      updateDoc(path, { name: 'Café da tarde', updatedAt: serverTimestamp() })
-    )
-    await assertFails(
-      updateDoc(path, { group: 'result', updatedAt: serverTimestamp() })
-    )
+    await assertSucceeds(updateDoc(path, { name: 'Café da tarde', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(path, { group: 'result', updatedAt: serverTimestamp() }))
     await assertFails(
       updateDoc(path, {
         valueType: 'boolean',
@@ -839,9 +869,7 @@ describe('indicator structural freeze after the first entry', () => {
         updatedAt: serverTimestamp()
       })
     )
-    await assertFails(
-      updateDoc(path, { dailyAggregation: 'mean', updatedAt: serverTimestamp() })
-    )
+    await assertFails(updateDoc(path, { dailyAggregation: 'mean', updatedAt: serverTimestamp() }))
     await assertFails(
       updateDoc(path, {
         numeric: { unit: 'xícaras', min: 0, max: null, step: 1 },
@@ -890,9 +918,7 @@ describe('indicator structural freeze after the first entry', () => {
     await assertSucceeds(
       updateDoc(path, { archivedAt: serverTimestamp(), updatedAt: serverTimestamp() })
     )
-    await assertSucceeds(
-      updateDoc(path, { archivedAt: null, updatedAt: serverTimestamp() })
-    )
+    await assertSucceeds(updateDoc(path, { archivedAt: null, updatedAt: serverTimestamp() }))
     await assertSucceeds(
       updateDoc(path, {
         desiredDirection: 'higher',
@@ -985,9 +1011,7 @@ describe('daily entries (REQ-2-002)', () => {
     for (const db of [other, anonymous]) {
       await assertFails(getDoc(doc(db, 'users', OWNER, 'entries', SINGLE_ID)))
       await assertFails(getDocs(collection(db, 'users', OWNER, 'entries')))
-      await assertFails(
-        setDoc(doc(db, 'users', OWNER, 'entries', `new_${DATE}`), booleanEntry())
-      )
+      await assertFails(setDoc(doc(db, 'users', OWNER, 'entries', `new_${DATE}`), booleanEntry()))
       await assertFails(
         updateDoc(doc(db, 'users', OWNER, 'entries', SINGLE_ID), {
           value: { boolean: false },
@@ -1026,26 +1050,14 @@ describe('daily entries (REQ-2-002)', () => {
   })
 
   it.each([
-    [
-      'mismatched value type',
-      booleanIndicator(),
-      { valueType: 'numeric', value: { number: 1 } }
-    ],
+    ['mismatched value type', booleanIndicator(), { valueType: 'numeric', value: { number: 1 } }],
     [
       'boolean value with an extra key',
       booleanIndicator(),
       { value: { boolean: true, number: 1 } }
     ],
-    [
-      'non-boolean value',
-      booleanIndicator(),
-      { value: { boolean: 'yes' } }
-    ],
-    [
-      'scale value out of range',
-      scaleIndicator(),
-      { valueType: 'scale', value: { number: 11 } }
-    ],
+    ['non-boolean value', booleanIndicator(), { value: { boolean: 'yes' } }],
+    ['scale value out of range', scaleIndicator(), { valueType: 'scale', value: { number: 11 } }],
     [
       'scale value without a number',
       scaleIndicator(),
@@ -1071,26 +1083,10 @@ describe('daily entries (REQ-2-002)', () => {
       ordinalIndicator(),
       { valueType: 'ordinal', value: { number: 2 } }
     ],
-    [
-      'unknown field',
-      booleanIndicator(),
-      { private: true }
-    ],
-    [
-      'invalid local date',
-      booleanIndicator(),
-      { localDate: '24/10/2026' }
-    ],
-    [
-      'client date instead of the server clock',
-      booleanIndicator(),
-      { recordedAt: new Date(0) }
-    ],
-    [
-      'note above the byte limit',
-      booleanIndicator(),
-      { note: 'x'.repeat(501) }
-    ]
+    ['unknown field', booleanIndicator(), { private: true }],
+    ['invalid local date', booleanIndicator(), { localDate: '24/10/2026' }],
+    ['client date instead of the server clock', booleanIndicator(), { recordedAt: new Date(0) }],
+    ['note above the byte limit', booleanIndicator(), { note: 'x'.repeat(501) }]
   ])('rejects %s', async (_name, indicator, overrides) => {
     await seed(['users', OWNER, 'indicators', 'indicator-1'], indicator)
     const entry = {
@@ -1104,7 +1100,9 @@ describe('daily entries (REQ-2-002)', () => {
 
   it('accepts false and zero as stored values, distinct from absence', async () => {
     await seed(['users', OWNER, 'indicators', 'indicator-1'], booleanIndicator())
-    await assertSucceeds(setDoc(entryPath(OWNER, SINGLE_ID), booleanEntry({ value: { boolean: false } })))
+    await assertSucceeds(
+      setDoc(entryPath(OWNER, SINGLE_ID), booleanEntry({ value: { boolean: false } }))
+    )
     expect((await getDoc(entryPath(OWNER, SINGLE_ID))).data()?.value).toEqual({ boolean: false })
 
     await seed(['users', OWNER, 'indicators', 'numeric'], numericIndicator())
@@ -1117,7 +1115,9 @@ describe('daily entries (REQ-2-002)', () => {
         value: { number: 0 }
       })
     )
-    expect((await getDoc(entryPath(OWNER, 'numeric-event-1'))).data()?.value).toEqual({ number: 0 })
+    expect((await getDoc(entryPath(OWNER, 'numeric-event-1'))).data()?.value).toEqual({
+      number: 0
+    })
     await assertSucceeds(getDocs(collection(client(OWNER), 'users', OWNER, 'entries')))
   })
 
@@ -1174,6 +1174,361 @@ describe('daily entries (REQ-2-002)', () => {
       updatedAt: serverTimestamp()
     })
     await assertFails(second.commit())
+  })
+})
+
+describe('curation storage (REQ-4-001)', () => {
+  const KEY = 'association:ind_coffee:ind_energy'
+  const VERSION = `${KEY}#1x2y3z`
+
+  // The curation document IDs are the hypothesis/version composite the rules
+  // verify on create.
+  function compositeId(hypothesisKey = KEY, evidenceVersion = VERSION) {
+    return `${hypothesisKey}#${evidenceVersion}`
+  }
+
+  function feedbackPath(uid: string, feedbackId = compositeId()) {
+    return doc(client(uid), 'users', uid, 'insightFeedback', `fb${feedbackId}`)
+  }
+
+  function savedInsightPath(uid: string, savedInsightId = compositeId()) {
+    return doc(client(uid), 'users', uid, 'savedInsights', `si${savedInsightId}`)
+  }
+
+  function feedback(overrides: DocumentData = {}) {
+    return {
+      hypothesisKey: KEY,
+      evidenceVersion: VERSION,
+      action: 'liked',
+      createdAt: serverTimestamp(),
+      ...overrides
+    }
+  }
+
+  function snapshot(overrides: DocumentData = {}) {
+    return {
+      type: 'association',
+      hypothesisKey: KEY,
+      evidenceVersion: VERSION,
+      indicatorIds: ['ind_coffee', 'ind_energy'],
+      category: 'Possível associação',
+      sigil: 'CAF',
+      headline: 'Nos dias com mais café, sua energia foi maior.',
+      metric: null,
+      basis: '20 dias pareados entre 25/09 e 24/10',
+      filtro: null,
+      limitation: 'Dados de autorrelato, sem verificação externa.',
+      ressalva: 'Associação não é causalidade.',
+      detail: [{ label: 'Dias pareados', value: '20' }],
+      period: { from: '2026-09-25', to: '2026-10-24' },
+      sampleSize: 20,
+      likedAt: serverTimestamp(),
+      ...overrides
+    }
+  }
+
+  it('accepts owner creates, reads and lists for feedback and snapshots', async () => {
+    await assertSucceeds(setDoc(feedbackPath(OWNER), feedback()))
+    await assertSucceeds(getDoc(feedbackPath(OWNER)))
+    await assertSucceeds(getDocs(collection(client(OWNER), 'users', OWNER, 'insightFeedback')))
+
+    await assertSucceeds(setDoc(savedInsightPath(OWNER), snapshot()))
+    await assertSucceeds(getDoc(savedInsightPath(OWNER)))
+    await assertSucceeds(getDocs(collection(client(OWNER), 'users', OWNER, 'savedInsights')))
+  })
+
+  it('accepts a day portrait snapshot referencing every indicator of the day', async () => {
+    const refs = Array.from({ length: 32 }, (_unused, index) => `ind-${index}`)
+    await assertSucceeds(
+      setDoc(
+        savedInsightPath(OWNER, 'portrait:day#portrait:day#v1'),
+        snapshot({
+          type: 'dayPortrait',
+          hypothesisKey: 'portrait:day',
+          evidenceVersion: 'portrait:day#v1',
+          indicatorIds: refs
+        })
+      )
+    )
+  })
+
+  it('accepts the largest valid snapshot without exhausting the evaluation budget', async () => {
+    await assertSucceeds(
+      setDoc(
+        savedInsightPath(OWNER),
+        snapshot({
+          indicatorIds: Array.from({ length: 32 }, (_value, index) => `ind-${index}`),
+          detail: Array.from({ length: 16 }, () => ({
+            label: 'é'.repeat(80),
+            value: 'é'.repeat(120)
+          })),
+          category: 'é'.repeat(120),
+          sigil: 'é'.repeat(120),
+          headline: 'é'.repeat(800),
+          metric: 'é'.repeat(200),
+          basis: 'é'.repeat(400),
+          filtro: 'é'.repeat(400),
+          limitation: 'é'.repeat(400),
+          ressalva: 'é'.repeat(400)
+        })
+      )
+    )
+  })
+
+  it.each(
+    [
+      [],
+      Array.from({ length: 33 }, () => 'indicator'),
+      ['valid', 0],
+      ['valid', false],
+      ['valid', null],
+      ['valid', {}],
+      ['valid', ''],
+      ['valid', 'x'.repeat(129)],
+      ['valid', '😀'.repeat(129)],
+      ['valid', 'bad/path']
+    ].map(refs => [refs])
+  )('rejects invalid indicator references %j', async refs => {
+    await assertFails(setDoc(savedInsightPath(OWNER), snapshot({ indicatorIds: refs })))
+  })
+
+  it('counts supplementary Unicode characters consistently with the client', async () => {
+    await assertSucceeds(
+      setDoc(
+        savedInsightPath(OWNER),
+        snapshot({ headline: '😀'.repeat(400), indicatorIds: ['😀'.repeat(128)] })
+      )
+    )
+    await assertFails(
+      setDoc(
+        savedInsightPath(OWNER, compositeId(KEY, `${VERSION}extra`)),
+        snapshot({ evidenceVersion: `${VERSION}extra`, headline: '😀'.repeat(401) })
+      )
+    )
+  })
+
+  it('measures the size limits in characters, matching the client mirror', async () => {
+    // 'é' is one character but two UTF-8 bytes: both sides must count
+    // characters, or the client and the rules would disagree on accented text.
+    const accentedKey = `trend:${'é'.repeat(250)}`
+    const accentedVersion = `v${'é'.repeat(255)}`
+    await assertSucceeds(
+      setDoc(
+        feedbackPath(OWNER, compositeId(accentedKey, accentedVersion)),
+        feedback({ hypothesisKey: accentedKey, evidenceVersion: accentedVersion })
+      )
+    )
+    await assertFails(
+      setDoc(
+        feedbackPath(OWNER, `${accentedKey}x#${accentedVersion}`),
+        feedback({
+          hypothesisKey: `${accentedKey}x`,
+          evidenceVersion: accentedVersion
+        })
+      )
+    )
+
+    await assertSucceeds(setDoc(savedInsightPath(OWNER), snapshot({ basis: 'é'.repeat(400) })))
+    await assertFails(
+      setDoc(
+        savedInsightPath(OWNER, compositeId(KEY, `${VERSION}b`)),
+        snapshot({ evidenceVersion: `${VERSION}b`, basis: 'é'.repeat(401) })
+      )
+    )
+  })
+
+  it('verifies the document ID against the hypothesis/version identity', async () => {
+    // A valid payload stored under a foreign document ID is rejected: the ID
+    // is the identity of the decision, not a free-form label.
+    await assertFails(setDoc(feedbackPath(OWNER, 'doc-1'), feedback()))
+    await assertFails(setDoc(savedInsightPath(OWNER, 'doc-1'), snapshot()))
+
+    await assertSucceeds(setDoc(feedbackPath(OWNER), feedback()))
+    await assertSucceeds(setDoc(savedInsightPath(OWNER), snapshot()))
+
+    // The same payload under another user's ID is not a valid create either.
+    await assertFails(
+      setDoc(feedbackPath(OWNER, compositeId('trend:ene', 'trend:ene#v1')), feedback())
+    )
+  })
+
+  it('accepts explicit zero, false-like and null values as legitimate snapshots', async () => {
+    await assertSucceeds(
+      setDoc(
+        savedInsightPath(OWNER),
+        snapshot({
+          sampleSize: 0,
+          sigil: null,
+          metric: null,
+          filtro: null,
+          limitation: null,
+          ressalva: null,
+          detail: []
+        })
+      )
+    )
+    const stored = (await getDoc(savedInsightPath(OWNER))).data()
+    expect(stored?.sampleSize).toBe(0)
+    expect(stored?.detail).toEqual([])
+  })
+
+  it.each([
+    ['unknown field', feedback({ private: true })],
+    ['internal field', feedback({ quota: 1 })],
+    ['missing hypothesis key', without(feedback(), 'hypothesisKey')],
+    ['missing evidence version', without(feedback(), 'evidenceVersion')],
+    ['empty hypothesis key', feedback({ hypothesisKey: '' })],
+    ['long hypothesis key', feedback({ hypothesisKey: 'x'.repeat(257) })],
+    ['long evidence version', feedback({ evidenceVersion: 'x'.repeat(257) })],
+    ['invalid action', feedback({ action: 'loved' })],
+    ['client date instead of the server clock', feedback({ createdAt: new Date(0) })]
+  ])('rejects feedback with %s', async (_name, invalid) => {
+    await assertFails(setDoc(feedbackPath(OWNER), invalid))
+  })
+
+  it.each([
+    ['unknown field', snapshot({ private: true })],
+    ['internal field', snapshot({ quota: 1 })],
+    ['unknown insight type', snapshot({ type: 'causal' })],
+    ['missing indicator references', without(snapshot(), 'indicatorIds')],
+    ['empty indicator references', snapshot({ indicatorIds: [] })],
+    ['non-string indicator reference', snapshot({ indicatorIds: ['ind_coffee', 42] })],
+    ['empty indicator reference', snapshot({ indicatorIds: [''] })],
+    ['oversized indicator reference', snapshot({ indicatorIds: ['x'.repeat(129)] })],
+    [
+      'indicator references above the count limit',
+      snapshot({
+        indicatorIds: Array.from({ length: 33 }, (_unused, index) => `ind-${index}`)
+      })
+    ],
+    ['missing headline', without(snapshot(), 'headline')],
+    ['missing period', without(snapshot(), 'period')],
+    ['invalid period date', snapshot({ period: { from: '25/09/2026', to: '2026-10-24' } })],
+    [
+      'period ending before it starts',
+      snapshot({ period: { from: '2026-10-24', to: '2026-09-25' } })
+    ],
+    [
+      'period with an extra key',
+      snapshot({ period: { from: '2026-09-25', to: '2026-10-24', days: 30 } })
+    ],
+    ['non-integer sample', snapshot({ sampleSize: 1.5 })],
+    ['negative sample', snapshot({ sampleSize: -1 })],
+    ['sample above the limit', snapshot({ sampleSize: 1000001 })],
+    [
+      'detail line with an unknown field',
+      snapshot({ detail: [{ label: 'Dias', value: '20', extra: 1 }] })
+    ],
+    ['detail line without a value', snapshot({ detail: [{ label: 'Dias' }] })],
+    ['detail line with an empty label', snapshot({ detail: [{ label: '', value: '20' }] })],
+    [
+      'detail line with a long value',
+      snapshot({ detail: [{ label: 'Dias', value: 'x'.repeat(121) }] })
+    ],
+    [
+      'detail above the line limit',
+      snapshot({ detail: Array.from({ length: 17 }, () => ({ label: 'Dias', value: '20' })) })
+    ],
+    ['long headline', snapshot({ headline: 'x'.repeat(801) })],
+    ['null headline', snapshot({ headline: null })],
+    ['client date instead of the server clock', snapshot({ likedAt: new Date(0) })],
+    ['timestamped like without the other fields', without(snapshot(), 'basis')]
+  ])('rejects a snapshot with %s', async (_name, invalid) => {
+    await assertFails(setDoc(savedInsightPath(OWNER), invalid))
+  })
+
+  it('keeps saved snapshots immutable: no update, no delete, not even a rewrite', async () => {
+    await assertSucceeds(setDoc(savedInsightPath(OWNER), snapshot()))
+
+    await assertFails(updateDoc(savedInsightPath(OWNER), { headline: 'Novo texto' }))
+    await assertFails(
+      updateDoc(savedInsightPath(OWNER), { ...snapshot(), likedAt: serverTimestamp() })
+    )
+    await assertFails(deleteDoc(savedInsightPath(OWNER)))
+    const stored = await getDoc(savedInsightPath(OWNER))
+    expect(stored.exists()).toBe(true)
+    expect(stored.data()?.headline).toBe(snapshot().headline)
+  })
+
+  it('delivers no foreign content to a listener after a session switch', async () => {
+    await seed(['users', OWNER, 'savedInsights', compositeId()], snapshot())
+    await seed(['users', OWNER, 'insightFeedback', compositeId()], feedback())
+
+    const ownerOutcome = await listenOutcome(OWNER, ['users', OWNER, 'savedInsights'])
+    expect(ownerOutcome).toBe('data')
+
+    // A listener opened before the session switch keeps the OWNER path. The
+    // session is now OTHER: the rules reject the stale path, the error
+    // callback fires and zero documents of the previous owner are delivered.
+    const staleOutcome = await listenOutcome(OTHER, ['users', OWNER, 'savedInsights'])
+    expect(staleOutcome).toBe('error')
+    const staleFeedback = await listenOutcome(OTHER, ['users', OWNER, 'insightFeedback'])
+    expect(staleFeedback).toBe('error')
+  })
+
+  it('lets the owner flip the action but never rewrite the feedback identity', async () => {
+    await assertSucceeds(setDoc(feedbackPath(OWNER), feedback()))
+
+    // Idempotent re-like and the like -> dislike flip only touch `action`.
+    await assertSucceeds(updateDoc(feedbackPath(OWNER), { action: 'liked' }))
+    await assertSucceeds(updateDoc(feedbackPath(OWNER), { action: 'disliked' }))
+    expect((await getDoc(feedbackPath(OWNER))).data()?.action).toBe('disliked')
+
+    // The identity fields and the creation timestamp are ratchets.
+    await assertFails(updateDoc(feedbackPath(OWNER), { hypothesisKey: 'association:other:result' }))
+    await assertFails(updateDoc(feedbackPath(OWNER), { evidenceVersion: `${KEY}#new` }))
+    await assertFails(updateDoc(feedbackPath(OWNER), { createdAt: serverTimestamp() }))
+    await assertFails(updateDoc(feedbackPath(OWNER), { createdAt: null }))
+    await assertFails(setDoc(feedbackPath(OWNER), { ...feedback(), createdAt: serverTimestamp() }))
+    await assertFails(deleteDoc(feedbackPath(OWNER)))
+  })
+
+  it('never lets another UID or an unauthenticated client touch curation data', async () => {
+    await seed(['users', OWNER, 'insightFeedback', 'existing'], feedback())
+    await seed(['users', OWNER, 'savedInsights', 'existing'], snapshot())
+
+    for (const db of [client(OTHER), testEnv.unauthenticatedContext().firestore()]) {
+      for (const name of ['insightFeedback', 'savedInsights']) {
+        await assertFails(getDoc(doc(db, 'users', OWNER, name, 'existing')))
+        await assertFails(getDocs(collection(db, 'users', OWNER, name)))
+        await assertFails(
+          setDoc(
+            doc(db, 'users', OWNER, name, 'new'),
+            name === 'insightFeedback' ? feedback() : snapshot()
+          )
+        )
+        await assertFails(updateDoc(doc(db, 'users', OWNER, name, 'existing'), { private: true }))
+        await assertFails(deleteDoc(doc(db, 'users', OWNER, name, 'existing')))
+      }
+    }
+
+    // Collection-group queries never cross UIDs either.
+    await assertFails(getDocs(collectionGroup(client(OWNER), 'savedInsights')))
+    await assertFails(getDocs(collectionGroup(client(OWNER), 'insightFeedback')))
+  })
+
+  it('rejects a mixed-UID batch that mixes curation writes', async () => {
+    const db = client(OWNER)
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'users', OWNER, 'insightFeedback', 'doc-1'), feedback())
+    batch.set(doc(db, 'users', OTHER, 'savedInsights', 'doc-1'), snapshot())
+    await assertFails(batch.commit())
+    expect((await getDoc(feedbackPath(OWNER, 'doc-1'))).exists()).toBe(false)
+  })
+
+  it('blocks curation writes while the server deletion marker exists', async () => {
+    await seed(['accountDeletions', OWNER], { startedAt: new Date(0) })
+
+    await assertFails(setDoc(feedbackPath(OWNER), feedback()))
+    await assertFails(setDoc(savedInsightPath(OWNER), snapshot()))
+    await assertFails(getDoc(feedbackPath(OWNER, 'existing')))
+
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await deleteDoc(doc(context.firestore(), 'accountDeletions', OWNER))
+    })
+
+    await assertSucceeds(setDoc(feedbackPath(OWNER), feedback()))
+    await assertSucceeds(setDoc(savedInsightPath(OWNER), snapshot()))
   })
 })
 
