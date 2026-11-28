@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { z } from "zod";
 
-const eventSchema = z.object({
+export const eventSchema = z.object({
   schemaVersion: z.literal(1), sequence: z.number().int().positive(),
   eventId: z.string(), operationId: z.string(), at: z.string(), type: z.string(),
   payload: z.record(z.string(), z.unknown()),

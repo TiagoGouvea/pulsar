@@ -2,108 +2,378 @@
   "schemaVersion": 1,
   "tasks": [
     {
-      "id": "statistics",
-      "stageId": "3-insights",
-      "title": "Motor estatístico determinístico",
-      "description": "Implementar integralmente REQ-3-001 na aplicação existente, respeitando os critérios detalhados e os trechos oficiais incluídos no contexto.",
-      "criteria": [
-        "Agregar por indicador e dia respeitando sum, mean, last (timestamp e desempate por ID) e any; registros únicos retornam o valor diretamente.",
-        "Janela móvel dos últimos 30 dias corridos. Ausência, zero e false explícito permanecem distintos. Pares usam somente dias com ambas as medidas válidas.",
-        "Retrato exige pelo menos um registro no dia. Comparação entre dias exige dois dias com medidas comparáveis.",
-        "Tendência 0–10 exige duas janelas consecutivas de sete dias, pelo menos quatro valores válidos em cada janela e diferença absoluta de médias >= 1 ponto.",
-        "Tendência numérica livre usa a mesma cobertura e diferença >= 0,8 vezes o desvio-padrão amostral (n-1) da série reunida. Desvio zero impede exibição.",
-        "Fator booleano × Resultado 0–10 exige >=14 dias pareados, >=5 true e >=5 false explícitos e diferença absoluta de médias >=1,5 ponto.",
-        "Fator booleano × Resultado numérico livre exige a mesma amostra e diferença >=0,8 desvio-padrão amostral do Resultado nos dias pareados; desvio zero impede exibição.",
-        "Fator numérico × Resultado numérico exige >=16 dias pareados, >=4 valores distintos em cada variável e abs(Spearman rho)>=0,55. Usar postos médios nos empates e rejeitar séries constantes.",
-        "Fator booleano × Resultado booleano exige >=14 dias pareados, >=5 dias em cada grupo do Fator e diferença absoluta >=25 pontos percentuais na taxa de true do Resultado.",
-        "Variáveis ordinais geram somente retratos e distribuições. Associações cruzam um Fator com um Resultado e nenhum efeito defasado ou multivariado.",
-        "Selecionar no máximo cinco insights, buscando duas associações, duas tendências e um resumo factual, redistribuindo vagas disponíveis e evitando redundância.",
-        "Ordenar por força da diferença/correlação, amostra e novidade. desiredDirection neutral e target_range orientam texto, sem mudar elegibilidade estatística.",
-        "Calcular em funções puras. Atualizar após criar/substituir/excluir registros e na abertura de um novo dia, preservando snapshots históricos salvos.",
-        "Representar período, dias válidos, tamanhos por grupo e números utilizados. Usar frases determinísticas sem causalidade, confiança fictícia ou recomendações de dose.",
-        "Cobrir abaixo, igual e acima de cada limiar em testes, além de empates de Spearman, relações positiva/negativa, ausência de relação, dados esparsos, zero e false explícitos."
-      ],
+      "id": "curation-storage",
+      "stageId": "4-curadoria",
+      "title": "Persistência e segurança da curadoria",
+      "description": "Implementar apenas persistência e segurança da curadoria na base aprovada da tarefa anterior. Ler os contratos existentes, completar lacunas e demonstrar os cinco critérios; não refazer o motor ou a interface já aceita. Consultar docs/etapa-4-curadoria.md no contexto fornecido para regras comuns e escopo.",
       "dependencies": [],
+      "criteria": [
+        "Definir tipos e validação runtime para insightFeedback (hypothesisKey, evidenceVersion, action liked/disliked, createdAt) e snapshots savedInsights com frase estruturada, IDs/referências dos indicadores, métricas, amostra, janela e likedAt, preservando explicitamente zero e false.",
+        "Implementar repositórios Firestore por UID para gravar/consultar reações e criar/listar/ler snapshots, seguindo os hooks, timestamps e erros existentes. Identificadores devem permitir escrita idempotente por hipótese/versão; não acoplar o repositório ao relógio implícito do motor.",
+        "Security Rules permitem somente ao proprietário documentos válidos e com limites de tamanho; negam usuário anônimo sem autenticação, outro UID, payloads inválidos, mutação de snapshots e alteração indevida de identidade/timestamps. Manter insights, dailySummaries e recursos server-only fechados.",
+        "As operações de snapshot não reescrevem dados históricos após mudança de registros/indicadores. Preservar exclusão segura da conta e impedir leitura de conteúdo de outro usuário, inclusive em listeners após troca de sessão.",
+        "Acrescentar testes de validação/reposição de sessão e de regras nos emuladores para criação/leitura válidas, isolamento, imutabilidade e documentos inválidos. O teste existente que mantém coleções fechadas usa payload inválido e continua negado; não remover assertions para abrir o acesso."
+      ],
+      "requirementIds": [
+        "REQ-4-001"
+      ],
+      "scopeExclusions": [
+        "PWA, push e IA generativa pertencem a etapas posteriores.",
+        "Não adicionar textos explicativos, banners didáticos nem tooltips de funcionamento.",
+        "Não alterar limiares do motor nem reimplementar gráficos aprovados.",
+        "Não executar deploy, alterar o harness nem enfraquecer testes existentes."
+      ],
+      "contextSections": [
+        "Especificação funcional 6.4; arquitetura 3.5; REQ-4-001.",
+        "Contrato de Insight em src/features/insights/types.ts; UI em InsightCard, DashboardPage e SavedInsightsPage.",
+        "Snapshot histórico imutável; ausência de resposta não é zero/false; UID é o limite de acesso."
+      ],
       "sources": [
+        {
+          "path": "docs/etapa-4-curadoria.md",
+          "sha256": "d1bb4438799f1556716d1dbcf008ee93242f98180047db02a51beeae381128e2"
+        },
         {
           "path": "../docs/Pulsar_Especificacao_Completa.md",
           "sha256": "259551ffa25504982898604d92c717bb376bca623e19bbd4095fd448e35635bb"
-        },
-        {
-          "path": "../docs/Pulsar_Arquitetura_e_Implementacao.md",
-          "sha256": "fc7692bf16797c2da1978ef28a40289243101119b7641690b88e6585aa4daf50"
-        },
-        {
-          "path": "../harness-codex/docs/Pulsar_Requisitos_Rastreaveis.md",
-          "sha256": "923b322d9ba87e039849543f4a83eb38342051baa68cdc7bf711059f38678c17"
         }
       ],
-      "requirementIds": [
-        "REQ-3-001"
-      ],
-      "scopeExclusions": [
-        "IA generativa, PWA e push pertencem a etapas posteriores.",
-        "Persistência de like/dislike e timeline é escopo da etapa 4; preservar interfaces existentes."
-      ],
-      "contextSections": [
-        "Especificação funcional, seções 4.1.1, 4.4, 5, 6 e 7",
-        "Arquitetura, seções 4 e 5",
-        "Requisitos rastreáveis da etapa 3"
+      "humanQuestions": [
+        "Qual candidato apresentou os testes de Security Rules mais completos e corretos?",
+        "Qual demonstrou melhor isolamento entre usuários e troca de sessão?",
+        "Qual preservou melhor os dados históricos e a idempotência do armazenamento?",
+        "Qual tratou melhor documentos inválidos e falhas de persistência?",
+        "Qual escolheria após revisar o código e as evidências? Há intervenção manual ou pendência?"
       ]
     },
     {
-      "id": "dashboard",
-      "stageId": "3-insights",
-      "title": "Dashboard de insights",
-      "description": "Concluir REQ-3-002 incrementalmente sobre a versão B de statistics já integrada no commit de3ea4b832218270a83d1f8460e54901103c6829. Os dois candidatos herdam essa mesma base. Primeiro confronte cada critério com o código existente e registre o que já está atendido; implemente apenas lacunas, preservando o motor e a apresentação aprovados pelo humano. Não recrie o dashboard nem refaça os cálculos estatísticos. A entrega precisa cobrir integralmente os critérios abaixo e demonstrar as mudanças por testes.",
-      "criteria": [
-        "Integrar o motor determinístico da tarefa statistics às séries reais do usuário autenticado e recalcular com criação, substituição, exclusão e mudança de dia.",
-        "Dashboard mobile com insights primeiro, Registrar agora acessível em poucos toques, resumo de hoje e navegação para indicadores, conta e conclusões existentes.",
-        "Até cinco cartões elegíveis com categoria e frase simples determinística. Período, dias válidos, números e grupos usados devem ser verificáveis nos detalhes opcionais, preservando a decisão humana de manter o cartão principal leve e sem poluição estatística.",
-        "Entender melhor apresenta os filtros, a amostra, métricas e ressalvas da análise. Mini gráficos mostram lacunas sem transformá-las em zero.",
-        "Modo privado inicia em siglas e oculta nomes e emojis também nas frases, legendas, detalhes e nomes acessíveis. Valores permanecem visíveis.",
-        "Primeiro dia oferece retrato factual. Comparação simples exige dois dias. Associações só aparecem com os limiares aprovados do motor.",
-        "Estados sem indicadores, sem registros, poucos dados, carregamento e erro são explícitos, com ação correspondente e sem fabricar insights.",
-        "Preservar fluxos de cadastro e registro da etapa 2. Atualização visual corresponde a dados confirmados, mantendo erro e pendência distintos de sucesso.",
-        "Seguir os tokens e referências de ../design, alvos de toque de pelo menos 44px, sem overflow em 390px e 430px e com navegação acessível.",
-        "Textos informam associação preliminar e limitações de saúde. Gráficos e textos mostram números consistentes com a evidência do motor.",
-        "Testar E2E os estados com fixtures determinísticas, navegação registrar/dashboard, exclusão e atualização de insights, modo privado e abertura dos detalhes."
-      ],
+      "id": "curation-like",
+      "stageId": "4-curadoria",
+      "title": "Curtir e salvar a conclusão",
+      "description": "Implementar apenas curtir e salvar a conclusão na base aprovada da tarefa anterior. Ler os contratos existentes, completar lacunas e demonstrar os cinco critérios; não refazer o motor ou a interface já aceita. Consultar docs/etapa-4-curadoria.md no contexto fornecido para regras comuns e escopo.",
       "dependencies": [
-        "statistics"
+        "curation-storage"
+      ],
+      "criteria": [
+        "Adicionar ação curta de curtir aos cartões existentes, com alvo de 44px, teclado e estado acessível, sem textos explicativos novos. Usar o usuário autenticado e o Insight exibido, sem recalcular a evidência no momento do clique.",
+        "Persistir reação liked e snapshot correspondente de forma atômica usando os repositórios aceitos. Gravar a frase estruturada, as referências dos indicadores, métricas, amostra, janela e data daquela conclusão; não usar o texto renderizado com nomes como única representação.",
+        "Clipes repetidos, concorrência e recarga não criam snapshots duplicados para a mesma hipótese/versão. O estado curtido deve ser derivado da persistência do usuário e restaurado ao reabrir a aplicação.",
+        "Não indicar sucesso antes da confirmação da escrita. Enquanto pendente bloquear repetição acidental; na falha mostrar erro curto e permitir nova tentativa sem snapshot órfão ou feedback falso.",
+        "Testar clique, falha, repetição, concorrência/idempotência e recarga, incluindo zero/false nas métricas e identidade do usuário. Preservar cartões, motor e gráficos da etapa 3; timeline e dislike ainda não são exigidos nesta tarefa."
+      ],
+      "requirementIds": [
+        "REQ-4-001"
+      ],
+      "scopeExclusions": [
+        "PWA, push e IA generativa pertencem a etapas posteriores.",
+        "Não adicionar textos explicativos, banners didáticos nem tooltips de funcionamento.",
+        "Não alterar limiares do motor nem reimplementar gráficos aprovados.",
+        "Não executar deploy, alterar o harness nem enfraquecer testes existentes."
+      ],
+      "contextSections": [
+        "Especificação funcional 6.4; arquitetura 3.5; REQ-4-001.",
+        "Contrato de Insight em src/features/insights/types.ts; UI em InsightCard, DashboardPage e SavedInsightsPage.",
+        "Snapshot histórico imutável; ausência de resposta não é zero/false; UID é o limite de acesso."
       ],
       "sources": [
         {
+          "path": "docs/etapa-4-curadoria.md",
+          "sha256": "d1bb4438799f1556716d1dbcf008ee93242f98180047db02a51beeae381128e2"
+        },
+        {
           "path": "../docs/Pulsar_Especificacao_Completa.md",
           "sha256": "259551ffa25504982898604d92c717bb376bca623e19bbd4095fd448e35635bb"
-        },
-        {
-          "path": "../docs/Pulsar_Arquitetura_e_Implementacao.md",
-          "sha256": "fc7692bf16797c2da1978ef28a40289243101119b7641690b88e6585aa4daf50"
-        },
-        {
-          "path": "../harness-codex/docs/Pulsar_Requisitos_Rastreaveis.md",
-          "sha256": "923b322d9ba87e039849543f4a83eb38342051baa68cdc7bf711059f38678c17"
         }
       ],
+      "humanQuestions": [
+        "Qual versão permite curtir com menos dificuldade no celular e no teclado?",
+        "Qual salva e recupera o snapshot correto após recarregar?",
+        "Qual evita melhor duplicação ao repetir o clique?",
+        "Qual trata melhor gravação pendente, falha e nova tentativa?",
+        "Qual escolheria e o que ainda precisa de correção?"
+      ]
+    },
+    {
+      "id": "curation-dislike",
+      "stageId": "4-curadoria",
+      "title": "Dispensar uma versão de insight",
+      "description": "Implementar apenas dispensar uma versão de insight na base aprovada da tarefa anterior. Ler os contratos existentes, completar lacunas e demonstrar os cinco critérios; não refazer o motor ou a interface já aceita. Consultar docs/etapa-4-curadoria.md no contexto fornecido para regras comuns e escopo.",
+      "dependencies": [
+        "curation-like"
+      ],
+      "criteria": [
+        "Adicionar ação curta de dispensar com teclado, alvo de 44px e estado acessível, respeitando a apresentação atual e o UID autenticado.",
+        "Persistir a reação disliked para a hipótese/versão apresentada e retirar o cartão somente após confirmação. Não criar snapshot para um dislike e não apagar snapshots curtidos anteriormente.",
+        "Restaurar a supressão após recarga e nova sessão do mesmo usuário; o estado de outro usuário não pode afetar o dashboard atual.",
+        "Tratar clique repetido, escrita pendente e falha com idempotência, erro curto e nova tentativa, sem declarar sucesso prematuro.",
+        "Testar integração cartão/repositório/listener e recarga com a mesma evidência. Não aplicar supressão permanente a todas as versões nem criar caixa de pendências para cartões sem reação."
+      ],
       "requirementIds": [
-        "REQ-3-002"
+        "REQ-4-001"
       ],
       "scopeExclusions": [
-        "IA generativa, PWA e push pertencem a etapas posteriores.",
-        "Persistência de like/dislike e timeline é escopo da etapa 4; preservar interfaces existentes.",
-        "Não refazer, substituir nem relaxar os limiares ou a seleção do motor estatístico aprovado de B. Alterar sua interface somente quando indispensável para exibir dados reais dos gráficos, sem mudar resultados.",
-        "Não transformar os três achados minor já aceitos em statistics em uma nova rodada de reimplementação; corrigir apenas o que for necessário para cumprir os critérios próprios do dashboard."
+        "PWA, push e IA generativa pertencem a etapas posteriores.",
+        "Não adicionar textos explicativos, banners didáticos nem tooltips de funcionamento.",
+        "Não alterar limiares do motor nem reimplementar gráficos aprovados.",
+        "Não executar deploy, alterar o harness nem enfraquecer testes existentes."
       ],
       "contextSections": [
-        "Especificação funcional, seções 4.1.1, 4.4, 5, 6 e 7",
-        "Arquitetura, seções 4 e 5",
-        "Requisitos rastreáveis da etapa 3",
-        "Base já pronta: DashboardPage.tsx integra subscriptions reais, useInsights/useInsightCards, até cinco cartões, resumo diário, siglas e detalhes expansíveis. InsightCard.tsx e describe.ts já foram aprovados pelo humano quanto à apresentação simples.",
-        "Lacunas observadas: mini gráficos reais ainda ausentes (o SVG da metodologia é decorativo); botão de detalhes tem 36px e precisa cumprir 44px; useIndicators não distingue carregamento/erro; testes E2E atuais não exercitam insights e detalhes com histórico. Conferir e completar os estados vazios/poucos dados e cobertura de privacidade do painel.",
-        "O teste de exclusão em DashboardPage.test.tsx desmonta/remonta a página. Complementar com atualização da mesma instância e/ou E2E por dados persistidos: criar/substituir/excluir registros deve atualizar a tela sem remontagem manual.",
-        "Reaproveitar os 225 testes unitários existentes e acrescentar testes das lacunas; não apagar assertions. Para nova UI, criar testes adicionais em vez de alterar expectativas protegidas sem necessidade. Usar comandos com exit code preservado, sem pipelines tail/head que escondam falhas.",
-        "Entregar mapa conciso de critérios: já existente, acrescentado, evidência e pendências. Não declarar um critério aprovado apenas por inspeção ou por passagem de testes que não exercitam esse comportamento."
+        "Especificação funcional 6.4; arquitetura 3.5; REQ-4-001.",
+        "Contrato de Insight em src/features/insights/types.ts; UI em InsightCard, DashboardPage e SavedInsightsPage.",
+        "Snapshot histórico imutável; ausência de resposta não é zero/false; UID é o limite de acesso."
+      ],
+      "sources": [
+        {
+          "path": "docs/etapa-4-curadoria.md",
+          "sha256": "d1bb4438799f1556716d1dbcf008ee93242f98180047db02a51beeae381128e2"
+        },
+        {
+          "path": "../docs/Pulsar_Especificacao_Completa.md",
+          "sha256": "259551ffa25504982898604d92c717bb376bca623e19bbd4095fd448e35635bb"
+        }
+      ],
+      "humanQuestions": [
+        "Qual versão atende melhor ao fluxo desta tarefa?",
+        "Qual preserva melhor os dados e o histórico após recarga?",
+        "Qual respeita melhor privacidade e isolamento entre contas?",
+        "Qual trata melhor erros e casos limites?",
+        "Qual escolheria e quais pendências ou intervenções manuais observou?"
+      ]
+    },
+    {
+      "id": "curation-dedup",
+      "stageId": "4-curadoria",
+      "title": "Deduplicação e evidência material",
+      "description": "Implementar apenas deduplicação e evidência material na base aprovada da tarefa anterior. Ler os contratos existentes, completar lacunas e demonstrar os cinco critérios; não refazer o motor ou a interface já aceita. Consultar docs/etapa-4-curadoria.md no contexto fornecido para regras comuns e escopo.",
+      "dependencies": [
+        "curation-dislike"
+      ],
+      "criteria": [
+        "Definir identidade estável por hipótese e assinatura determinística da evidência realmente usada: dias válidos/grupos, valores agregados, métricas e amostra. Documentar a regra e seus limites sem alterar os limiares estatísticos aprovados.",
+        "Suprimir a versão rejeitada enquanto a evidência material permanecer igual, mesmo se mudar nome, frase, ordem de indicadores ou data sem entrada válida nova; evidenceVersion superficial não deve sozinho liberar o cartão.",
+        "Permitir reaparecimento somente quando a evidência material utilizada realmente mudar e a hipótese continuar elegível segundo o motor. Não fabricar insight a partir de dados esparsos ou ausência de resposta.",
+        "Evitar cartões/snapshots duplicados da mesma hipótese/versão sem alterar snapshots históricos. Cartões sem reação continuam sujeitos apenas à relevância/seleção do motor, sem serem tratados como rejeitados.",
+        "Testar com fixtures mudanças superficiais, mudanças reais na amostra/valores, rejeição persistida e ausência de reação. Preservar associação versus causalidade e os resultados numéricos do motor."
+      ],
+      "requirementIds": [
+        "REQ-4-001"
+      ],
+      "scopeExclusions": [
+        "PWA, push e IA generativa pertencem a etapas posteriores.",
+        "Não adicionar textos explicativos, banners didáticos nem tooltips de funcionamento.",
+        "Não alterar limiares do motor nem reimplementar gráficos aprovados.",
+        "Não executar deploy, alterar o harness nem enfraquecer testes existentes."
+      ],
+      "contextSections": [
+        "Especificação funcional 6.4; arquitetura 3.5; REQ-4-001.",
+        "Contrato de Insight em src/features/insights/types.ts; UI em InsightCard, DashboardPage e SavedInsightsPage.",
+        "Snapshot histórico imutável; ausência de resposta não é zero/false; UID é o limite de acesso."
+      ],
+      "sources": [
+        {
+          "path": "docs/etapa-4-curadoria.md",
+          "sha256": "d1bb4438799f1556716d1dbcf008ee93242f98180047db02a51beeae381128e2"
+        },
+        {
+          "path": "../docs/Pulsar_Especificacao_Completa.md",
+          "sha256": "259551ffa25504982898604d92c717bb376bca623e19bbd4095fd448e35635bb"
+        }
+      ],
+      "humanQuestions": [
+        "Qual versão atende melhor ao fluxo desta tarefa?",
+        "Qual preserva melhor os dados e o histórico após recarga?",
+        "Qual respeita melhor privacidade e isolamento entre contas?",
+        "Qual trata melhor erros e casos limites?",
+        "Qual escolheria e quais pendências ou intervenções manuais observou?"
+      ]
+    },
+    {
+      "id": "curation-timeline",
+      "stageId": "4-curadoria",
+      "title": "Timeline de conclusões salvas",
+      "description": "Implementar apenas timeline de conclusões salvas na base aprovada da tarefa anterior. Ler os contratos existentes, completar lacunas e demonstrar os cinco critérios; não refazer o motor ou a interface já aceita. Consultar docs/etapa-4-curadoria.md no contexto fornecido para regras comuns e escopo.",
+      "dependencies": [
+        "curation-like"
+      ],
+      "criteria": [
+        "Conectar SavedInsightsPage ao repositório do usuário autenticado e exibir somente seus snapshots, do mais recente ao mais antigo, com ordenação determinística para empates.",
+        "Renderizar os dados salvos da conclusão e sua data/janela sem recalcular o texto ou métricas com os registros atuais; evitar duplicação da mesma hipótese/versão.",
+        "Manter o atalho existente dashboard/conclusões e oferecer abertura do item salvo para a próxima tarefa de detalhes. Não apresentar cartões sem reação ou dislikes como pendências.",
+        "Respeitar modo privado por siglas desde o primeiro render, incluindo rótulos acessíveis e itens com indicadores atualmente renomeados, arquivados ou indisponíveis; números permanecem visíveis.",
+        "Testar ordem, conteúdo histórico, vazio, erro, carregamento e troca de conta sem vazamento. Preservar navegação por teclado, 44px e ausência de overflow em 390/430px."
+      ],
+      "requirementIds": [
+        "REQ-4-001"
+      ],
+      "scopeExclusions": [
+        "PWA, push e IA generativa pertencem a etapas posteriores.",
+        "Não adicionar textos explicativos, banners didáticos nem tooltips de funcionamento.",
+        "Não alterar limiares do motor nem reimplementar gráficos aprovados.",
+        "Não executar deploy, alterar o harness nem enfraquecer testes existentes."
+      ],
+      "contextSections": [
+        "Especificação funcional 6.4; arquitetura 3.5; REQ-4-001.",
+        "Contrato de Insight em src/features/insights/types.ts; UI em InsightCard, DashboardPage e SavedInsightsPage.",
+        "Snapshot histórico imutável; ausência de resposta não é zero/false; UID é o limite de acesso."
+      ],
+      "sources": [
+        {
+          "path": "docs/etapa-4-curadoria.md",
+          "sha256": "d1bb4438799f1556716d1dbcf008ee93242f98180047db02a51beeae381128e2"
+        },
+        {
+          "path": "../docs/Pulsar_Especificacao_Completa.md",
+          "sha256": "259551ffa25504982898604d92c717bb376bca623e19bbd4095fd448e35635bb"
+        }
+      ],
+      "humanQuestions": [
+        "Qual versão atende melhor ao fluxo desta tarefa?",
+        "Qual preserva melhor os dados e o histórico após recarga?",
+        "Qual respeita melhor privacidade e isolamento entre contas?",
+        "Qual trata melhor erros e casos limites?",
+        "Qual escolheria e quais pendências ou intervenções manuais observou?"
+      ]
+    },
+    {
+      "id": "curation-history",
+      "stageId": "4-curadoria",
+      "title": "Detalhes históricos do snapshot",
+      "description": "Implementar apenas detalhes históricos do snapshot na base aprovada da tarefa anterior. Ler os contratos existentes, completar lacunas e demonstrar os cinco critérios; não refazer o motor ou a interface já aceita. Consultar docs/etapa-4-curadoria.md no contexto fornecido para regras comuns e escopo.",
+      "dependencies": [
+        "curation-timeline"
+      ],
+      "criteria": [
+        "Permitir abrir e fechar os detalhes de uma conclusão salva usando sua identidade persistida, preservando retorno à timeline e navegação por teclado/foco.",
+        "Exibir frase estruturada, período, amostra e métricas do snapshot original. Alterar/excluir registros ou mudar a direção desejável atual não deve recalcular nem reescrever a conclusão antiga.",
+        "Preservar as referências históricas de indicadores após renomeação ou arquivamento e renderizá-las conforme a preferência de siglas, sem depender da existência atual do indicador para ler a evidência.",
+        "Quando houver gráfico, usar apenas pontos/séries efetivamente preservados no snapshot; não preencher lacunas com zero nem consultar dados atuais para inventar a série histórica. Não adicionar explicações ou gráficos sem evidência salva.",
+        "Testar abertura/retorno, alteração e exclusão de registros após like, renomeação/arquivamento e recarga. Confirmar imutabilidade, números, siglas e ausência de dados de outra conta."
+      ],
+      "requirementIds": [
+        "REQ-4-001"
+      ],
+      "scopeExclusions": [
+        "PWA, push e IA generativa pertencem a etapas posteriores.",
+        "Não adicionar textos explicativos, banners didáticos nem tooltips de funcionamento.",
+        "Não alterar limiares do motor nem reimplementar gráficos aprovados.",
+        "Não executar deploy, alterar o harness nem enfraquecer testes existentes."
+      ],
+      "contextSections": [
+        "Especificação funcional 6.4; arquitetura 3.5; REQ-4-001.",
+        "Contrato de Insight em src/features/insights/types.ts; UI em InsightCard, DashboardPage e SavedInsightsPage.",
+        "Snapshot histórico imutável; ausência de resposta não é zero/false; UID é o limite de acesso."
+      ],
+      "sources": [
+        {
+          "path": "docs/etapa-4-curadoria.md",
+          "sha256": "d1bb4438799f1556716d1dbcf008ee93242f98180047db02a51beeae381128e2"
+        },
+        {
+          "path": "../docs/Pulsar_Especificacao_Completa.md",
+          "sha256": "259551ffa25504982898604d92c717bb376bca623e19bbd4095fd448e35635bb"
+        }
+      ],
+      "humanQuestions": [
+        "Qual versão atende melhor ao fluxo desta tarefa?",
+        "Qual preserva melhor os dados e o histórico após recarga?",
+        "Qual respeita melhor privacidade e isolamento entre contas?",
+        "Qual trata melhor erros e casos limites?",
+        "Qual escolheria e quais pendências ou intervenções manuais observou?"
+      ]
+    },
+    {
+      "id": "curation-privacy",
+      "stageId": "4-curadoria",
+      "title": "Privacidade e estados completos",
+      "description": "Implementar apenas privacidade e estados completos na base aprovada da tarefa anterior. Ler os contratos existentes, completar lacunas e demonstrar os cinco critérios; não refazer o motor ou a interface já aceita. Consultar docs/etapa-4-curadoria.md no contexto fornecido para regras comuns e escopo.",
+      "dependencies": [
+        "curation-dedup",
+        "curation-history"
+      ],
+      "criteria": [
+        "Auditar e corrigir privacidade dos novos fluxos desde a entrada: siglas no dashboard, timeline, detalhes, nomes acessíveis, legendas e títulos de SVG; nenhuma exposição de nomes/emojis em modo privado.",
+        "Assegurar limpeza de subscriptions e dados em memória ao sair/trocar de usuário e não mostrar snapshots/rejeições da conta anterior durante carregamento.",
+        "Cobrir estados vazios, carregamento, erro de leitura, escrita pendente, escrita negada e recuperação com rótulos/ações curtos, distinguindo ausência de dados de falha.",
+        "Verificar celular 390/430px e teclado, foco, contraste e alvos de 44px dos controles de curadoria, preservando gráficos e layout aprovados.",
+        "Acrescentar testes focados nos casos encontrados e evidências de privacidade na troca de preferência/conta e após recarga. Não substituir assertions corretas nem inventar textos explicativos de interface."
+      ],
+      "requirementIds": [
+        "REQ-4-001"
+      ],
+      "scopeExclusions": [
+        "PWA, push e IA generativa pertencem a etapas posteriores.",
+        "Não adicionar textos explicativos, banners didáticos nem tooltips de funcionamento.",
+        "Não alterar limiares do motor nem reimplementar gráficos aprovados.",
+        "Não executar deploy, alterar o harness nem enfraquecer testes existentes."
+      ],
+      "contextSections": [
+        "Especificação funcional 6.4; arquitetura 3.5; REQ-4-001.",
+        "Contrato de Insight em src/features/insights/types.ts; UI em InsightCard, DashboardPage e SavedInsightsPage.",
+        "Snapshot histórico imutável; ausência de resposta não é zero/false; UID é o limite de acesso."
+      ],
+      "sources": [
+        {
+          "path": "docs/etapa-4-curadoria.md",
+          "sha256": "d1bb4438799f1556716d1dbcf008ee93242f98180047db02a51beeae381128e2"
+        },
+        {
+          "path": "../docs/Pulsar_Especificacao_Completa.md",
+          "sha256": "259551ffa25504982898604d92c717bb376bca623e19bbd4095fd448e35635bb"
+        }
+      ],
+      "humanQuestions": [
+        "Qual versão atende melhor ao fluxo desta tarefa?",
+        "Qual preserva melhor os dados e o histórico após recarga?",
+        "Qual respeita melhor privacidade e isolamento entre contas?",
+        "Qual trata melhor erros e casos limites?",
+        "Qual escolheria e quais pendências ou intervenções manuais observou?"
+      ]
+    },
+    {
+      "id": "curation-integration",
+      "stageId": "4-curadoria",
+      "title": "Integração e regressões da curadoria",
+      "description": "Implementar apenas integração e regressões da curadoria na base aprovada da tarefa anterior. Ler os contratos existentes, completar lacunas e demonstrar os cinco critérios; não refazer o motor ou a interface já aceita. Consultar docs/etapa-4-curadoria.md no contexto fornecido para regras comuns e escopo.",
+      "dependencies": [
+        "curation-privacy"
+      ],
+      "criteria": [
+        "Criar fixtures determinísticas e E2Es Chrome/Safari que cubram dashboard com insight real, like, recarga, timeline e detalhes históricos da mesma conclusão.",
+        "Cobrir dislike persistido, repetição sem dados novos, reaparecimento por evidência material válida e cartões sem reação que não criam pendências; verificar valores e IDs de hipótese/versão.",
+        "Cobrir duplicação/concorrência, falha de gravação/recuperação e isolamento entre dois usuários autenticados, com evidência de Security Rules e limpeza de sessão.",
+        "Demonstrar que editar/excluir registros ou renomear/arquivar indicador após o like preserva o snapshot, e que privacidade por siglas funciona no dashboard, timeline e detalhes em 390/430px.",
+        "Executar os gates integrados preservando regressões das etapas anteriores. Registrar cenários verificados e pendências reais; não realizar deploy, nova inferência de IA do produto ou alterações fora da aplicação."
+      ],
+      "requirementIds": [
+        "REQ-4-001"
+      ],
+      "scopeExclusions": [
+        "PWA, push e IA generativa pertencem a etapas posteriores.",
+        "Não adicionar textos explicativos, banners didáticos nem tooltips de funcionamento.",
+        "Não alterar limiares do motor nem reimplementar gráficos aprovados.",
+        "Não executar deploy, alterar o harness nem enfraquecer testes existentes."
+      ],
+      "contextSections": [
+        "Especificação funcional 6.4; arquitetura 3.5; REQ-4-001.",
+        "Contrato de Insight em src/features/insights/types.ts; UI em InsightCard, DashboardPage e SavedInsightsPage.",
+        "Snapshot histórico imutável; ausência de resposta não é zero/false; UID é o limite de acesso."
+      ],
+      "sources": [
+        {
+          "path": "docs/etapa-4-curadoria.md",
+          "sha256": "d1bb4438799f1556716d1dbcf008ee93242f98180047db02a51beeae381128e2"
+        },
+        {
+          "path": "../docs/Pulsar_Especificacao_Completa.md",
+          "sha256": "259551ffa25504982898604d92c717bb376bca623e19bbd4095fd448e35635bb"
+        }
+      ],
+      "humanQuestions": [
+        "Qual versão atende melhor ao fluxo desta tarefa?",
+        "Qual preserva melhor os dados e o histórico após recarga?",
+        "Qual respeita melhor privacidade e isolamento entre contas?",
+        "Qual trata melhor erros e casos limites?",
+        "Qual escolheria e quais pendências ou intervenções manuais observou?"
       ]
     }
   ]

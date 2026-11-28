@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, appendFileSync, rmSync, writeFileSync, mkdirSync, chmodSync } from "node:fs";
+import { mkdtempSync, appendFileSync, symlinkSync, rmSync, writeFileSync, mkdirSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { EventStore } from "../src/state/store.js";
@@ -148,15 +148,17 @@ await test("application Yarn bypasses lifecycle wrappers pinned to parent Node",
     writeFileSync(path.join(wrapper, "yarn"), '#!/bin/sh\nprintf "WRONG_NODE\\n"\n');
     writeFileSync(path.join(realBin, "yarn"), '#!/usr/bin/env node\nconsole.log(process.execPath);\n');
     for (const dir of [wrapper, realBin]) chmodSync(path.join(dir, "yarn"), 0o755);
-    const inherited = { ...process.env, NVM_DIR: nvm, HARNESS_TEST_NODE: process.execPath, NODE: "/wrong/node", npm_node_execpath: "/wrong/node", PATH: [wrapper, realBin, process.env.PATH ?? ""].join(path.delimiter) };
+    const selectedNode = path.join(nvm, "node");
+    symlinkSync(process.execPath, selectedNode);
+    const inherited = { ...process.env, NVM_DIR: nvm, HARNESS_TEST_NODE: selectedNode, NODE: "/wrong/node", npm_node_execpath: "/wrong/node", PATH: [wrapper, realBin, process.env.PATH ?? ""].join(path.delimiter) };
     const before = await processCommand(["yarn"], root, "", 10_000, inherited);
     assert.equal(before.stdout.trim(), "WRONG_NODE");
     const env = await applicationEnvironment(root, "22", inherited);
     const after = await processCommand(["yarn"], root, "", 10_000, env);
     assert.equal(after.code, 0);
     assert.equal(after.stdout.trim(), process.execPath);
-    assert.equal(env.NODE, process.execPath);
-    assert.equal(env.npm_node_execpath, process.execPath);
+    assert.equal(env.NODE, selectedNode);
+    assert.equal(env.npm_node_execpath, selectedNode);
     assert.ok(!env.PATH.split(path.delimiter).includes(wrapper));
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

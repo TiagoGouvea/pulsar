@@ -17,8 +17,9 @@ import { claimRepairRound, MAX_REPAIR_ROUNDS, repairCount, repairLimits } from "
 import { humanRevisionRequest, humanRevisionCost, humanRevisionCommands, humanRevisionPreparation } from "./human-revision.js";
 import { judgeThinkingLevel, providerRejected } from "./provider-policy.js";
 import { taskCostReport } from "./task-cost.js";
-import { ModelRuntime } from "@earendil-works/pi-coding-agent";
-import { InMemoryCredentialStore } from "@earendil-works/pi-ai";
+import { createModelRuntime } from "./model-runtime.js";
+import { activeStage } from "./stage.js";
+import { preflightModels } from "./preflight.js";
 import { judgePacket, allocateJudgeBudgets } from "./judge-packet.js";
 import { judgeResponse, parseJudgeResponse } from "./judge-response.js";
 import { approvedTestBaseline } from "./test-amendments.js";
@@ -64,7 +65,7 @@ export async function runTask(root: string, taskId?: string, hooks: {
   const environment = hooks.environment ?? applicationEnvironment;
   const executeGate = hooks.gate ?? processCommand;
   const config = configSchema.parse(JSON.parse(readFileSync(path.join(root, "harness.config.json"), "utf8")));
-  const plan = planSchema.parse(JSON.parse(readFileSync(path.join(root, "plan.json"), "utf8")));
+  const { plan, directory } = activeStage(root);
   const repo = await checked(["git", "rev-parse", "--show-toplevel"], root);
   const branch = await checked(["git", "branch", "--show-current"], repo);
   if (!branch) throw new Error("Selecione o branch da etapa antes de executar.");
@@ -72,7 +73,7 @@ export async function runTask(root: string, taskId?: string, hooks: {
   const relative = path.relative(repo, workspace);
   if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) throw new Error("Aplicação deve ser uma subpasta do monorepo.");
   if (await checked(["git", "status", "--porcelain", "--", relative], repo)) throw new Error("Há alterações locais na aplicação alvo. Preserve-as em commit antes de criar os candidatos.");
-  const store = new EventStore(path.join(root, ".harness", "runs", "3-insights"));
+  const store = new EventStore(directory);
   try {
     const pinned = store.events.find(event => event.type === "run.started");
     if (pinned && pinned.payload.branch !== branch) throw new Error("Branch diferente daquele fixado na execução.");
@@ -83,11 +84,13 @@ export async function runTask(root: string, taskId?: string, hooks: {
     const task = taskId ? plan.tasks.find(t => t.id === taskId) : plan.tasks.find(t => !accepted.has(t.id));
     if (!task) throw new Error("Nenhuma tarefa pendente encontrada.");
     if (accepted.has(task.id)) throw new Error("Tarefa já aceita.");
+    if (config.execution && !config.execution.allowedTaskIds.includes(task.id)) throw new Error(`Piloto encerrado ou tarefa fora do piloto autorizado (${config.execution.label}). Avalie as duas tarefas antes de autorizar a continuação; nenhum modelo chamado.`);
     if (task.dependencies.some(dep => !accepted.has(dep))) throw new Error("Aceite a tarefa anterior antes de iniciar esta dependência.");
     const stageTasks = plan.tasks.filter(item => item.stageId === task.stageId);
     terminalLog(`Etapa ${task.stageId} · tarefas aceitas ${stageTasks.filter(item => accepted.has(item.id)).length}/${stageTasks.length} · tarefa atual ${task.title}`, { tone: "cyan" });
     const policy = resolvePolicy(config, "implementer", task.stageId, task.id);
     if (policy.mode !== "compare") throw new Error("Este fluxo produtivo exige comparação de implementadores.");
+    if (!hooks.gatesOnly && !hooks.recoverOnly && !hooks.worker && !hooks.checkOnly && !hooks.humanRevision?.checkOnly) await preflightModels(config, [...policy.models, ...policy.judges]);
     const revisionRequest = hooks.humanRevision ? humanRevisionRequest(root, task.id, hooks.humanRevision.candidateId, config, task.stageId) : undefined;
     const pendingRevision = store.events.filter(event => event.type === "human_revision.started" && event.payload.taskId === task.id).at(-1);
     if (!hooks.gatesOnly && !revisionRequest && pendingRevision && store.events.some(event => event.type === "human_revision.completed" && event.payload.requestId === pendingRevision.payload.requestId)) {
@@ -140,7 +143,7 @@ export async function runTask(root: string, taskId?: string, hooks: {
     const saved = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) as { base: string; protocolHash: string } : undefined;
     const base = saved?.base ?? await checked(["git", "rev-parse", "HEAD"], repo);
     if (await checked(["git", "rev-parse", `${base}:${relative}`], repo) !== await checked(["git", "rev-parse", `HEAD:${relative}`], repo)) throw new Error("Aplicação mudou desde a base do ensaio. Revalide antes de retomar.");
-    const protocol = { base, branch, task, policy, models: config.models, timePolicy: TIME_POLICY };
+    const protocol = { base, branch, task, policy, models: config.models, timePolicy: TIME_POLICY, ...(config.execution ? { execution: config.execution } : {}) };
     const protocolHash = createHash("sha256").update(JSON.stringify(protocol)).digest("hex");
     if (existsSync(manifestPath)) {
       const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as typeof protocol & { protocolHash: string };
@@ -410,9 +413,9 @@ export async function runTask(root: string, taskId?: string, hooks: {
           store.append("judge.budget_allocation", { taskId: task.id, alias, reservationMicros, pendingPrimaryMicros: String(pendingPrimary), routeMaximumMicros: route.reservationMicros });
             return worker({ store, config, alias, cwd: workspace, taskId: task.id, role: "judge", prompt: finalJudgePrompt, readOnly: true, auxiliaryReserveFloorMicros: String(pendingPrimary), limits: { reservationMicros, timeoutMinutes: route.timeoutMinutes } });
           };
-          const catalog = await ModelRuntime.create({ allowModelNetwork: false, modelsPath: null, credentials: new InMemoryCredentialStore() });
+          const catalog = await createModelRuntime();
           const catalogModel = catalog.getModel(route.provider, route.modelId);
-          const expectedThinkingLevel = catalogModel ? judgeThinkingLevel(catalogModel) : undefined;
+          const expectedThinkingLevel = route.thinkingLevel ?? (catalogModel ? judgeThinkingLevel(catalogModel) : undefined);
           const response = await judgeResponse({ store, cacheFile: path.join(taskDir, "reviews", revisionSet, `${judgeId}-response.json`), taskId: task.id, alias, cwd: workspace, modelId: route.modelId, adapter: route.adapter, ...(expectedThinkingLevel ? { expectedThinkingLevel } : {}), prompt: finalJudgePrompt, allowInvoke: !hooks.humanRevision?.recoverOnly && !hooks.recoverOnly,
             invoke: invokeJudge,
           });
@@ -468,7 +471,7 @@ export async function runTask(root: string, taskId?: string, hooks: {
     const result = consolidate(candidates.map(c => c.id), assessments);
     atomicJson(path.join(taskDir, "comparison.json"), { taskId: task.id, base, branch, candidates, result, ...(revisionRequest ? { humanRevision: revisionRequest.id } : {}) });
     if (revisionRequest) store.append("human_revision.completed", { taskId: task.id, candidateId: revisionRequest.candidateId, requestId: revisionRequest.id, eligible: result.eligible }, `human-completed:${revisionRequest.id}`);
-    if (!existsSync(path.join(root, `avaliacao-${task.id}.md`))) writeFileSync(path.join(root, `avaliacao-${task.id}.md`), `# Avaliação humana — ${task.title}\n\n${humanRevisionPreparation(task.id)}\nCandidatos preservados em ${taskDir}. Use os caminhos cwd em comparison.json para testar cada versão.\n\n${["Qual versão facilita concluir o fluxo?", "Qual apresenta o resultado mais correto?", "Qual explica melhor os números?", "Qual trata melhor poucos dados e erros?", "Qual escolheria e o que corrigiria?"].map((q, i) => `${i + 1}. ${q}\n\nResposta (A/B/empate/nenhuma/não avaliado):\n\n`).join("\n")}\nApós testar, use yarn harness accept ${task.id} A (ou B).\n${humanRevisionCommands(task.id)}`);
+    if (!existsSync(path.join(root, `avaliacao-${task.id}.md`))) writeFileSync(path.join(root, `avaliacao-${task.id}.md`), `# Avaliação humana — ${task.title}\n\n${humanRevisionPreparation(task.id)}\nCandidatos preservados em ${taskDir}. Use os caminhos cwd em comparison.json para testar cada versão.\n\n${(task.humanQuestions ?? ["Qual versão facilita concluir o fluxo?", "Qual apresenta o resultado mais correto?", "Qual explica melhor os números?", "Qual trata melhor poucos dados e erros?", "Qual escolheria e o que corrigiria?"]).map((q, i) => `${i + 1}. ${q}\n\nResposta (A/B/empate/nenhuma/não avaliado):\n\n`).join("\n")}\nApós testar, use yarn harness accept ${task.id} A (ou B).\n${humanRevisionCommands(task.id, task.stageId)}`);
     store.snapshot({ phase: result.eligible.length ? "awaiting_human" : "blocked", taskId: task.id, comparison: path.join(taskDir, "comparison.json"), budget: new Budget(store, BigInt(config.budget.limitMicros)).summary() });
     terminalLog(result.eligible.length ? `✓ Comparação concluída · candidatos elegíveis: ${result.eligible.join(", ")}` : "✗ Nenhum candidato aprovado · correções esgotadas · intervenção humana necessária", { tone: result.eligible.length ? "green" : "red" });
     terminalResult(`${result.eligible.length ? "Tarefa pronta para avaliação" : "Comparação encerrada sem candidato elegível"}. Preferência automática: ${result.preference ?? "sem consenso"}.\nAbra avaliacao-${task.id}.md e teste as duas worktrees.`);
@@ -480,7 +483,9 @@ export async function runTask(root: string, taskId?: string, hooks: {
 }
 
 export async function acceptTask(root: string, taskId: string, candidateId: string) {
-  const store = new EventStore(path.join(root, ".harness", "runs", "3-insights"));
+  const { plan, directory } = activeStage(root);
+  if (!plan.tasks.some(task => task.id === taskId)) throw new Error("Tarefa desconhecida na etapa ativa.");
+  const store = new EventStore(directory);
   try {
     const pending = store.events.filter(event => event.type === "human_revision.started" && event.payload.taskId === taskId).at(-1);
     if (pending && !store.events.some(event => event.type === "human_revision.completed" && event.payload.requestId === pending.payload.requestId)) throw new Error("Revisão humana pendente; aceite bloqueado até revalidação e novos julgamentos.");
@@ -497,7 +502,10 @@ export async function acceptTask(root: string, taskId: string, candidateId: stri
     if (await checked(["git", "rev-parse", "HEAD"], candidate.cwd) !== candidate.revision) throw new Error("Revisão do candidato mudou.");
     await integrateCandidate(repo, comparison.base, candidate.revision, relative);
     store.append("task.accepted", { taskId, candidateId, revision: candidate.revision, actor: "human" }, `accept:${taskId}`);
-    store.snapshot({ phase: "paused", accepted: taskId, next: "yarn harness run" });
-    terminalResult("Candidato integrado. Execute yarn harness run para a próxima tarefa.");
+    const accepted = new Set(store.events.filter(event => event.type === "task.accepted").map(event => String(event.payload.taskId)));
+    const pilotComplete = config.execution && config.execution.allowedTaskIds.every(id => accepted.has(id));
+    const complete = plan.tasks.every(task => accepted.has(task.id));
+    store.snapshot({ phase: pilotComplete ? "pilot_complete" : complete ? "complete" : "paused", accepted: taskId, next: pilotComplete ? "Avaliar piloto antes de autorizar continuação." : complete ? "Etapa concluída." : "yarn harness run" });
+    terminalResult(pilotComplete ? "Candidato integrado. Piloto concluído: execução pausada para avaliar custos e qualidade antes de autorizar as outras tarefas." : complete ? "Candidato integrado. Todas as tarefas da etapa foram aceitas." : "Candidato integrado. Execute yarn harness run para a próxima tarefa.");
   } finally { store.close(); }
 }

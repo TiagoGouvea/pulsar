@@ -8,32 +8,46 @@
     "coder-a": {
       "adapter": "pi",
       "provider": "openrouter",
-      "modelId": "qwen/qwen3-coder-next",
-      "family": "qwen",
-      "reservationMicros": "1500000",
-      "timeoutMinutes": 30
+      "credentialEnv": "OPENROUTER_API_KEY",
+      "modelId": "z-ai/glm-5.3",
+      "family": "zhipu",
+      "reservationMicros": "700000",
+      "timeoutMinutes": 30,
+      "thinkingLevel": "high",
+      "maxOutputTokens": 8192
     },
     "coder-b": {
       "adapter": "pi",
-      "provider": "openrouter",
-      "modelId": "z-ai/glm-5.3",
-      "family": "zhipu",
-      "reservationMicros": "2000000",
-      "timeoutMinutes": 30
+      "provider": "openai",
+      "credentialEnv": "OPENAI_API_KEY",
+      "modelId": "gpt-6.1-terra",
+      "family": "openai",
+      "reservationMicros": "700000",
+      "timeoutMinutes": 30,
+      "thinkingLevel": "medium",
+      "maxOutputTokens": 8192
     },
     "judge-a": {
       "adapter": "pi",
       "provider": "openrouter",
-      "modelId": "google/gemini-3.8-flash",
-      "family": "google",
-      "reservationMicros": "400000"
+      "credentialEnv": "OPENROUTER_API_KEY",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "family": "deepseek",
+      "reservationMicros": "100000",
+      "timeoutMinutes": 5,
+      "thinkingLevel": "off",
+      "maxOutputTokens": 8192
     },
     "judge-b": {
       "adapter": "pi",
       "provider": "openrouter",
-      "modelId": "deepseek/deepseek-v4.1-flash-1017",
-      "family": "deepseek",
-      "reservationMicros": "400000"
+      "credentialEnv": "OPENROUTER_API_KEY",
+      "modelId": "anthropic/claude-haiku-5.5",
+      "family": "anthropic",
+      "reservationMicros": "100000",
+      "timeoutMinutes": 5,
+      "thinkingLevel": "off",
+      "maxOutputTokens": 8192
     }
   },
   "roles": {
@@ -51,7 +65,14 @@
     }
   },
   "budget": {
-    "limitMicros": "24200000"
+    "limitMicros": "5000000"
   },
-  "environmentFile": "../harness-codex/.env"
+  "environmentFile": "../harness-codex/.env",
+  "execution": {
+    "allowedTaskIds": [
+      "curation-storage",
+      "curation-like"
+    ],
+    "label": "Piloto etapa 4: duas tarefas, US$ 5 no total"
+  }
 }

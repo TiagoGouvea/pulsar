@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "id": "pulsar-unified",
+    "workspace": "../pulsar-unified"
+  },
+  "models": {
+    "coder-a": {
+      "adapter": "pi",
+      "provider": "openrouter",
+      "modelId": "qwen/qwen3-coder-next",
+      "family": "qwen",
+      "reservationMicros": "1500000",
+      "timeoutMinutes": 30
+    },
+    "coder-b": {
+      "adapter": "pi",
+      "provider": "openrouter",
+      "modelId": "z-ai/glm-5.3",
+      "family": "zhipu",
+      "reservationMicros": "2000000",
+      "timeoutMinutes": 30
+    },
+    "judge-a": {
+      "adapter": "pi",
+      "provider": "openrouter",
+      "modelId": "google/gemini-3.8-flash",
+      "family": "google",
+      "reservationMicros": "400000"
+    },
+    "judge-b": {
+      "adapter": "pi",
+      "provider": "openrouter",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "family": "deepseek",
+      "reservationMicros": "400000"
+    }
+  },
+  "roles": {
+    "implementer": {
+      "mode": "compare",
+      "models": [
+        "coder-a",
+        "coder-b"
+      ],
+      "judges": [
+        "judge-a",
+        "judge-b"
+      ],
+      "humanEvaluation": true
+    }
+  },
+  "budget": {
+    "limitMicros": "24200000"
+  },
+  "environmentFile": "../harness-codex/.env"
+}

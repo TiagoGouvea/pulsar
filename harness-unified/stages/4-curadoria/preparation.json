@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "stageId": "4-curadoria",
+  "date": "2026-11-28",
+  "status": "ready-for-operator-pilot",
+  "testsPassed": 97,
+  "checks": [
+    "typecheck",
+    "lint",
+    "test",
+    "build",
+    "validate",
+    "preflight (offline)",
+    "plan-check",
+    "run curation-storage --check"
+  ],
+  "paidInferenceCalls": 0,
+  "budgetMicros": "5000000",
+  "pilotTaskIds": [
+    "curation-storage",
+    "curation-like"
+  ],
+  "historicalStage3FilesUnchanged": true,
+  "historicalConfigAndPlanMatchPreviousHead": true,
+  "requiresOperatorRun": true
+}

@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { configSchema } from "./config/schema.js";
+import { activeStage } from "./stage.js";
 import { checked } from "./process.js";
 import { atomicJson, EventStore } from "./state/store.js";
 import { snapshotTestEvidence, weakenedTests } from "./test-protection.js";
@@ -27,7 +28,9 @@ export function approvedTestBaseline(baseline: Awaited<ReturnType<typeof snapsho
 
 export async function approveTestAmendments(root: string, taskId: string, candidateId: string, revision: string) {
   if (!/^[\w-]+$/.test(taskId) || !/^[A-Z]$/.test(candidateId) || !/^[a-f0-9]{40}$/.test(revision)) throw new Error("Use approve-tests <taskId> <A|B> <revisão Git completa revisada>.");
-  const store = new EventStore(path.join(root, ".harness/runs/3-insights"));
+  const { plan, directory } = activeStage(root);
+  if (!plan.tasks.some(task => task.id === taskId)) throw new Error("Tarefa desconhecida na etapa ativa.");
+  const store = new EventStore(directory);
   try {
     const pending = store.events.filter(e => e.type === "human_revision.started" && e.payload.taskId === taskId).at(-1);
     if (store.events.some(event => event.type === "task.accepted" && event.payload.taskId === taskId)) throw new Error("Tarefa já aceita; aprovação não pode alterar a entrega encerrada.");

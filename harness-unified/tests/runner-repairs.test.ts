@@ -9,6 +9,7 @@ import { snapshotTestEvidence } from "../src/test-protection.js";
 import { Budget } from "../src/state/budget.js";
 import { atomicJson, EventStore } from "../src/state/store.js";
 import { checked } from "../src/process.js";
+import { configSchema, planSchema } from "../src/config/schema.js";
 
 type Mode = "legacy" | "judge-rejects" | "gate-rejects" | "weakens-tests" | "repair-interrupted" | "initial-interrupted";
 function captureLogs(context: TestContext) {
@@ -16,7 +17,7 @@ function captureLogs(context: TestContext) {
   context.mock.method(console, "log", (text?: unknown) => { if (typeof text === "string") lines.push(text); });
   return lines;
 }
-async function fixture(mode: Mode) {
+async function fixture(mode: Mode, stageId = "3-insights") {
   const repo = realpathSync(mkdtempSync(path.join(tmpdir(), "unified-runner-")));
   const root = path.join(repo, "harness");
   mkdirSync(root);
@@ -26,7 +27,7 @@ async function fixture(mode: Mode) {
   writeFileSync(path.join(repo, "app", "model.spec.ts"), "it('works',()=>{expect(value).toBe(1);});\n");
   const models = Object.fromEntries(["a", "b", "j1", "j2"].map(alias => [alias, { adapter: "codex", modelId: alias, family: alias, reservationMicros: alias === "b" ? "2000000" : alias.startsWith("j") ? "400000" : "1500000" }]));
   atomicJson(path.join(root, "harness.config.json"), { schemaVersion: 1, project: { id: "fixture", workspace: "../app" }, models, roles: { implementer: { mode: "compare", models: ["a", "b"], judges: ["j1", "j2"] } }, budget: { limitMicros: "13000000" } });
-  atomicJson(path.join(root, "plan.json"), { schemaVersion: 1, tasks: [{ id: "feature", stageId: "3", title: "Feature", description: "Implement", criteria: ["Works"] }] });
+  atomicJson(path.join(root, "plan.json"), { schemaVersion: 1, tasks: [{ id: "feature", stageId, title: "Feature", description: "Implement", criteria: ["Works"] }] });
   await checked(["git", "init", "--quiet"], repo);
   await checked(["git", "add", "."], repo);
   await checked(["git", "-c", "user.name=Test", "-c", "user.email=test@localhost", "commit", "--quiet", "-m", "baseline"], repo);
@@ -44,12 +45,41 @@ async function fixture(mode: Mode) {
         if (mode === "repair-interrupted" && options.alias === "a" && calls.filter(alias => alias === "a").length === 3) return Promise.reject(new Error("Limite de custo atingido"));
         return Promise.resolve({ callId: "mock", text: '{"summary":"done"}' });
       }
-      return Promise.resolve({ callId: "mock", text: JSON.stringify({ judge: options.alias, candidates: ["A", "B"].filter(id => (JSON.parse(readFileSync(path.join(root, ".harness/runs/3-insights/tasks/feature", id, "candidate.json"), "utf8")) as { gatesPassed: boolean }).gatesPassed).map(id => ({ id, eligible: id !== "A" || mode !== "judge-rejects", findings: id === "A" && mode === "judge-rejects" ? [{ criterion: "Works", severity: "major", evidence: "model.ts", description: "Missing behavior" }] : [] })), preference: "B", reason: "Verified fixture" }) });
+      return Promise.resolve({ callId: "mock", text: JSON.stringify({ judge: options.alias, candidates: ["A", "B"].filter(id => (JSON.parse(readFileSync(path.join(root, `.harness/runs/${stageId}/tasks/feature`, id, "candidate.json"), "utf8")) as { gatesPassed: boolean }).gatesPassed).map(id => ({ id, eligible: id !== "A" || mode !== "judge-rejects", findings: id === "A" && mode === "judge-rejects" ? [{ criterion: "Works", severity: "major", evidence: "model.ts", description: "Missing behavior" }] : [] })), preference: "B", reason: "Verified fixture" }) });
     },
   };
-  const events = () => readFileSync(path.join(root, ".harness/runs/3-insights/events.jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line) as { type: string; payload: { candidateId?: string; sourceCallId?: string | null } });
+  const events = () => readFileSync(path.join(root, `.harness/runs/${stageId}/events.jsonl`), "utf8").trim().split("\n").map(line => JSON.parse(line) as { type: string; payload: { candidateId?: string; sourceCallId?: string | null } });
   return { repo, root, calls, hooks, events };
 }
+
+await test("stage 4 runs and accepts without reading or changing stage 3; pilot allowlist blocks another task", async context => {
+  captureLogs(context);
+  const f = await fixture("legacy", "4-curadoria");
+  try {
+    const historical = path.join(f.root, ".harness/runs/3-insights");
+    const store = new EventStore(historical);
+    new Budget(store, 24_200_000n).reserve("old", "24200000");
+    store.close();
+    const before = readFileSync(path.join(historical, "events.jsonl"), "utf8");
+    const configFile = path.join(f.root, "harness.config.json");
+    const config = configSchema.parse(JSON.parse(readFileSync(configFile, "utf8")));
+    config.execution = { allowedTaskIds: ["feature"], label: "One task pilot" };
+    atomicJson(configFile, config);
+    await runTask(f.root, "feature", f.hooks);
+    assert.equal(f.calls.length, 4);
+    await acceptTask(f.root, "feature", "B");
+    assert.ok(f.events().some(event => event.type === "task.accepted"));
+    const file = path.join(f.root, "plan.json");
+    const plan = planSchema.parse(JSON.parse(readFileSync(file, "utf8")));
+    const firstTask = plan.tasks[0];
+    assert.ok(firstTask);
+    plan.tasks.push({ ...firstTask, id: "outside-pilot" });
+    atomicJson(file, plan);
+    await assert.rejects(runTask(f.root, "outside-pilot", f.hooks), /fora do piloto/);
+    assert.equal(f.calls.length, 4);
+    assert.equal(readFileSync(path.join(historical, "events.jsonl"), "utf8"), before);
+  } finally { rmSync(f.repo, { recursive: true, force: true }); }
+});
 
 await test("legacy rejected candidate is corrected on resume rather than silently reused", async context => {
   const lines = captureLogs(context);

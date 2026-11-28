@@ -2,7 +2,8 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { configSchema, planSchema } from "./config/schema.js";
+import { activeStage } from "./stage.js";
+import { configSchema } from "./config/schema.js";
 import { applicationEnvironment, checked } from "./process.js";
 import { prepareDiagnosticA } from "./diagnostic.js";
 import { AUTH_EMULATOR, DEMO_PROJECT, FIRESTORE_EMULATOR } from "./emulator-demo.js";
@@ -47,9 +48,12 @@ async function freePort(port: number) {
 }
 
 type Managed = { child: ChildProcess; label: string; ended: boolean; done: Promise<{ label: string; code: number | null; error?: string }> };
-export async function previewCandidates(root: string, taskId = "statistics") {
+export async function previewCandidates(root: string, requestedTaskId?: string) {
   const config = configSchema.parse(JSON.parse(readFileSync(path.join(root, "harness.config.json"), "utf8")));
-  const plan = planSchema.parse(JSON.parse(readFileSync(path.join(root, "plan.json"), "utf8")));
+  const { plan, directory } = activeStage(root);
+  const eventsFile = path.join(directory, "events.jsonl");
+  const compared = existsSync(eventsFile) ? readFileSync(eventsFile, "utf8").split("\n").filter(Boolean).map(line => JSON.parse(line) as { payload?: { taskId?: string } }).reverse().find(event => event.payload?.taskId)?.payload?.taskId : undefined;
+  const taskId = requestedTaskId ?? compared ?? plan.tasks[0]?.id;
   if (!plan.tasks.some(task => task.id === taskId)) throw new Error("Tarefa de avaliação desconhecida.");
   const repo = await checked(["git", "rev-parse", "--show-toplevel"], root);
   const relative = path.relative(repo, path.resolve(root, config.project.workspace));

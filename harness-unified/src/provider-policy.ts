@@ -7,10 +7,10 @@ export function providerRejected(error: unknown): boolean {
 }
 
 /** Apply to every turn, final-response recovery and reflection in this session. */
-export function boundProviderRequests(session: { agent: Pick<AgentSession["agent"], "streamFunction">; settingsManager: Pick<AgentSession["settingsManager"], "setRetryEnabled"> }) {
+export function boundProviderRequests(session: { agent: Pick<AgentSession["agent"], "streamFunction">; settingsManager: Pick<AgentSession["settingsManager"], "setRetryEnabled"> }, outputLimit: () => number = () => MAX_OUTPUT_TOKENS) {
   const stream = session.agent.streamFunction;
   session.agent.streamFunction = (model, context, options) => stream(model, context, {
-    ...options, maxTokens: Math.min(options?.maxTokens ?? MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS),
+    ...options, maxTokens: Math.min(options?.maxTokens ?? MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS, outputLimit()),
   });
   // Provider rejection must return control to the harness instead of SDK retry loops.
   session.settingsManager.setRetryEnabled(false);

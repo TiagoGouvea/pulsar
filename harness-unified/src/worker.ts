@@ -1,5 +1,6 @@
-import { createAgentSession, createBashToolDefinition, ModelRuntime, SessionManager, SettingsManager, type ToolDefinition } from "@earendil-works/pi-coding-agent";
-import { InMemoryCredentialStore } from "@earendil-works/pi-ai";
+import { createAgentSession, createBashToolDefinition, SessionManager, SettingsManager, type ToolDefinition } from "@earendil-works/pi-coding-agent";
+import { createModelRuntime } from "./model-runtime.js";
+import { RequestUsageRecorder } from "./request-usage.js";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { existsSync } from "node:fs";
@@ -93,24 +94,26 @@ export async function invokeWorker(options: {
     } else {
       const credential = process.env[model.credentialEnv];
       if (!credential) throw new Error(`Credencial ausente ${model.credentialEnv}.`);
-      const runtime = await ModelRuntime.create({ allowModelNetwork: false, modelsPath: null, credentials: new InMemoryCredentialStore() });
+      const runtime = await createModelRuntime();
       await runtime.setRuntimeApiKey(model.provider, credential);
       const resolved = runtime.getModel(model.provider, model.modelId);
       if (!resolved) throw new Error(`Modelo ausente no catálogo Pi: ${model.provider}/${model.modelId}.`);
       const { session } = await createAgentSession({
         cwd, modelRuntime: runtime, model: resolved, sessionManager: SessionManager.inMemory(), settingsManager: SettingsManager.inMemory(),
-        ...(role === "judge" ? { thinkingLevel: judgeThinkingLevel(resolved) } : {}),
+        ...(model.thinkingLevel ? { thinkingLevel: model.thinkingLevel } : role === "judge" ? { thinkingLevel: judgeThinkingLevel(resolved) } : {}),
         tools: role === "judge" ? [] : readOnly ? ["read", "grep", "find", "ls"] : ["read", "bash", "edit", "write", "grep", "find", "ls"],
         customTools: !readOnly && options.applicationEnv ? [createBashToolDefinition(cwd, {
           spawnHook: context => ({ ...context, env: { ...context.env, ...options.applicationEnv } }),
         }) as unknown as ToolDefinition] : [],
       });
-      boundProviderRequests(session);
+      let phase = "primary";
+      const requestUsage = new RequestUsageRecorder(store, artifact, { callId, taskId, alias, role, provider: model.provider, modelId: model.modelId });
+      boundProviderRequests(session, () => phase === "reflection" ? 1024 : phase === "recovery" ? 2048 : model.maxOutputTokens ?? MAX_OUTPUT_TOKENS);
       if (role === "judge") {
         session.setActiveToolsByName([]);
         boundJudgeSession(session);
       }
-      store.append("worker.provider_policy", { callId, maxOutputTokens: MAX_OUTPUT_TOKENS, automaticRetries: false, toolsEnabled: role !== "judge", ...(role === "judge" ? { thinkingLevel: session.thinkingLevel, automaticCompaction: false, maximumPrimaryTurns: 1 } : {}) });
+      store.append("worker.provider_policy", { callId, provider: model.provider, modelId: model.modelId, pricing: resolved.cost, pricingStatus: "catalog_estimate", thinkingLevel: session.thinkingLevel, maxOutputTokens: model.maxOutputTokens ?? MAX_OUTPUT_TOKENS, automaticRetries: false, toolsEnabled: role !== "judge", ...(role === "judge" ? { automaticCompaction: false, maximumPrimaryTurns: 1 } : {}) });
       const stopForLimit = (reason: TurnLimitReason) => {
         const estimatedCostUsd = session.getSessionStats().cost;
         if (!limit.reach(reason, Date.now() - start, estimatedCostUsd)) return;
@@ -127,10 +130,11 @@ export async function invokeWorker(options: {
       const stream = session.agent.streamFunction;
       session.agent.streamFunction = (model, context, options) => { timing.startRequest(); return stream(model, context, options); };
       const unsubscribe = session.subscribe(event => {
+        requestUsage.event(event, phase);
         timing.event(event as unknown as Record<string, unknown>);
         progress.event(event as unknown as Record<string, unknown>);
         recorder.record(event as unknown as Record<string, unknown>);
-        if (session.getSessionStats().cost >= limit.costLimitUsd) stopForLimit("cost");
+        if (phase === "primary" && session.getSessionStats().cost >= limit.costLimitUsd) stopForLimit("cost");
       });
       try {
         requestStarted = true;
@@ -140,8 +144,9 @@ export async function invokeWorker(options: {
         usage = session.getSessionStats();
         atomicJson(path.join(artifact, "result.json"), { text, usage, completion: completionState(session.messages), costStatus: "estimated" });
         if (limit.reached) throw new Error(limit.message());
+        clearTimeout(timer);
         text = await ensureFinalResponse({ session, store, budget, callId, artifact, reserveFloorMicros: options.auxiliaryReserveFloorMicros ?? "0",
-          onRecoveryStart: () => { timing.setPhase("recovery"); terminalLog(`${actor} · recuperando somente a resposta final · ferramentas desativadas`, { timeZone: config.project.timezone, tone: "yellow" }); },
+          onRecoveryStart: () => { phase = "recovery"; timing.setPhase(phase); terminalLog(`${actor} · recuperando somente a resposta final · ferramentas desativadas`, { timeZone: config.project.timezone, tone: "yellow" }); },
         });
         usage = session.getSessionStats();
         atomicJson(path.join(artifact, "result.json"), { text, usage, completion: completionState(session.messages), costStatus: "estimated" });
@@ -149,17 +154,31 @@ export async function invokeWorker(options: {
         if (afterRecoveryLimit) throw new Error(afterRecoveryLimit);
         recorder.freeze();
         const reflectionId = `${callId}:reflection`;
+        let reflectionTimer: NodeJS.Timeout | undefined;
+        let reflectionUnsubscribe: (() => void) | undefined;
         try {
           if (!mayReserveAuxiliary(budget.summary().availableMicros, options.auxiliaryReserveFloorMicros ?? "0")) throw new Error("Reflexão indisponível: saldo preservado para os julgamentos obrigatórios pendentes.");
           budget.reserve(reflectionId, "50000");
           terminalLog(`${actorLabel(taskId, `reflexão de ${role}`, model.modelId, alias)} · início`, { timeZone: config.project.timezone, tone: "cyan" });
           session.setActiveToolsByName([]);
-          timing.setPhase("reflection");
+          phase = "reflection";
+          timing.setPhase(phase);
+          session.setThinkingLevel(judgeThinkingLevel(resolved));
+          const costBefore = session.getSessionStats().cost;
+          const reflectionState = { interrupted: false };
+          const interrupt = () => { reflectionState.interrupted = true; void session.abort(); };
+          reflectionTimer = setTimeout(interrupt, 60_000);
+          reflectionUnsubscribe = session.subscribe(() => { if (session.getSessionStats().cost - costBefore >= 0.05) interrupt(); });
           await session.prompt(reflectionPrompt);
+          if (reflectionState.interrupted) throw new Error("Reflexão interrompida pelo limite de 60s ou US$ 0,05; entrega produtiva preservada.");
           const reflection = session.getLastAssistantText() ?? "";
           store.append("reflection.collected", { callId, reflectionId, taskId, alias, role, contextMode: "same_session", text: reflection });
-          budget.uncertain(reflectionId);
         } catch (error) { store.append("reflection.unavailable", { callId, reason: String(error) }); }
+        finally {
+          if (reflectionTimer) clearTimeout(reflectionTimer);
+          reflectionUnsubscribe?.();
+          if (store.events.some(event => event.type === "budget.reserved" && event.payload.callId === reflectionId)) budget.uncertain(reflectionId);
+        }
       } finally {
         clearTimeout(timer);
         recorder.freeze();

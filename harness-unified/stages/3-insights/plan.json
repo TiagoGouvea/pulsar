@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "tasks": [
+    {
+      "id": "statistics",
+      "stageId": "3-insights",
+      "title": "Motor estatístico determinístico",
+      "description": "Implementar integralmente REQ-3-001 na aplicação existente, respeitando os critérios detalhados e os trechos oficiais incluídos no contexto.",
+      "criteria": [
+        "Agregar por indicador e dia respeitando sum, mean, last (timestamp e desempate por ID) e any; registros únicos retornam o valor diretamente.",
+        "Janela móvel dos últimos 30 dias corridos. Ausência, zero e false explícito permanecem distintos. Pares usam somente dias com ambas as medidas válidas.",
+        "Retrato exige pelo menos um registro no dia. Comparação entre dias exige dois dias com medidas comparáveis.",
+        "Tendência 0–10 exige duas janelas consecutivas de sete dias, pelo menos quatro valores válidos em cada janela e diferença absoluta de médias >= 1 ponto.",
+        "Tendência numérica livre usa a mesma cobertura e diferença >= 0,8 vezes o desvio-padrão amostral (n-1) da série reunida. Desvio zero impede exibição.",
+        "Fator booleano × Resultado 0–10 exige >=14 dias pareados, >=5 true e >=5 false explícitos e diferença absoluta de médias >=1,5 ponto.",
+        "Fator booleano × Resultado numérico livre exige a mesma amostra e diferença >=0,8 desvio-padrão amostral do Resultado nos dias pareados; desvio zero impede exibição.",
+        "Fator numérico × Resultado numérico exige >=16 dias pareados, >=4 valores distintos em cada variável e abs(Spearman rho)>=0,55. Usar postos médios nos empates e rejeitar séries constantes.",
+        "Fator booleano × Resultado booleano exige >=14 dias pareados, >=5 dias em cada grupo do Fator e diferença absoluta >=25 pontos percentuais na taxa de true do Resultado.",
+        "Variáveis ordinais geram somente retratos e distribuições. Associações cruzam um Fator com um Resultado e nenhum efeito defasado ou multivariado.",
+        "Selecionar no máximo cinco insights, buscando duas associações, duas tendências e um resumo factual, redistribuindo vagas disponíveis e evitando redundância.",
+        "Ordenar por força da diferença/correlação, amostra e novidade. desiredDirection neutral e target_range orientam texto, sem mudar elegibilidade estatística.",
+        "Calcular em funções puras. Atualizar após criar/substituir/excluir registros e na abertura de um novo dia, preservando snapshots históricos salvos.",
+        "Representar período, dias válidos, tamanhos por grupo e números utilizados. Usar frases determinísticas sem causalidade, confiança fictícia ou recomendações de dose.",
+        "Cobrir abaixo, igual e acima de cada limiar em testes, além de empates de Spearman, relações positiva/negativa, ausência de relação, dados esparsos, zero e false explícitos."
+      ],
+      "dependencies": [],
+      "sources": [
+        {
+          "path": "../docs/Pulsar_Especificacao_Completa.md",
+          "sha256": "259551ffa25504982898604d92c717bb376bca623e19bbd4095fd448e35635bb"
+        },
+        {
+          "path": "../docs/Pulsar_Arquitetura_e_Implementacao.md",
+          "sha256": "fc7692bf16797c2da1978ef28a40289243101119b7641690b88e6585aa4daf50"
+        },
+        {
+          "path": "../harness-codex/docs/Pulsar_Requisitos_Rastreaveis.md",
+          "sha256": "923b322d9ba87e039849543f4a83eb38342051baa68cdc7bf711059f38678c17"
+        }
+      ],
+      "requirementIds": [
+        "REQ-3-001"
+      ],
+      "scopeExclusions": [
+        "IA generativa, PWA e push pertencem a etapas posteriores.",
+        "Persistência de like/dislike e timeline é escopo da etapa 4; preservar interfaces existentes."
+      ],
+      "contextSections": [
+        "Especificação funcional, seções 4.1.1, 4.4, 5, 6 e 7",
+        "Arquitetura, seções 4 e 5",
+        "Requisitos rastreáveis da etapa 3"
+      ]
+    },
+    {
+      "id": "dashboard",
+      "stageId": "3-insights",
+      "title": "Dashboard de insights",
+      "description": "Concluir REQ-3-002 incrementalmente sobre a versão B de statistics já integrada no commit de3ea4b832218270a83d1f8460e54901103c6829. Os dois candidatos herdam essa mesma base. Primeiro confronte cada critério com o código existente e registre o que já está atendido; implemente apenas lacunas, preservando o motor e a apresentação aprovados pelo humano. Não recrie o dashboard nem refaça os cálculos estatísticos. A entrega precisa cobrir integralmente os critérios abaixo e demonstrar as mudanças por testes.",
+      "criteria": [
+        "Integrar o motor determinístico da tarefa statistics às séries reais do usuário autenticado e recalcular com criação, substituição, exclusão e mudança de dia.",
+        "Dashboard mobile com insights primeiro, Registrar agora acessível em poucos toques, resumo de hoje e navegação para indicadores, conta e conclusões existentes.",
+        "Até cinco cartões elegíveis com categoria e frase simples determinística. Período, dias válidos, números e grupos usados devem ser verificáveis nos detalhes opcionais, preservando a decisão humana de manter o cartão principal leve e sem poluição estatística.",
+        "Entender melhor apresenta os filtros, a amostra, métricas e ressalvas da análise. Mini gráficos mostram lacunas sem transformá-las em zero.",
+        "Modo privado inicia em siglas e oculta nomes e emojis também nas frases, legendas, detalhes e nomes acessíveis. Valores permanecem visíveis.",
+        "Primeiro dia oferece retrato factual. Comparação simples exige dois dias. Associações só aparecem com os limiares aprovados do motor.",
+        "Estados sem indicadores, sem registros, poucos dados, carregamento e erro são explícitos, com ação correspondente e sem fabricar insights.",
+        "Preservar fluxos de cadastro e registro da etapa 2. Atualização visual corresponde a dados confirmados, mantendo erro e pendência distintos de sucesso.",
+        "Seguir os tokens e referências de ../design, alvos de toque de pelo menos 44px, sem overflow em 390px e 430px e com navegação acessível.",
+        "Textos informam associação preliminar e limitações de saúde. Gráficos e textos mostram números consistentes com a evidência do motor.",
+        "Testar E2E os estados com fixtures determinísticas, navegação registrar/dashboard, exclusão e atualização de insights, modo privado e abertura dos detalhes."
+      ],
+      "dependencies": [
+        "statistics"
+      ],
+      "sources": [
+        {
+          "path": "../docs/Pulsar_Especificacao_Completa.md",
+          "sha256": "259551ffa25504982898604d92c717bb376bca623e19bbd4095fd448e35635bb"
+        },
+        {
+          "path": "../docs/Pulsar_Arquitetura_e_Implementacao.md",
+          "sha256": "fc7692bf16797c2da1978ef28a40289243101119b7641690b88e6585aa4daf50"
+        },
+        {
+          "path": "../harness-codex/docs/Pulsar_Requisitos_Rastreaveis.md",
+          "sha256": "923b322d9ba87e039849543f4a83eb38342051baa68cdc7bf711059f38678c17"
+        }
+      ],
+      "requirementIds": [
+        "REQ-3-002"
+      ],
+      "scopeExclusions": [
+        "IA generativa, PWA e push pertencem a etapas posteriores.",
+        "Persistência de like/dislike e timeline é escopo da etapa 4; preservar interfaces existentes.",
+        "Não refazer, substituir nem relaxar os limiares ou a seleção do motor estatístico aprovado de B. Alterar sua interface somente quando indispensável para exibir dados reais dos gráficos, sem mudar resultados.",
+        "Não transformar os três achados minor já aceitos em statistics em uma nova rodada de reimplementação; corrigir apenas o que for necessário para cumprir os critérios próprios do dashboard."
+      ],
+      "contextSections": [
+        "Especificação funcional, seções 4.1.1, 4.4, 5, 6 e 7",
+        "Arquitetura, seções 4 e 5",
+        "Requisitos rastreáveis da etapa 3",
+        "Base já pronta: DashboardPage.tsx integra subscriptions reais, useInsights/useInsightCards, até cinco cartões, resumo diário, siglas e detalhes expansíveis. InsightCard.tsx e describe.ts já foram aprovados pelo humano quanto à apresentação simples.",
+        "Lacunas observadas: mini gráficos reais ainda ausentes (o SVG da metodologia é decorativo); botão de detalhes tem 36px e precisa cumprir 44px; useIndicators não distingue carregamento/erro; testes E2E atuais não exercitam insights e detalhes com histórico. Conferir e completar os estados vazios/poucos dados e cobertura de privacidade do painel.",
+        "O teste de exclusão em DashboardPage.test.tsx desmonta/remonta a página. Complementar com atualização da mesma instância e/ou E2E por dados persistidos: criar/substituir/excluir registros deve atualizar a tela sem remontagem manual.",
+        "Reaproveitar os 225 testes unitários existentes e acrescentar testes das lacunas; não apagar assertions. Para nova UI, criar testes adicionais em vez de alterar expectativas protegidas sem necessidade. Usar comandos com exit code preservado, sem pipelines tail/head que escondam falhas.",
+        "Entregar mapa conciso de critérios: já existente, acrescentado, evidência e pendências. Não declarar um critério aprovado apenas por inspeção ou por passagem de testes que não exercitam esse comportamento."
+      ]
+    }
+  ]
+}

@@ -5,6 +5,23 @@
 - [Etapa 3 — Insights: entregas, modelos, custos, falhas e próximos ajustes](checkpoints/etapa-3/RELATORIO.md).
 - [Dados auditáveis do relatório da etapa 3](checkpoints/etapa-3/dados.json).
 
+## Etapa 4 — Curadoria: piloto pronto para o operador
+
+[Guia completo e comandos](docs/etapa-4-curadoria.md) · [Experimentos e decisões](docs/experimentos-proxima-etapa.md) · [Autorização de orçamento](stages/4-curadoria/budget.json).
+
+Plano ativo: oito tarefas, com piloto restrito a `curation-storage` e `curation-like`. A = GLM 5.3 via OpenRouter; B = Terra (`codex-mid`) via OpenAI direta, ambos no Pi. Julgadores: DeepSeek 1017 e Haiku 5.5. Teto combinado: **US$ 5**, incluindo auxiliares; execução bloqueada após as duas tarefas.
+
+```sh
+nvm use
+yarn harness validate
+yarn harness preflight
+yarn harness plan-check
+yarn harness run curation-storage --check
+yarn harness run curation-storage
+```
+
+Somente o último comando inicia inferência. Operador inicia o run; não há execução automática. Para interrupção da tarefa iniciada: `yarn harness resume curation-storage`. Custos ativos: `yarn harness costs`; histórico preservado: `yarn harness costs 3-insights`. Configuração e plano anteriores: `stages/3-insights/`. Os comandos e referências abaixo documentam a etapa 3; para a etapa 4, use o guia acima.
+
 ## Avaliação manual de A e B com histórico
 
 Pare os servidores/emuladores iniciados anteriormente com Ctrl+C. Na pasta do harness:

@@ -25,7 +25,7 @@ await test("revision check suggests the exact additional dollars only when funds
   const root = mkdtempSync(path.join(tmpdir(), "revision-cost-"));
   const store = new EventStore(path.join(root, "run"));
   try {
-    const config = configSchema.parse(JSON.parse(readFileSync(path.join(import.meta.dirname, "../harness.config.json"), "utf8")));
+    const config = configSchema.parse(JSON.parse(readFileSync(path.join(import.meta.dirname, "../stages/3-insights/harness.config.json"), "utf8")));
     writeFileSync(path.join(root, "avaliacao-dashboard.md"), "# Review\nChoose B.");
     const request = humanRevisionRequest(root, "dashboard", "B", config, "3-insights");
     new Budget(store, BigInt(config.budget.limitMicros)).reserve("previous", config.budget.limitMicros);

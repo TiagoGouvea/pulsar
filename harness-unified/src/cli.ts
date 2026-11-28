@@ -1,3 +1,5 @@
+import { activeStage, stageStatus } from "./stage.js";
+import { preflightModels } from "./preflight.js";
 import { inspectTaskSize } from "./task-sizing.js";
 import path from "node:path";
 import { updateBudget } from "./budget-command.js";
@@ -50,6 +52,15 @@ try {
     const result = await seedEmulatorDemo(argument === "--all-local-users");
     atomicJson(path.join(root, ".harness", "preview", `demo-${result.today}.json`), { schemaVersion: 1, ...result, fixture: demoDocuments("template", result.today) });
     console.log(`Histórico fictício carregado: ${result.users} usuário(s) local(is), ${result.days} dias, ${result.indicators} indicadores e ${result.entriesPerUser} registros por usuário. Volte aos dashboards A e B para comparar.`);
+  } else if (command === "preflight") {
+    const config = configSchema.parse(readJson(path.join(root, "harness.config.json")));
+    const { plan, stageId } = activeStage(root);
+    if (config.environmentFile) Object.assign(process.env, parseEnv(readFileSync(path.resolve(root, config.environmentFile), "utf8")));
+    for (const task of plan.tasks) taskContext(root, task);
+    if (config.execution?.allowedTaskIds.some(id => !plan.tasks.some(task => task.id === id))) throw new Error("Piloto referencia tarefa inexistente.");
+    const models = await preflightModels(config);
+    console.log(JSON.stringify({ stageId, limitMicros: config.budget.limitMicros, execution: config.execution, models }, null, 2));
+    terminalResult("Preflight local aprovado: catálogo, credenciais presentes e fontes. Sem requisições de inferência; saldo e geração real ainda dependem dos provedores.");
   } else if (command === "plan-check") {
     const plan = planSchema.parse(readJson(path.join(root, "plan.json")));
     for (const task of plan.tasks) {
@@ -64,12 +75,12 @@ try {
     terminalResult("Análise local de tamanho. Não divide tarefas automaticamente nem altera ensaios já iniciados.");
   } else if (command === "validate") {
     configSchema.parse(readJson(path.join(root, "harness.config.json")));
-    const plan = planSchema.parse(readJson(path.join(root, "plan.json")));
+    const { plan } = activeStage(root);
     for (const task of plan.tasks) taskContext(root, task);
     console.log("Configuração, plano e hashes das fontes válidos.");
-  } else if (["status", "costs"].includes(command) && existsSync(path.join(root, ".harness", "runs", "3-insights", "state.json"))) {
-    console.log(readFileSync(path.join(root, ".harness", "runs", "3-insights", "state.json"), "utf8"));
-  } else if (["import", "status", "costs", "simulate"].includes(command)) {
+  } else if (["status", "costs"].includes(command)) {
+    console.log(JSON.stringify(stageStatus(root, argument), null, 2));
+  } else if (["import", "simulate"].includes(command)) {
     const store = new EventStore(command === "simulate" ? path.join(root, ".harness", "runs", "simulation") : directory);
     try {
       if (command === "simulate") {
@@ -83,7 +94,7 @@ try {
       }
     } finally { store.close(); }
   } else {
-    console.log("Comandos: plan-check, budget add <dólares>, budget set <dólares>, preview [taskId], preview-diagnostic [taskId], demo-seed --all-local-users, validate, run [taskId] [--check], resume [taskId] [--check] [--gates-only], revise <taskId> <A|B> [--check] [--recover-only], approve-tests <taskId> <A|B> <revision>, accept <taskId> <A|B>, import <state.json>, status, costs.");
+    console.log("Comandos: preflight, plan-check, budget add <dólares>, budget set <dólares>, preview [taskId], preview-diagnostic [taskId], demo-seed --all-local-users, validate, run [taskId] [--check], resume [taskId] [--check] [--gates-only], revise <taskId> <A|B> [--check] [--recover-only], approve-tests <taskId> <A|B> <revision>, accept <taskId> <A|B>, import <state.json>, status [stageId], costs [stageId].");
     if (command !== "help") process.exitCode = 1;
   }
 } catch (error) {

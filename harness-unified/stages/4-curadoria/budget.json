@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "stageId": "4-curadoria",
+  "currency": "USD",
+  "limitMicros": "5000000",
+  "scope": "pilot",
+  "pilotTaskCount": 2,
+  "executor": "pi",
+  "accessMode": "api",
+  "authorizationDate": "2026-11-28",
+  "authorizationSource": "operator-conversation",
+  "activationStatus": "active",
+  "allowedTaskIds": [
+    "curation-storage",
+    "curation-like"
+  ],
+  "operationalConfig": "../../harness.config.json",
+  "openaiRoute": "direct-api"
+}

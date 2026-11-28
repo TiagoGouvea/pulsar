@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { activeStage } from "../src/stage.js";
 import { dollarsToMicros, updateBudget } from "../src/budget-command.js";
 import { Budget } from "../src/state/budget.js";
 import { EventStore } from "../src/state/store.js";
@@ -21,7 +22,7 @@ await test("budget commands preserve exposure, lock against active runs and audi
     const file = path.join(root, "harness.config.json");
     const limit = () => (JSON.parse(readFileSync(file, "utf8")) as { budget: { limitMicros: string } }).budget.limitMicros;
     const original = BigInt(limit());
-    const directory = path.join(root, ".harness/runs/3-insights");
+    const directory = activeStage(root).directory;
     const store = new EventStore(directory);
     const budget = new Budget(store, original);
     budget.reserve("old-call", "1000000");

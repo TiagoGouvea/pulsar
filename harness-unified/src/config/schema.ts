@@ -23,11 +23,12 @@ export const policySchema = z.object({
 });
 export const taskSchema = z.object({
   id: z.string().regex(/^[\w-]+$/),
-  stageId: z.string(),
+  stageId: z.string().regex(/^[\w-]+$/),
   title: z.string().min(1),
   description: z.string().min(1),
   dependencies: z.array(z.string()).default([]),
   criteria: z.array(z.string().min(1)).min(1),
+  humanQuestions: z.array(z.string().min(1)).length(5).optional(),
   requirementIds: z.array(z.string()).default([]),
   scopeExclusions: z.array(z.string()).default([]),
   contextSections: z.array(z.string()).default([]),
@@ -62,11 +63,14 @@ export const configSchema = z.object({
     provider: z.string().default("openrouter"), credentialEnv: z.string().default("OPENROUTER_API_KEY"),
     reservationMicros: z.string().regex(/^\d+$/).default("1000000"),
     timeoutMinutes: z.number().positive().default(20),
+    thinkingLevel: z.enum(["off", "minimal", "low", "medium", "high", "xhigh"]).optional(),
+    maxOutputTokens: z.number().int().positive().max(8192).optional(),
   })),
   roles: policyMap,
   stages: z.record(z.string(), policyMap).default({}),
   tasks: z.record(z.string(), policyMap).default({}),
   budget: z.object({ limitMicros: z.string().regex(/^\d+$/) }),
+  execution: z.object({ allowedTaskIds: aliasList, label: z.string() }).optional(),
 }).superRefine((config, ctx) => {
   const maps = [config.roles, ...Object.values(config.stages), ...Object.values(config.tasks)];
   for (const map of maps) for (const [role, policy] of Object.entries(map)) {

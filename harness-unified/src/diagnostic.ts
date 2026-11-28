@@ -15,7 +15,8 @@ export async function prepareDiagnosticA(root: string, taskId = "statistics") {
   const original = comparison.candidates.find(candidate => candidate.id === "A");
   if (!original || original.revision !== manifest.sourceRevision) throw new Error("A versão julgada de A mudou; o patch manual precisa de nova revisão.");
   if (await checked(["git", "rev-parse", "HEAD"], original.cwd) !== manifest.sourceRevision || await checked(["git", "status", "--porcelain", "--", "."], original.cwd)) throw new Error("A original foi alterado após julgamento. Preserve as alterações antes do diagnóstico.");
-  const config = configSchema.parse(JSON.parse(readFileSync(path.join(root, "harness.config.json"), "utf8")));
+  const archived = path.join(root, "stages", "3-insights", "harness.config.json");
+  const config = configSchema.parse(JSON.parse(readFileSync(existsSync(archived) ? archived : path.join(root, "harness.config.json"), "utf8")));
   const repo = await checked(["git", "rev-parse", "--show-toplevel"], root);
   const relative = path.relative(repo, path.resolve(root, config.project.workspace));
   if (!relative || relative.startsWith("..") || manifest.files.some(file => !file.startsWith(relative + "/src/"))) throw new Error("Patch manual fora da aplicação autorizada.");

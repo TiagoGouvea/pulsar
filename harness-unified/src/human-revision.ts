@@ -75,14 +75,14 @@ nvm use
 yarn harness demo-seed --all-local-users
 \`\`\`
 
-Opcional, em outro terminal com preview ativo: \`yarn harness preview-diagnostic ${taskId}\` abre A com a integração manual em http://127.0.0.1:3125. Conclua seu tutorial e repita o seed para carregar esse novo usuário. Essa cópia não é a entrega original de A.
+${taskId === "statistics" ? "Opcional: yarn harness preview-diagnostic statistics abre a cópia manual histórica de A em http://127.0.0.1:3125; ela não é a entrega original." : ""}
 
 Compare os resultados, preencha as respostas abaixo e use os comandos de continuação no final.
 <!-- harness:commands:end -->
 `;
 }
 
-export function humanRevisionCommands(taskId: string): string {
+export function humanRevisionCommands(taskId: string, stageId = "3-insights"): string {
   return `<!-- harness:commands:start -->
 ## Comandos para CONTINUAR após responder
 
@@ -111,7 +111,7 @@ yarn harness budget add VALOR
 
 Exemplo: se faltar US$ 0.20, use \`yarn harness budget add 0.20\`. Para definir um teto TOTAL, use \`yarn harness budget set VALOR\`. Depois repita o \`--check\` do passo 1 e confira se o adicional necessário ficou em zero.
 
-Esses comandos preservam reservas e não adicionam créditos ao OpenRouter. **Se aprovar B como está e só executar accept, não há chamadas a modelos nem necessidade de novo orçamento:** pode pular os passos de revisão e ir ao passo 5.
+Esses comandos preservam reservas e não adicionam créditos aos provedores. **Se aprovar B como está e só executar accept, não há chamadas a modelos nem necessidade de novo orçamento:** pode pular os passos de revisão e ir ao passo 5.
 
 3. **Aplicar as melhorias.** Encerre preview e preview-diagnostic com Ctrl+C para liberar os emuladores. Com saldo suficiente:
 
@@ -119,7 +119,7 @@ Esses comandos preservam reservas e não adicionam créditos ao OpenRouter. **Se
 yarn harness revise ${taskId} B
 \`\`\`
 
-O implementador de B recebe suas respostas, faz uma tentativa de melhoria, os cinco gates locais rodam e os dois julgadores reavaliam. Tudo entra no orçamento da etapa 3, identificado como revisão humana. Não há loop automático nem integração automática. A comparação anterior fica preservada.
+O implementador de B recebe suas respostas, faz uma tentativa de melhoria, os cinco gates locais rodam e os dois julgadores reavaliam. Tudo entra no orçamento da etapa ${stageId}, identificado como revisão humana. Não há loop automático nem integração automática. A comparação anterior fica preservada.
 
 Se algum gate falhar, nenhum julgador é chamado. Alterações intencionais de assertions exigem revisão do diff e aprovação explícita do operador com \`yarn harness approve-tests ${taskId} B <revisão Git completa>\`; essa aprovação é local e restrita aos hashes exatos dos testes.
 
