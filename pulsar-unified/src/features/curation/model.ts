@@ -12,12 +12,11 @@ import type {
 /**
  * Runtime validation and deterministic identifiers for the curation storage.
  *
- * Every limit and shape here is mirrored by the Firestore rules, so the client
- * never queues a write the server would reject. Size limits are measured in
- * UTF-16 code units, matching the emulator rules `size()`.
- * Counting UTF-8 bytes would diverge on accented text and accept or reject
- * writes inconsistently with the server. Indicator references use Unicode
- * code points, matching the bounded native regex used by their rules.
+ * The client validates the stored shape before writes and reads. Most size
+ * limits use UTF-16 code units, matching the emulator rules `size()`.
+ * Indicator references use Unicode code points, matching their bounded rules
+ * regex. Detail lines use the same UTF-16 limits as the rules. Structured JSON identity and
+ * template references are also checked here, beyond the rules' size checks.
  * Unknown fields are rejected on both sides, explicit zero is a legitimate
  * value and absence is only ever a missing document. All functions are pure:
  * nothing depends on the wall clock, which keeps the repository decoupled
@@ -112,7 +111,7 @@ export function savedInsightDocumentId(hypothesisKey: string, evidenceVersion: s
   return `si${hypothesisKey}#${evidenceVersion}`;
 }
 
-function insightIndicatorIds(insight: Insight): string[] {
+export function insightIndicatorIds(insight: Insight): string[] {
   if (insight.kind === 'dayPortrait')
     return [...new Set(insight.items.map(item => item.indicatorId))];
   if (insight.kind === 'association') return [insight.factorId, insight.resultId];
@@ -166,7 +165,7 @@ function hasValidDetailLines(value: unknown): value is InsightDetailLine[] {
   return value.every(isValidDetailLine);
 }
 
-/** Client-side guard for a snapshot draft, mirroring the rules. */
+/** Client-side guard for a snapshot draft, including checks beyond the rules. */
 export function validateSavedInsightDraft(draft: SavedInsightDraft): string | null {
   if (!INSIGHT_KINDS.includes(draft.type)) {
     return 'O tipo do insight salvo não é reconhecido.';
@@ -198,6 +197,9 @@ export function validateSavedInsightDraft(draft: SavedInsightDraft): string | nu
     }
   }
   if (!validIndicatorIds(draft.indicatorIds)) return 'Referências inválidas.';
+  if ((draft.evidenceJson == null) !== (draft.headlineTemplate == null)) return 'Evidência inválida.';
+  if (draft.evidenceJson != null && (!isValidEvidenceJson(draft.evidenceJson, draft) ||
+    !isValidHeadlineTemplate(draft.headlineTemplate, draft.indicatorIds.length))) return 'Evidência inválida.';
   if (!hasValidDetailLines(draft.detail)) {
     return `O detalhe numérico aceita até ${MAX_DETAIL_LINES} linhas com rótulo e valor.`;
   }
@@ -227,7 +229,8 @@ export function validateSavedInsightDraft(draft: SavedInsightDraft): string | nu
  */
 export function buildSavedInsightDraft(
   insight: Insight,
-  description: InsightDescription
+  description: InsightDescription,
+  headlineTemplate?: string
 ): SavedInsightDraft {
   return {
     type: insight.kind,
@@ -247,8 +250,72 @@ export function buildSavedInsightDraft(
       value: line.value
     })),
     period: { from: insight.period.from, to: insight.period.to },
-    sampleSize: insight.orderSample
+    sampleSize: insight.orderSample,
+    ...(headlineTemplate == null ? {} : { evidenceJson: JSON.stringify(insight), headlineTemplate })
   };
+}
+
+function isValidHeadlineTemplate(value: unknown, referenceCount: number): boolean {
+  if (!isNonEmptyStringAtMost(value, MAX_HEADLINE_CHARS) || typeof value !== 'string') return false;
+  const references = [...value.matchAll(/\{\{(-?\d+)\}\}/g)];
+  const remainder = value.replace(/\{\{(-?\d+)\}\}/g, '');
+  return !/[{}]/.test(remainder) && references.length > 0 && references.every(match => {
+    const index = Number(match[1]);
+    return Number.isSafeInteger(index) && index >= 0 && index < referenceCount;
+  });
+}
+
+function isValidEvidenceJson(value: unknown, identity: { hypothesisKey: string; evidenceVersion: string; type: InsightKind; indicatorIds?: readonly string[]; period?: { from: string; to: string }; sampleSize?: number }): boolean {
+  if (!isNonEmptyStringAtMost(value, 32768) || typeof value !== 'string') return false;
+  try {
+    const evidence: unknown = JSON.parse(value);
+    if (!isRecord(evidence) || evidence.key !== identity.hypothesisKey ||
+      evidence.evidenceVersion !== identity.evidenceVersion || evidence.kind !== identity.type) return false;
+    if (!identity.indicatorIds) return true;
+    const ids = evidence.kind === 'dayPortrait'
+      ? Array.isArray(evidence.items) ? [...new Set(evidence.items.map(item => isRecord(item) ? item.indicatorId : null))] : []
+      : evidence.kind === 'association' ? [evidence.factorId, evidence.resultId] : [evidence.indicatorId];
+    if (ids.length !== identity.indicatorIds.length ||
+      !ids.every((id, index) => id === identity.indicatorIds?.[index]) ||
+      !isRecord(evidence.period) || evidence.period.from !== identity.period?.from ||
+      evidence.period.to !== identity.period?.to || evidence.orderSample !== identity.sampleSize) return false;
+    const numbers = (...keys: string[]) => keys.every(key => typeof evidence[key] === 'number' && Number.isFinite(evidence[key]));
+    const aggregate = (item: unknown, id: unknown) => {
+      if (!isRecord(item) || item.indicatorId !== id || !isLocalDate(item.localDate) || !isRecord(item.value) ||
+        typeof item.count !== 'number' || !Number.isInteger(item.count) || item.count < 1) return false;
+      const value = item.value;
+      return Object.keys(value).length === 1 && (
+        item.valueType === 'boolean' ? typeof value.boolean === 'boolean' :
+        item.valueType === 'scale' || item.valueType === 'numeric' ? typeof value.number === 'number' && Number.isFinite(value.number) :
+        item.valueType === 'ordinal' && typeof value.optionId === 'string' && value.optionId.length > 0
+      );
+    };
+    switch (evidence.kind) {
+      case 'dayPortrait': return isLocalDate(evidence.day) && numbers('entryCount') && Array.isArray(evidence.items) &&
+        evidence.items.every(item => isRecord(item) && aggregate(item.aggregate, item.indicatorId));
+      case 'dayComparison': return isRecord(evidence.previous) && isRecord(evidence.current) &&
+        isLocalDate(evidence.previous.day) && isLocalDate(evidence.current.day) &&
+        aggregate(evidence.previous.aggregate, evidence.indicatorId) && aggregate(evidence.current.aggregate, evidence.indicatorId) &&
+        (evidence.numericDelta === null || typeof evidence.numericDelta === 'number' && Number.isFinite(evidence.numericDelta));
+      case 'booleanPresence': return numbers('daysWithAnswer', 'daysTrue');
+      case 'ordinalDistribution': return numbers('daysWithAnswer') && Array.isArray(evidence.counts) &&
+        evidence.counts.every(item => isRecord(item) && typeof item.optionId === 'string' && typeof item.count === 'number' && Number.isFinite(item.count));
+      case 'trend': return (evidence.rule === 'scale010' || evidence.rule === 'freeNumeric') && numbers('difference', 'threshold') &&
+        [evidence.previous, evidence.current].every(item => isRecord(item) && isLocalDate(item.from) && isLocalDate(item.to) &&
+          typeof item.days === 'number' && Number.isFinite(item.days) && typeof item.mean === 'number' && Number.isFinite(item.mean)) &&
+        (evidence.standardDeviation === null || typeof evidence.standardDeviation === 'number' && Number.isFinite(evidence.standardDeviation));
+      case 'association':
+        if (!numbers('pairedDays')) return false;
+        if (evidence.rule === 'numericFactorNumericResult') return numbers('rho', 'distinctFactorValues', 'distinctResultValues');
+        if (evidence.rule === 'booleanFactorBooleanResult') return numbers('trueDays', 'falseDays', 'trueResultRate', 'falseResultRate', 'differencePP');
+        return (evidence.rule === 'booleanFactorScale010Result' || evidence.rule === 'booleanFactorFreeNumericResult') &&
+          numbers('trueDays', 'falseDays', 'trueResultMean', 'falseResultMean', 'difference', 'threshold') &&
+          (evidence.standardDeviation === null || typeof evidence.standardDeviation === 'number' && Number.isFinite(evidence.standardDeviation));
+      default: return false;
+    }
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -293,7 +360,8 @@ export function isSavedInsightDocument(data: unknown): data is SavedInsightDocum
     'sampleSize',
     'likedAt'
   ];
-  if (keys.length !== required.length) return false;
+  if (keys.some(key => !required.includes(key) && key !== 'evidenceJson' && key !== 'headlineTemplate')) return false;
+  if (('evidenceJson' in data) !== ('headlineTemplate' in data)) return false;
   for (const key of required) {
     if (!(key in data)) return false;
   }
@@ -311,6 +379,11 @@ export function isSavedInsightDocument(data: unknown): data is SavedInsightDocum
     if (caution != null && !isStringAtMost(caution, MAX_CAUTION_CHARS)) return false;
   }
   if (!hasValidDetailLines(data.detail)) return false;
+  if ('evidenceJson' in data && (!isValidEvidenceJson(data.evidenceJson, {
+    hypothesisKey: data.hypothesisKey as string,
+    evidenceVersion: data.evidenceVersion as string,
+    type: data.type as InsightKind
+  }) || !isNonEmptyStringAtMost(data.headlineTemplate, MAX_HEADLINE_CHARS))) return false;
   if (
     !isRecord(data.period) ||
     Object.keys(data.period).length !== 2 ||

@@ -132,7 +132,7 @@ describe('likeInsight', () => {
   it('commits the immutable snapshot and feedback atomically', async () => {
     mocks.getDoc.mockResolvedValue(existingDoc(null));
 
-    await likeInsight(UID, insight(), description());
+    await likeInsight(UID, insight(), description(), '{{0}} e {{1}}');
 
     expect(mocks.setDoc).toHaveBeenCalledTimes(2);
     const [snapshotReference, snapshotData] = mocks.setDoc.mock.calls[0];
@@ -140,6 +140,8 @@ describe('likeInsight', () => {
       new RegExp(`^users/${UID}/savedInsights/si${KEY}#${VERSION}$`)
     );
     expect(snapshotData).toEqual({
+      evidenceJson: JSON.stringify(insight()),
+      headlineTemplate: '{{0}} e {{1}}',
       type: 'association',
       hypothesisKey: KEY,
       evidenceVersion: VERSION,
@@ -179,7 +181,7 @@ describe('likeInsight', () => {
       )
     );
 
-    await likeInsight(UID, insight(), description());
+    await likeInsight(UID, insight(), description(), '{{0}} e {{1}}');
 
     expect(mocks.setDoc).not.toHaveBeenCalled();
     expect(mocks.updateDoc).not.toHaveBeenCalled();
@@ -193,7 +195,7 @@ describe('likeInsight', () => {
       )
     );
 
-    await likeInsight(UID, insight(), description());
+    await likeInsight(UID, insight(), description(), '{{0}} e {{1}}');
 
     expect(mocks.setDoc).not.toHaveBeenCalled();
     expect(mocks.updateDoc).toHaveBeenCalledTimes(1);
@@ -208,7 +210,7 @@ describe('likeInsight', () => {
     mocks.getDoc.mockResolvedValue(existingDoc(null));
     mocks.runTransaction.mockRejectedValueOnce(new Error('permission-denied'));
 
-    await expect(likeInsight(UID, insight(), description())).rejects.toThrow('permission-denied');
+    await expect(likeInsight(UID, insight(), description(), '{{0}} e {{1}}')).rejects.toThrow('permission-denied');
     expect(mocks.setDoc).not.toHaveBeenCalled();
   });
 
@@ -217,7 +219,7 @@ describe('likeInsight', () => {
     mocks.getDoc.mockResolvedValue(existingDoc(null));
     mocks.waitForPendingWrites.mockRejectedValue(new Error('unavailable'));
 
-    await expect(likeInsight(UID, insight(), description())).rejects.toThrow('unavailable');
+    await expect(likeInsight(UID, insight(), description(), '{{0}} e {{1}}')).rejects.toThrow('unavailable');
   });
 });
 

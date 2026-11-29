@@ -17,6 +17,8 @@ import { INITIAL_INDICATOR_SUGGESTIONS } from '@features/indicators/suggestions'
 import type { Indicator, IndicatorSuggestion } from '@features/indicators/types';
 import { useIndicators } from '@features/indicators/useIndicators';
 import { useInsightCards, useInsights } from '@features/insights/useInsights';
+import { useLikes } from '@features/curation/useLikes';
+import { insightFeedbackDocumentId } from '@features/curation/model';
 import { InsightCard } from '@components/insights/InsightCard';
 import { MaterialIcon, MaterialIconName } from '@components/ui/MaterialIcon';
 import { AccountSaveInvite } from './AccountSaveInvite';
@@ -80,6 +82,7 @@ export const DashboardPage: React.FC = () => {
   const indicators = allIndicators.filter((indicator) => !indicator.archivedAt);
   const insights = useInsights(allIndicators, entries, today);
   const insightCards = useInsightCards(insights, allIndicators, entries, isNameRevealed);
+  const likes = useLikes(user?.uid);
   const insightsLoading = isLoading || entriesLoading || indicatorsLoading;
   const insightsError = entriesError || indicatorsError;
   const todayAggregates = useMemo(() => {
@@ -192,6 +195,11 @@ export const DashboardPage: React.FC = () => {
           )}
         </div>
 
+        {likes.error && (
+          <div role="alert" className="text-error font-body-sm text-body-sm">
+            Não foi possível carregar curtidas. <button type="button" className="min-h-[44px] px-2 text-primary" onClick={likes.retry}>Tentar novamente</button>
+          </div>
+        )}
         {insightsError ? (
           <div
             role="alert"
@@ -212,11 +220,14 @@ export const DashboardPage: React.FC = () => {
           </div>
         ) : insightCards.length > 0 ? (
           <ul className="flex flex-col gap-space-sm">
-            {insightCards.map((card) => (
-              <li key={card.insight.key}>
-                <InsightCard card={card} />
-              </li>
-            ))}
+            {insightCards.map((card) => {
+              const id = insightFeedbackDocumentId(card.insight.key, card.insight.evidenceVersion);
+              return (
+                <li key={card.insight.key}>
+                  <InsightCard card={card} liked={likes.liked.has(id)} pending={likes.pending.has(id)} failed={likes.failed.has(id)} disabled={!user || likes.loading || likes.error} onLike={() => { void likes.like(card); }} />
+                </li>
+              );
+            })}
           </ul>
         ) : insightsLoading ? (
           <div role="status" aria-live="polite" className="flex flex-col gap-space-sm">

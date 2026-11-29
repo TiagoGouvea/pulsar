@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   createIndicator: vi.fn(),
   useIndicators: vi.fn(),
   useEntries: vi.fn(),
+  likeInsight: vi.fn(),
   account: {} as Record<string, unknown>
 }));
 
@@ -28,6 +29,14 @@ vi.mock('@features/indicators/repository', () => ({
 
 vi.mock('@features/entries/useEntries', () => ({
   useEntries: mocks.useEntries
+}));
+
+vi.mock('@features/curation/repository', () => ({
+  subscribeInsightFeedback: (_uid: string, onChange: (items: never[]) => void) => {
+    onChange([]);
+    return () => {};
+  },
+  likeInsight: mocks.likeInsight
 }));
 
 beforeEach(() => {
@@ -216,6 +225,28 @@ describe('new account dashboard', () => {
     act(() => usePrivacyStore.getState().toggleNames());
 
     expect(screen.getByRole('heading', { name: /🏋️ Exercício Físico/ })).toBeInTheDocument();
+  });
+
+  it('likes the displayed association for the authenticated user after confirmation', async () => {
+    mocks.useIndicators.mockReturnValue(indicatorState(insightIndicators()));
+    mocks.useEntries.mockReturnValue(entriesState(fourteenDaysOfEntries()));
+    let confirm!: () => void;
+    mocks.likeInsight.mockReturnValue(new Promise<void>(resolve => { confirm = resolve; }));
+    renderDashboard();
+    const article = screen.getByText('Possível associação').closest('article')!;
+    const button = within(article).getByRole('button', { name: 'Curtir: Sua Nível de Energia tende a ser maior nos dias com Exercício Físico.' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    expect(button).toBeDisabled();
+    expect(within(article).getByRole('status')).toBeVisible();
+    expect(mocks.likeInsight).toHaveBeenCalledTimes(1);
+    expect(mocks.likeInsight).toHaveBeenCalledWith('anon-dashboard',
+      expect.objectContaining({ kind: 'association', factorId: 'exe', resultId: 'ene' }),
+      expect.objectContaining({ headline: 'Sua Nível de Energia tende a ser maior nos dias com Exercício Físico.' }),
+      expect.stringMatching(/\{\{[01]\}\}/));
+    await act(async () => confirm());
+    expect(button).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('renders the deterministic association card with sample and period', () => {

@@ -82,7 +82,90 @@ test('day one shows a factual portrait, and registration replaces/deletes confir
   await noOverflow(page);
 });
 
+test('portrait with false and zero remains liked after reload for its user', async ({ page, request }) => {
+  const { uid, today } = await session(page);
+  await seed(request, uid, today, 1);
+  await commit(request, [
+    update(`${root}/users/${uid}/entries/exe_${today}`, { indicatorId: 'exe', localDate: today, valueType: 'boolean', value: { boolean: false }, recordedAt: new Date(`${today}T12:00:00Z`) }),
+    update(`${root}/users/${uid}/entries/ene_${today}`, { indicatorId: 'ene', localDate: today, valueType: 'scale', value: { number: 0 }, recordedAt: new Date(`${today}T12:00:00Z`) })
+  ]);
+  const portrait = page.getByRole('article').filter({ hasText: 'Retrato do dia' });
+  await expect(portrait).toContainText('Não');
+  await expect(portrait).toContainText('0');
+  const like = portrait.getByRole('button', { name: 'Curtir' });
+  await like.click();
+  await expect(like).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.getByRole('article').filter({ hasText: 'Retrato do dia' }).getByRole('button', { name: 'Curtir' })).toHaveAttribute('aria-pressed', 'true');
+  const response = await request.get(`http://127.0.0.1:${firestorePort}/v1/${root}/users/${uid}/savedInsights`, { headers: { authorization: 'Bearer owner' } });
+  expect(response.ok()).toBeTruthy();
+  const data = await response.json() as { documents: Array<{ fields: { evidenceJson: { stringValue: string } } }> };
+  expect(data.documents).toHaveLength(1);
+  const evidence = JSON.parse(data.documents[0].fields.evidenceJson.stringValue) as { items: Array<{ indicatorId: string; aggregate: { value: unknown } }> };
+  expect(evidence.items.find(item => item.indicatorId === 'exe')?.aggregate.value).toEqual({ boolean: false });
+  expect(evidence.items.find(item => item.indicatorId === 'ene')?.aggregate.value).toEqual({ number: 0 });
+});
+
+test('restores the same feedback and snapshot identity after reload and a blocked repeat', async ({ page, request }) => {
+  const { uid, today } = await session(page);
+  await seed(request, uid, today, 28);
+  const card = page.getByRole('article').filter({ hasText: 'Possível associação' });
+  const action = card.getByRole('button', { name: /^Curtir:/ });
+  await expect(action).toHaveAccessibleName(/Curtir:.*ENE.*EXE/i);
+  await action.click();
+  await expect(action).toHaveAttribute('aria-pressed', 'true');
+  await expect(action).toBeDisabled();
+  const readPair = async () => {
+    const result = await Promise.all(['savedInsights', 'insightFeedback'].map(async collection => {
+      const response = await request.get(`http://127.0.0.1:${firestorePort}/v1/${root}/users/${uid}/${collection}`, { headers: { authorization: 'Bearer owner' } });
+      expect(response.ok()).toBeTruthy();
+      return await response.json() as { documents: Array<{ name: string; fields: Record<string, { stringValue: string }> }> };
+    }));
+    expect(result[0].documents).toHaveLength(1);
+    expect(result[1].documents).toHaveLength(1);
+    const [snapshot, feedback] = result.map(item => item.documents[0]);
+    expect(snapshot.fields.hypothesisKey.stringValue).toBe(feedback.fields.hypothesisKey.stringValue);
+    expect(snapshot.fields.evidenceVersion.stringValue).toBe(feedback.fields.evidenceVersion.stringValue);
+    expect(snapshot.name).toContain(`/users/${uid}/savedInsights/si`);
+    expect(feedback.name).toContain(`/users/${uid}/insightFeedback/fb`);
+    expect(feedback.fields.action.stringValue).toBe('liked');
+    return { snapshot, feedback };
+  };
+  const before = await readPair();
+  await page.reload();
+  const restored = page.getByRole('article').filter({ hasText: 'Possível associação' }).getByRole('button', { name: /^Curtir:/ });
+  await expect(restored).toHaveAttribute('aria-pressed', 'true');
+  await expect(restored).toBeDisabled();
+  await restored.evaluate((button: HTMLButtonElement) => button.click());
+  expect(await readPair()).toEqual(before);
+});
+
 for (const width of [390, 430]) {
+  test(`like by keyboard survives reload at ${width}px`, async ({ page, request }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const { uid, today } = await session(page);
+    await seed(request, uid, today, 28);
+    const association = page.getByRole('article').filter({ hasText: 'Possível associação' });
+    const like = association.getByRole('button', { name: 'Curtir' });
+    await expect(like).toBeEnabled();
+    const box = await like.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    await like.focus();
+    await page.keyboard.press('Enter');
+    await expect(like).toHaveAttribute('aria-pressed', 'true');
+    await like.evaluate((button: HTMLButtonElement) => button.click());
+    await page.reload();
+    const restored = page.getByRole('article').filter({ hasText: 'Possível associação' }).getByRole('button', { name: 'Curtir' });
+    await expect(restored).toHaveAttribute('aria-pressed', 'true');
+    await expect(restored).toBeDisabled();
+    const response = await request.get(`http://127.0.0.1:${firestorePort}/v1/${root}/users/${uid}/savedInsights`, { headers: { authorization: 'Bearer owner' } });
+    expect(response.ok()).toBeTruthy();
+    const snapshots = await response.json() as { documents: unknown[] };
+    expect(snapshots.documents).toHaveLength(1);
+    await noOverflow(page);
+  });
+
   test(`historical insights, details, chart gaps and privacy at ${width}px`, async ({ page, request }) => {
     await page.setViewportSize({ width, height: 900 });
     const { uid, today } = await session(page);

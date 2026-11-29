@@ -13,8 +13,7 @@ import { MaterialIcon, MaterialIconName } from '@components/ui/MaterialIcon';
  * 3 candidates). The period, the sample sizes, every number used by the
  * calculation, the day filters, the health limitation caution and the mini
  * chart of the real series stay one tap away, behind the "Entender a análise"
- * toggle (touch target >= 44px). Like/dislike belongs to a later stage and is
- * intentionally absent.
+ * toggle (touch target >= 44px).
  */
 
 const KIND_ICON: Record<InsightCardData['insight']['kind'], MaterialIconName> = {
@@ -53,9 +52,14 @@ function trendIcon(card: InsightCardData): MaterialIconName {
 
 interface InsightCardProps {
   card: InsightCardData;
+  liked?: boolean;
+  pending?: boolean;
+  disabled?: boolean;
+  failed?: boolean;
+  onLike?: () => void;
 }
 
-export const InsightCard: React.FC<InsightCardProps> = ({ card }) => {
+export const InsightCard: React.FC<InsightCardProps> = ({ card, liked = false, pending = false, disabled = false, failed = false, onLike }) => {
   const { insight, description, chart } = card;
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const detailId = useId();
@@ -96,6 +100,16 @@ export const InsightCard: React.FC<InsightCardProps> = ({ card }) => {
         <span>Entender a análise</span>
         <MaterialIcon name={isDetailOpen ? 'expand_more' : 'chevron_right'} size={16} />
       </button>
+
+      {onLike && (
+        <div className="flex items-center gap-2">
+          <button type="button" className={clsx('min-h-[44px] min-w-[44px] px-3 rounded-full disabled:opacity-60', liked ? 'bg-primary text-on-primary' : 'text-primary hover:bg-surface-container-low')} aria-label={`Curtir: ${description.headline}`} aria-pressed={liked} aria-busy={pending} disabled={disabled || pending || liked} onClick={onLike}>
+            <MaterialIcon name="thumb_up" size={20} />
+          </button>
+          {pending && <span role="status" className="text-body-sm text-on-surface-variant">Salvando…</span>}
+          {failed && <span role="alert" className="text-body-sm text-error">Não foi possível salvar.</span>}
+        </div>
+      )}
 
       {isDetailOpen && (
         <div

@@ -42,6 +42,19 @@ const snapshot = {
 beforeEach(() => vi.clearAllMocks());
 
 describe('curation listener lifecycle', () => {
+  it('does not publish unconfirmed feedback', () => {
+    let callback!: (value: unknown) => void;
+    mocks.onSnapshot.mockImplementation((_query, data) => { callback = data; return () => {}; });
+    const listener = vi.fn();
+    const cancel = subscribeInsightFeedback('owner', listener);
+    const docs = [{ id: 'saved', data: () => feedback }];
+    callback({ metadata: { hasPendingWrites: true }, docs });
+    expect(listener).not.toHaveBeenCalled();
+    callback({ metadata: { hasPendingWrites: false }, docs });
+    expect(listener).toHaveBeenCalledTimes(1);
+    cancel();
+  });
+
   it.each([
     ['feedback', subscribeInsightFeedback, feedback],
     ['snapshots', subscribeSavedInsights, snapshot]

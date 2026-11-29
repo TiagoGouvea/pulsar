@@ -525,13 +525,14 @@ service cloud.firestore {
     }
 
     function isValidFeedbackFields(data) {
-      return data.keys().size() == 4
-        && data.keys().hasOnly(feedbackKeys())
-        && isNonEmptyStringAtMost(data.hypothesisKey, 256)
+      // Access every required field below; the allowlist rejects extra keys.
+      // Regex calls enforce string types without redundant helper traversals.
+      return data.keys().hasOnly(feedbackKeys())
+        && data.hypothesisKey.size() <= 256
         && data.hypothesisKey.matches('portrait:day|comparison:[^:#/]+|presence:[^:#/]+|distribution:[^:#/]+|trend:[^:#/]+|association:[^:#/]+:[^:#/]+')
-        && isNonEmptyStringAtMost(data.evidenceVersion, 256)
-        && isStringIn(data.action, ['liked', 'disliked'])
-        && isTimestamp(data.createdAt);
+        && data.evidenceVersion.matches('(?s).+') && data.evidenceVersion.size() <= 256
+        && data.action.matches('liked|disliked')
+        && data.createdAt is timestamp;
     }
 
     match /users/{uid}/insightFeedback/{feedbackId} {
@@ -582,40 +583,36 @@ service cloud.firestore {
         'detail',
         'period',
         'sampleSize',
+        'evidenceJson',
+        'headlineTemplate',
         'likedAt'
       ];
     }
 
-    function isValidSavedInsightDetailLine(line) {
-      let label = line.label;
-      let value = line.value;
-      return line.keys().size() == 2
-        && label.matches('(?s).+') && label.size() <= 80
-        && value.matches('(?s).+') && value.size() <= 120;
+    function isValidSavedInsightDetailPair(first, second) {
+      // Field access requires both keys; the allowlist rejects any extra key.
+      return first.keys().hasOnly(['label', 'value'])
+        && first.label.matches('(?s).+') && first.label.size() <= 80
+        && first.value.matches('(?s).+') && first.value.size() <= 120
+        && second.keys().hasOnly(['label', 'value'])
+        && second.label.matches('(?s).+') && second.label.size() <= 80
+        && second.value.matches('(?s).+') && second.value.size() <= 120;
     }
 
-    // Padding avoids a separate size branch at every allowed position.
-    // Only the original list is persisted; every supplied line is validated.
+    // Padding is local to validation. Constant pairs reduce function overhead;
+    // all supplied lines are checked without changing their persisted shape.
     function hasValidSavedInsightDetail(data) {
       let blank = {'label': '-', 'value': '-'};
       let lines = data.detail.concat([blank, blank, blank, blank, blank, blank, blank, blank, blank, blank, blank, blank, blank, blank, blank, blank]);
       return data.detail.size() <= 16
-        && isValidSavedInsightDetailLine(lines[0])
-        && isValidSavedInsightDetailLine(lines[1])
-        && isValidSavedInsightDetailLine(lines[2])
-        && isValidSavedInsightDetailLine(lines[3])
-        && isValidSavedInsightDetailLine(lines[4])
-        && isValidSavedInsightDetailLine(lines[5])
-        && isValidSavedInsightDetailLine(lines[6])
-        && isValidSavedInsightDetailLine(lines[7])
-        && isValidSavedInsightDetailLine(lines[8])
-        && isValidSavedInsightDetailLine(lines[9])
-        && isValidSavedInsightDetailLine(lines[10])
-        && isValidSavedInsightDetailLine(lines[11])
-        && isValidSavedInsightDetailLine(lines[12])
-        && isValidSavedInsightDetailLine(lines[13])
-        && isValidSavedInsightDetailLine(lines[14])
-        && isValidSavedInsightDetailLine(lines[15]);
+        && isValidSavedInsightDetailPair(lines[0], lines[1])
+        && isValidSavedInsightDetailPair(lines[2], lines[3])
+        && isValidSavedInsightDetailPair(lines[4], lines[5])
+        && isValidSavedInsightDetailPair(lines[6], lines[7])
+        && isValidSavedInsightDetailPair(lines[8], lines[9])
+        && isValidSavedInsightDetailPair(lines[10], lines[11])
+        && isValidSavedInsightDetailPair(lines[12], lines[13])
+        && isValidSavedInsightDetailPair(lines[14], lines[15]);
     }
 
     function isValidSavedInsightPeriod(data) {
@@ -656,7 +653,9 @@ service cloud.firestore {
         && (data.ressalva == null || data.ressalva is string && data.ressalva.size() <= 400)
         && hasValidSavedInsightDetail(data)
         && isValidSavedInsightPeriod(data)
-        && isIntIn(data.sampleSize, 0, 1000000);
+        && isIntIn(data.sampleSize, 0, 1000000)
+        && data.evidenceJson.matches('(?s).+') && data.evidenceJson.size() <= 32768
+        && data.headlineTemplate.matches('(?s).+') && data.headlineTemplate.size() <= 800;
     }
 
     match /users/{uid}/savedInsights/{savedInsightId} {

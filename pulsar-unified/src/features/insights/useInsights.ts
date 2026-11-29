@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { privacyLabel } from '@features/entries/model';
+import { insightIndicatorIds } from '@features/curation/model';
 import type { Entry } from '@features/entries/types';
 import type { Indicator } from '@features/indicators/types';
 import { insightChart, type InsightChart } from './charts';
@@ -27,6 +28,8 @@ export function useInsights(
 export interface InsightCard {
   insight: Insight;
   description: InsightDescription;
+  /** Sentence with indexed indicator references, independent of displayed names. */
+  headlineTemplate: string;
   /** Mini chart of the evidence behind the card, shown inside the details. */
   chart: InsightChart | null;
 }
@@ -59,6 +62,8 @@ export function useInsightCards(
         return {
           insight,
           description: describeInsight(insight, indicatorsById, resolveLabel, selected.today),
+          headlineTemplate: describeInsight(insight, indicatorsById, (id) =>
+            `{{${insightIndicatorIds(insight).indexOf(id)}}}`, selected.today).headline,
           chart: insightChart(insight, indicatorsById, entries, resolveLabel)
         };
       }),

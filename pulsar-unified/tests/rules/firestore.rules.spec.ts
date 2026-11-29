@@ -1207,6 +1207,16 @@ describe('curation storage (REQ-4-001)', () => {
 
   function snapshot(overrides: DocumentData = {}) {
     return {
+      evidenceJson: JSON.stringify({
+        kind: 'association', key: KEY, evidenceVersion: VERSION,
+        insightClass: 'association', quality: 'exploratory', noveltyDate: '2026-10-24',
+        strength: 1, orderSample: 20, factorId: 'ind_coffee', resultId: 'ind_energy',
+        pairedDays: 20, period: { from: '2026-09-25', to: '2026-10-24' },
+        rule: 'booleanFactorScale010Result', trueDays: 10, falseDays: 10,
+        trueResultMean: 7, falseResultMean: 5, difference: 2, threshold: 1.5,
+        standardDeviation: null
+      }),
+      headlineTemplate: '{{0}} e {{1}}',
       type: 'association',
       hypothesisKey: KEY,
       evidenceVersion: VERSION,
@@ -1401,6 +1411,14 @@ describe('curation storage (REQ-4-001)', () => {
         indicatorIds: Array.from({ length: 33 }, (_unused, index) => `ind-${index}`)
       })
     ],
+    ['missing evidence', without(snapshot(), 'evidenceJson')],
+    ['empty evidence', snapshot({ evidenceJson: '' })],
+    ['non-string evidence', snapshot({ evidenceJson: 42 })],
+    ['oversized evidence', snapshot({ evidenceJson: 'x'.repeat(32769) })],
+    ['missing template', without(snapshot(), 'headlineTemplate')],
+    ['empty template', snapshot({ headlineTemplate: '' })],
+    ['non-string template', snapshot({ headlineTemplate: false })],
+    ['oversized template', snapshot({ headlineTemplate: 'x'.repeat(801) })],
     ['missing headline', without(snapshot(), 'headline')],
     ['missing period', without(snapshot(), 'period')],
     ['invalid period date', snapshot({ period: { from: '25/09/2026', to: '2026-10-24' } })],
@@ -1436,6 +1454,14 @@ describe('curation storage (REQ-4-001)', () => {
   ])('rejects a snapshot with %s', async (_name, invalid) => {
     await assertFails(setDoc(savedInsightPath(OWNER), invalid))
   })
+
+  it.each(Array.from({ length: 16 }, (_value, index) => index))(
+    'rejects invalid detail at every position, including paired position %i', async index => {
+      const detail = Array.from({ length: 16 }, () => ({ label: 'Dias', value: '20' }))
+      detail[index] = { label: 'Dias', value: '' }
+      await assertFails(setDoc(savedInsightPath(OWNER), snapshot({ detail })))
+    }
+  )
 
   it('keeps saved snapshots immutable: no update, no delete, not even a rewrite', async () => {
     await assertSucceeds(setDoc(savedInsightPath(OWNER), snapshot()))

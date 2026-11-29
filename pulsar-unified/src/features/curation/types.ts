@@ -68,6 +68,9 @@ export interface SavedInsightDocument {
   period: { from: string; to: string };
   /** Primary sample size in days (or records of the day); zero is valid. */
   sampleSize: number;
+  /** Optional structured evidence for snapshots created by the like action. */
+  evidenceJson?: string;
+  headlineTemplate?: string;
   likedAt: FirestoreTimestamp;
 }
 
@@ -99,6 +102,8 @@ export interface SavedInsight {
   readonly detail: readonly InsightDetailLine[];
   readonly period: { readonly from: string; readonly to: string };
   readonly sampleSize: number;
+  readonly evidenceJson?: string;
+  readonly headlineTemplate?: string;
   /** ISO string of the server commit time. */
   readonly likedAt: string;
 }
@@ -131,4 +136,6 @@ export interface SavedInsightDraft {
   readonly detail: readonly InsightDetailLine[];
   readonly period: { readonly from: string; readonly to: string };
   readonly sampleSize: number;
+  readonly evidenceJson?: string;
+  readonly headlineTemplate?: string;
 }

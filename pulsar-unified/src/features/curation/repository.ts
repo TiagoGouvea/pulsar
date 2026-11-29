@@ -87,6 +87,7 @@ function toSavedInsight(id: string, data: DocumentData): SavedInsight | null {
     detail: data.detail.map(line => ({ label: line.label, value: line.value })),
     period: { from: data.period.from, to: data.period.to },
     sampleSize: data.sampleSize,
+    ...(data.evidenceJson == null ? {} : { evidenceJson: data.evidenceJson, headlineTemplate: data.headlineTemplate }),
     likedAt: timestampToIso(data.likedAt)
   };
 }
@@ -132,12 +133,14 @@ export async function saveInsightFeedback(uid: string, input: InsightFeedbackInp
 export async function likeInsight(
   uid: string,
   insight: Insight,
-  description: InsightDescription
+  description: InsightDescription,
+  headlineTemplate?: string
 ): Promise<void> {
   if (!uid) throw new Error('curation/no-session');
-  const draft = buildSavedInsightDraft(insight, description);
+  const draft = buildSavedInsightDraft(insight, description, headlineTemplate);
   const draftError = validateSavedInsightDraft(draft);
   if (draftError) throw new Error(draftError);
+  if (!draft.evidenceJson || !draft.headlineTemplate) throw new Error('curation/missing-evidence');
 
   const reference = savedInsightReference(
     uid,
@@ -225,6 +228,8 @@ export function subscribeInsightFeedback(
   const unsubscribe = onSnapshot(
     query(collection(db, 'users', uid, 'insightFeedback'), orderBy('createdAt', 'desc')),
     snapshot => {
+      // Ignore unconfirmed local writes; only server-acknowledged feedback can change the UI.
+      if (snapshot.metadata?.hasPendingWrites) return;
       const feedback = snapshot.docs
         .map(document => toInsightFeedback(document.id, document.data()))
         .filter((item): item is InsightFeedback => item != null);
