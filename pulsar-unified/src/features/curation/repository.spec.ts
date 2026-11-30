@@ -364,7 +364,7 @@ describe('subscribeInsightFeedback', () => {
       action: 'disliked',
       createdAt: { toDate: () => new Date('2026-11-20T12:00:00.000Z') }
     };
-    mocks.onSnapshot.mockImplementation((_reference, onChange) => {
+    mocks.onSnapshot.mockImplementation((_reference, _options, onChange) => {
       onChange({
         docs: [
           { id: 'valid-1', data: () => valid },
@@ -406,7 +406,7 @@ describe('subscribeInsightFeedback', () => {
     // After a session switch the stale UID path is rejected by the rules and
     // the listener surfaces the failure through this error channel.
     const failure = new Error('permission-denied');
-    mocks.onSnapshot.mockImplementation((_reference, _onChange, onError) => {
+    mocks.onSnapshot.mockImplementation((_reference, _options, _onChange, onError) => {
       onError?.(failure);
       return () => undefined;
     });

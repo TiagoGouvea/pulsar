@@ -66,6 +66,7 @@ export const MATERIAL_SYMBOL_NAMES = [
   'segment',
   'speed',
   'swap_horiz',
+  'thumb_down',
   'thumb_up',
   'today',
   'toggle_on',

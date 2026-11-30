@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import type { InsightCard } from '@features/insights/useInsights';
 import { insightFeedbackDocumentId } from './model';
-import { likeInsight, subscribeInsightFeedback } from './repository';
+import { dislikeInsight, likeInsight, subscribeInsightFeedback } from './repository';
 
 interface State {
   uid: string | undefined;
   loading: boolean;
   error: boolean;
   liked: Set<string>;
+  disliked: Set<string>;
   pending: Set<string>;
   failed: Set<string>;
 }
 
 function empty(uid: string | undefined): State {
-  return { uid, loading: Boolean(uid), error: false, liked: new Set(), pending: new Set(), failed: new Set() };
+  return { uid, loading: Boolean(uid), error: false, liked: new Set(), disliked: new Set(), pending: new Set(), failed: new Set() };
 }
 
 export function useLikes(uid: string | undefined) {
@@ -30,7 +31,8 @@ export function useLikes(uid: string | undefined) {
     const unsubscribe = subscribeInsightFeedback(uid, (feedback) => {
       if (session.current !== current) return;
       const liked = new Set(feedback.filter(item => item.action === 'liked').map(item => item.id));
-      setState(previous => previous.uid === uid ? { ...previous, loading: false, error: false, liked } : previous);
+      const disliked = new Set(feedback.filter(item => item.action === 'disliked').map(item => item.id));
+      setState(previous => previous.uid === uid ? { ...previous, loading: false, error: false, liked, disliked } : previous);
     }, () => {
       if (session.current === current) setState(previous => previous.uid === uid ? { ...previous, loading: false, error: true } : previous);
     });
@@ -59,5 +61,25 @@ export function useLikes(uid: string | undefined) {
     }
   }
 
-  return { ...(state.uid === uid ? state : empty(uid)), like, retry: () => setAttempt(value => value + 1) };
+  async function dislike(card: InsightCard) {
+    const id = insightFeedbackDocumentId(card.insight.key, card.insight.evidenceVersion);
+    if (!uid || state.uid !== uid || state.loading || state.error || state.disliked.has(id) || locks.current.has(id)) return;
+    const current = session.current;
+    locks.current.add(id);
+    setState(previous => ({ ...previous, pending: new Set(previous.pending).add(id), failed: new Set([...previous.failed].filter(key => key !== id)) }));
+    try {
+      await dislikeInsight(uid, card.insight);
+      if (session.current !== current) return;
+      setState(previous => ({ ...previous, liked: new Set([...previous.liked].filter(key => key !== id)), disliked: new Set(previous.disliked).add(id) }));
+    } catch {
+      if (session.current === current) setState(previous => ({ ...previous, failed: new Set(previous.failed).add(id) }));
+    } finally {
+      if (session.current === current) {
+        locks.current.delete(id);
+        setState(previous => ({ ...previous, pending: new Set([...previous.pending].filter(key => key !== id)) }));
+      }
+    }
+  }
+
+  return { ...(state.uid === uid ? state : empty(uid)), like, dislike, retry: () => setAttempt(value => value + 1) };
 }

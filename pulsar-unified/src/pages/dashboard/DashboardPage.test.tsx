@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePrivacyStore } from '@features/privacy/store';
 import { formatLocalDate } from '@features/entries/model';
+import { insightFeedbackDocumentId } from '@features/curation/model';
 import type { Entry } from '@features/entries/types';
 import type { Indicator } from '@features/indicators/types';
 import DashboardPage from './DashboardPage';
@@ -12,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   useIndicators: vi.fn(),
   useEntries: vi.fn(),
   likeInsight: vi.fn(),
+  dislikeInsight: vi.fn(),
+  subscribe: vi.fn(),
   account: {} as Record<string, unknown>
 }));
 
@@ -32,15 +35,17 @@ vi.mock('@features/entries/useEntries', () => ({
 }));
 
 vi.mock('@features/curation/repository', () => ({
-  subscribeInsightFeedback: (_uid: string, onChange: (items: never[]) => void) => {
-    onChange([]);
-    return () => {};
-  },
-  likeInsight: mocks.likeInsight
+  subscribeInsightFeedback: mocks.subscribe,
+  likeInsight: mocks.likeInsight,
+  dislikeInsight: mocks.dislikeInsight
 }));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.subscribe.mockImplementation((_uid: string, onChange: (items: never[]) => void) => {
+    onChange([]);
+    return () => {};
+  });
   localStorage.clear();
   usePrivacyStore.setState({ isNameRevealed: true });
   mocks.useEntries.mockReturnValue(entriesState([]));
@@ -247,6 +252,52 @@ describe('new account dashboard', () => {
       expect.stringMatching(/\{\{[01]\}\}/));
     await act(async () => confirm());
     expect(button).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('animates a confirmed dismissal, not a pending or failed write', async () => {
+    mocks.useIndicators.mockReturnValue(indicatorState(insightIndicators()));
+    mocks.useEntries.mockReturnValue(entriesState(fourteenDaysOfEntries()));
+    let confirm!: () => void;
+    mocks.dislikeInsight.mockRejectedValueOnce(new Error('denied'))
+      .mockReturnValueOnce(new Promise<void>(resolve => { confirm = resolve; }));
+    renderDashboard();
+    const article = screen.getByText('Possível associação').closest('article')!;
+    const button = within(article).getByRole('button', { name: /Dispensar:/ });
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    expect(button.className).not.toContain('bg-surface-container-high');
+    fireEvent.click(button);
+    expect(await within(article).findByRole('alert')).toHaveTextContent('Não foi possível salvar');
+    expect(article.closest('li')).not.toHaveClass('insight-exit');
+    button.focus();
+    fireEvent.click(button);
+    expect(button).toBeDisabled();
+    expect(article.closest('li')).not.toHaveClass('insight-exit');
+    await act(async () => confirm());
+    const item = article.closest('li')!;
+    expect(item).toHaveClass('insight-exit');
+    expect(item).toHaveAttribute('aria-hidden', 'true');
+    expect(item).toHaveAttribute('inert');
+    expect(screen.getByRole('heading', { name: 'Descobertas do algoritmo' })).toHaveFocus();
+    await waitFor(() => expect(item).not.toBeInTheDocument());
+    expect(mocks.dislikeInsight).toHaveBeenCalledTimes(2);
+  });
+
+  it('renders an already dismissed version hidden on reload, without replaying the exit', () => {
+    mocks.useIndicators.mockReturnValue(indicatorState(insightIndicators()));
+    mocks.useEntries.mockReturnValue(entriesState(fourteenDaysOfEntries()));
+    mocks.dislikeInsight.mockResolvedValue(undefined);
+    const first = renderDashboard();
+    const article = screen.getByText('Possível associação').closest('article')!;
+    fireEvent.click(within(article).getByRole('button', { name: /Dispensar:/ }));
+    const insight = mocks.dislikeInsight.mock.calls[0][1];
+    first.unmount();
+    mocks.subscribe.mockImplementation((_uid: string, onChange: (items: unknown[]) => void) => {
+      onChange([{ id: insightFeedbackDocumentId(insight.key, insight.evidenceVersion), action: 'disliked' }]);
+      return () => {};
+    });
+    renderDashboard();
+    expect(screen.queryByText('Possível associação')).not.toBeInTheDocument();
+    expect(document.querySelector('.insight-exit')).toBeNull();
   });
 
   it('renders the deterministic association card with sample and period', () => {

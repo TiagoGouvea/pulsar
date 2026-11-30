@@ -141,6 +141,39 @@ test('restores the same feedback and snapshot identity after reload and a blocke
 });
 
 for (const width of [390, 430]) {
+  test(`confirmed dislike animates and stays hidden at ${width}px`, async ({ page, request }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const { uid, today } = await session(page);
+    await seed(request, uid, today, 28);
+    const association = page.getByRole('article').filter({ hasText: 'Possível associação' });
+    const dislike = association.getByRole('button', { name: /^Dispensar:/ });
+    await expect(dislike).toHaveAttribute('aria-pressed', 'false');
+    const box = await dislike.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    const item = association.locator('xpath=ancestor::li');
+    await item.evaluate(element => {
+      new MutationObserver(() => {
+        if (element.classList.contains('insight-exit')) {
+          document.documentElement.dataset.dismissAnimation = getComputedStyle(element).animationName;
+          document.documentElement.dataset.dismissDuration = getComputedStyle(element).animationDuration;
+        }
+      }).observe(element, { attributes: true, attributeFilter: ['class'] });
+    });
+    await dislike.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('html')).toHaveAttribute('data-dismiss-animation', 'insight-dismiss');
+    await expect(page.locator('html')).toHaveAttribute('data-dismiss-duration', '0.25s');
+    await expect(item).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('article').filter({ hasText: 'Possível associação' })).toHaveCount(0);
+    const response = await request.get(`http://127.0.0.1:${firestorePort}/v1/${root}/users/${uid}/savedInsights`, { headers: { authorization: 'Bearer owner' } });
+    expect(response.ok()).toBeTruthy();
+    const saved = await response.json() as { documents?: unknown[] };
+    expect(saved.documents ?? []).toHaveLength(0);
+    await noOverflow(page);
+  });
+
   test(`like by keyboard survives reload at ${width}px`, async ({ page, request }) => {
     await page.setViewportSize({ width, height: 900 });
     const { uid, today } = await session(page);

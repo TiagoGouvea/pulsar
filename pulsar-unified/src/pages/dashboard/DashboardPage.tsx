@@ -20,6 +20,7 @@ import { useInsightCards, useInsights } from '@features/insights/useInsights';
 import { useLikes } from '@features/curation/useLikes';
 import { insightFeedbackDocumentId } from '@features/curation/model';
 import { InsightCard } from '@components/insights/InsightCard';
+import { DismissibleInsightItem } from '@components/insights/DismissibleInsightItem';
 import { MaterialIcon, MaterialIconName } from '@components/ui/MaterialIcon';
 import { AccountSaveInvite } from './AccountSaveInvite';
 
@@ -83,6 +84,7 @@ export const DashboardPage: React.FC = () => {
   const insights = useInsights(allIndicators, entries, today);
   const insightCards = useInsightCards(insights, allIndicators, entries, isNameRevealed);
   const likes = useLikes(user?.uid);
+  const visibleCards = insightCards.filter(card => !likes.disliked.has(insightFeedbackDocumentId(card.insight.key, card.insight.evidenceVersion)));
   const insightsLoading = isLoading || entriesLoading || indicatorsLoading;
   const insightsError = entriesError || indicatorsError;
   const todayAggregates = useMemo(() => {
@@ -184,20 +186,20 @@ export const DashboardPage: React.FC = () => {
         <div className="flex items-center justify-between gap-space-sm px-1">
           <div className="flex items-center gap-1.5">
             <MaterialIcon name="insights" size={20} className="text-primary" />
-            <h2 id="insights-heading" className="font-headline-md text-headline-md text-on-surface">
+            <h2 id="insights-heading" tabIndex={-1} className="font-headline-md text-headline-md text-on-surface">
               Descobertas do algoritmo
             </h2>
           </div>
-          {insightCards.length > 0 && (
+          {!likes.loading && !likes.error && visibleCards.length > 0 && (
             <span className="px-2 py-0.5 rounded-full bg-surface-container-high font-label-code text-label-code text-primary font-semibold">
-              {insightCards.length}
+              {visibleCards.length}
             </span>
           )}
         </div>
 
         {likes.error && (
           <div role="alert" className="text-error font-body-sm text-body-sm">
-            Não foi possível carregar curtidas. <button type="button" className="min-h-[44px] px-2 text-primary" onClick={likes.retry}>Tentar novamente</button>
+            Não foi possível carregar avaliações. <button type="button" className="min-h-[44px] px-2 text-primary" onClick={likes.retry}>Tentar novamente</button>
           </div>
         )}
         {insightsError ? (
@@ -218,14 +220,16 @@ export const DashboardPage: React.FC = () => {
               <span>Tentar novamente</span>
             </button>
           </div>
+        ) : likes.error ? null : likes.loading ? (
+          <div role="status" className="font-body-sm text-body-sm text-on-surface-variant">Carregando…</div>
         ) : insightCards.length > 0 ? (
           <ul className="flex flex-col gap-space-sm">
             {insightCards.map((card) => {
               const id = insightFeedbackDocumentId(card.insight.key, card.insight.evidenceVersion);
               return (
-                <li key={card.insight.key}>
-                  <InsightCard card={card} liked={likes.liked.has(id)} pending={likes.pending.has(id)} failed={likes.failed.has(id)} disabled={!user || likes.loading || likes.error} onLike={() => { void likes.like(card); }} />
-                </li>
+                <DismissibleInsightItem key={`${user?.uid ?? ''}:${card.insight.key}`} identity={id} dismissed={likes.disliked.has(id)}>
+                  <InsightCard card={card} liked={likes.liked.has(id)} pending={likes.pending.has(id)} failed={likes.failed.has(id)} disabled={!user || likes.loading || likes.error} onLike={() => { void likes.like(card); }} onDislike={() => { void likes.dislike(card); }} />
+                </DismissibleInsightItem>
               );
             })}
           </ul>

@@ -180,8 +180,7 @@ export async function likeInsight(
 
 /**
  * Dislikes an insight: hides exactly that evidence version. The hypothesis
- * only reappears when the engine produces materially new evidence, because a
- * new version maps to a new feedback document. The promise only resolves after
+ * can reappear when the engine produces a new version. The promise only resolves after
  * the server confirms the write, so the caller can only hide the card after
  * the decision is durably persisted.
  */
@@ -227,6 +226,7 @@ export function subscribeInsightFeedback(
   let active = true;
   const unsubscribe = onSnapshot(
     query(collection(db, 'users', uid, 'insightFeedback'), orderBy('createdAt', 'desc')),
+    { includeMetadataChanges: true },
     snapshot => {
       // Ignore unconfirmed local writes; only server-acknowledged feedback can change the UI.
       if (snapshot.metadata?.hasPendingWrites) return;

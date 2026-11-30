@@ -9,8 +9,7 @@ import type { InsightKind } from '@features/insights/types';
  *
  * - `users/{uid}/insightFeedback/{feedbackId}`: one like/dislike per
  *   hypothesis and per evidence version. A dislike hides exactly that
- *   version; the hypothesis only reappears when the engine produces
- *   materially new evidence (a new `evidenceVersion`).
+ *   version. A different engine version is not necessarily new evidence.
  * - `users/{uid}/savedInsights/{savedInsightId}`: immutable snapshot of a
  *   liked insight (structured phrase, metrics, sample and period), kept in a
  *   private timeline. Snapshots never change, not even after the underlying

@@ -44,7 +44,7 @@ beforeEach(() => vi.clearAllMocks());
 describe('curation listener lifecycle', () => {
   it('does not publish unconfirmed feedback', () => {
     let callback!: (value: unknown) => void;
-    mocks.onSnapshot.mockImplementation((_query, data) => { callback = data; return () => {}; });
+    mocks.onSnapshot.mockImplementation((_query, _options, data) => { callback = data; return () => {}; });
     const listener = vi.fn();
     const cancel = subscribeInsightFeedback('owner', listener);
     const docs = [{ id: 'saved', data: () => feedback }];
@@ -63,7 +63,9 @@ describe('curation listener lifecycle', () => {
     (_name, subscribe, value) => {
       const queued: { data: (value: unknown) => void; error: (error: unknown) => void }[] = [];
       const unsubscribeServer = vi.fn();
-      mocks.onSnapshot.mockImplementation((_query, data, error) => {
+      mocks.onSnapshot.mockImplementation((_query, dataOrOptions, errorOrData, maybeError) => {
+        const data = typeof dataOrOptions === 'function' ? dataOrOptions : errorOrData;
+        const error = typeof dataOrOptions === 'function' ? errorOrData : maybeError;
         queued.push({ data, error });
         return unsubscribeServer;
       });

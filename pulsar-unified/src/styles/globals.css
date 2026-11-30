@@ -1,6 +1,23 @@
 @import 'tailwindcss';
 @config '../../tailwind.config.ts';
 
+@keyframes insight-dismiss {
+  from { grid-template-rows: 1fr; opacity: 1; transform: translateY(0); }
+  to { grid-template-rows: 0fr; opacity: 0; transform: translateY(-8px); }
+}
+
+.insight-exit {
+  display: grid;
+  animation: insight-dismiss 250ms ease-in forwards;
+  pointer-events: none;
+}
+
+.insight-exit .insight-exit-content { min-height: 0; overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .insight-exit { animation: none; }
+}
+
 :root {
   /* Primary colors */
   --primary: #630ed4;

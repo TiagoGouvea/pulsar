@@ -57,9 +57,10 @@ interface InsightCardProps {
   disabled?: boolean;
   failed?: boolean;
   onLike?: () => void;
+  onDislike?: () => void;
 }
 
-export const InsightCard: React.FC<InsightCardProps> = ({ card, liked = false, pending = false, disabled = false, failed = false, onLike }) => {
+export const InsightCard: React.FC<InsightCardProps> = ({ card, liked = false, pending = false, disabled = false, failed = false, onLike, onDislike }) => {
   const { insight, description, chart } = card;
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const detailId = useId();
@@ -101,11 +102,14 @@ export const InsightCard: React.FC<InsightCardProps> = ({ card, liked = false, p
         <MaterialIcon name={isDetailOpen ? 'expand_more' : 'chevron_right'} size={16} />
       </button>
 
-      {onLike && (
-        <div className="flex items-center gap-2">
-          <button type="button" className={clsx('min-h-[44px] min-w-[44px] px-3 rounded-full disabled:opacity-60', liked ? 'bg-primary text-on-primary' : 'text-primary hover:bg-surface-container-low')} aria-label={`Curtir: ${description.headline}`} aria-pressed={liked} aria-busy={pending} disabled={disabled || pending || liked} onClick={onLike}>
+      {(onLike || onDislike) && (
+        <div className="flex items-center gap-2 flex-wrap">
+          {onLike && <button type="button" className={clsx('min-h-[44px] min-w-[44px] px-3 rounded-full disabled:opacity-60', liked ? 'bg-primary text-on-primary' : 'text-primary hover:bg-surface-container-low')} aria-label={`Curtir: ${description.headline}`} aria-pressed={liked} aria-busy={pending} disabled={disabled || pending || liked} onClick={onLike}>
             <MaterialIcon name="thumb_up" size={20} />
-          </button>
+          </button>}
+          {onDislike && <button type="button" className="min-h-[44px] min-w-[44px] px-3 rounded-full text-primary hover:bg-surface-container-low disabled:opacity-60" aria-label={`Dispensar: ${description.headline}`} aria-pressed={false} aria-busy={pending} disabled={disabled || pending} onClick={onDislike}>
+            <MaterialIcon name="thumb_down" size={20} />
+          </button>}
           {pending && <span role="status" className="text-body-sm text-on-surface-variant">Salvando…</span>}
           {failed && <span role="alert" className="text-body-sm text-error">Não foi possível salvar.</span>}
         </div>
