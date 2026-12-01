@@ -525,9 +525,12 @@ service cloud.firestore {
     }
 
     function isValidFeedbackFields(data) {
-      // Access every required field below; the allowlist rejects extra keys.
-      // Regex calls enforce string types without redundant helper traversals.
-      return data.keys().hasOnly(feedbackKeys())
+      // Completeness is denied explicitly by `hasAll` before any field access,
+      // so a missing key can never surface as an evaluation error, and the
+      // allowlist rejects extra keys. Regex calls enforce string types
+      // without redundant helper traversals.
+      return hasAllKeys(data, feedbackKeys())
+        && data.keys().hasOnly(feedbackKeys())
         && data.hypothesisKey.size() <= 256
         && data.hypothesisKey.matches('portrait:day|comparison:[^:#/]+|presence:[^:#/]+|distribution:[^:#/]+|trend:[^:#/]+|association:[^:#/]+:[^:#/]+')
         && data.evidenceVersion.matches('(?s).+') && data.evidenceVersion.size() <= 256
@@ -635,8 +638,16 @@ service cloud.firestore {
     }
 
     function isValidSavedInsightFields(data) {
-      // Every required field is accessed below (likedAt at create), so the
-      // allowlist also enforces completeness without a second key-count pass.
+      // The structured evidence pair is read with an empty-string default so
+      // an unstructured snapshot — a document without `evidenceJson` or
+      // `headlineTemplate` — is denied by the explicit `false` of the
+      // non-empty match instead of an undefined-property evaluation error, at
+      // the same expression cost as the direct field access. Every other
+      // required field is accessed directly (likedAt at create), so the
+      // allowlist also enforces completeness without a second key-count pass
+      // and the largest payload stays within the evaluation budget.
+      let evidence = data.get('evidenceJson', '');
+      let template = data.get('headlineTemplate', '');
       return data.keys().hasOnly(savedInsightKeys())
         && data.type.matches('dayPortrait|dayComparison|booleanPresence|ordinalDistribution|trend|association')
         && data.hypothesisKey.size() <= 256
@@ -654,8 +665,8 @@ service cloud.firestore {
         && hasValidSavedInsightDetail(data)
         && isValidSavedInsightPeriod(data)
         && isIntIn(data.sampleSize, 0, 1000000)
-        && data.evidenceJson.matches('(?s).+') && data.evidenceJson.size() <= 32768
-        && data.headlineTemplate.matches('(?s).+') && data.headlineTemplate.size() <= 800;
+        && evidence.matches('(?s).+') && evidence.size() <= 32768
+        && template.matches('(?s).+') && template.size() <= 800;
     }
 
     match /users/{uid}/savedInsights/{savedInsightId} {
