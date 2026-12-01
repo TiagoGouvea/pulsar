@@ -2,6 +2,7 @@ import { aggregateDay, isLocalDate } from '@features/entries/model';
 import type { DailyAggregate, Entry } from '@features/entries/types';
 import type { Indicator } from '@features/indicators/types';
 import { addLocalDays, localDatesInRange, rollingWindowDays } from './dates';
+import { materialEvidenceVersion } from './materialEvidence';
 import {
   arithmeticMean,
   distinctCount,
@@ -741,7 +742,10 @@ export function buildInsights(input: InsightEngineInput): SelectedInsights {
   return {
     today,
     windowDays,
-    insights: selectInsights(candidates)
+    insights: selectInsights(candidates).map(insight => {
+      const materialVersion = materialEvidenceVersion(insight, aggregatesByIndicator);
+      return { ...insight, legacyEvidenceVersion: insight.evidenceVersion, evidenceVersion: materialVersion, materialVersion };
+    })
   };
 }
 

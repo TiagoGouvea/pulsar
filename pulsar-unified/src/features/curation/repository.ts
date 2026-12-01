@@ -15,6 +15,7 @@ import type { InsightDescription } from '@features/insights/describe';
 import type { Insight } from '@features/insights/types';
 import {
   buildSavedInsightDraft,
+  curationEvidenceVersion,
   insightFeedbackDocumentId,
   isInsightFeedbackDocument,
   isSavedInsightDocument,
@@ -150,14 +151,20 @@ export async function likeInsight(
     uid,
     insightFeedbackDocumentId(draft.hypothesisKey, draft.evidenceVersion)
   );
+  const legacyReference = insight.legacyEvidenceVersion && insight.legacyEvidenceVersion !== draft.evidenceVersion
+    ? savedInsightReference(uid, savedInsightDocumentId(draft.hypothesisKey, insight.legacyEvidenceVersion))
+    : null;
   await runTransaction(db, async transaction => {
-    const [saved, feedback] = await Promise.all([
+    const [saved, feedback, legacySaved] = await Promise.all([
       transaction.get(reference),
-      transaction.get(feedbackRef)
+      transaction.get(feedbackRef),
+      legacyReference ? transaction.get(legacyReference) : Promise.resolve(null)
     ]);
     if (feedback.exists() && !isInsightFeedbackDocument(feedback.data()))
       throw new Error('curation/invalid-feedback');
-    if (!saved.exists())
+    if (legacySaved?.exists() && !isSavedInsightDocument(legacySaved.data()))
+      throw new Error('curation/invalid-snapshot');
+    if (!saved.exists() && !legacySaved?.exists())
       transaction.set(reference, {
         ...draft,
         indicatorIds: [...draft.indicatorIds],
@@ -187,7 +194,7 @@ export async function likeInsight(
 export async function dislikeInsight(uid: string, insight: Insight): Promise<void> {
   await saveInsightFeedback(uid, {
     hypothesisKey: insight.key,
-    evidenceVersion: insight.evidenceVersion,
+    evidenceVersion: curationEvidenceVersion(insight),
     action: 'disliked'
   });
 }

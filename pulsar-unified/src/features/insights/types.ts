@@ -63,6 +63,10 @@ interface InsightCommon {
    * hypotheses.
    */
   evidenceVersion: string;
+  /** Curation identity derived from the actual daily evidence, when available. */
+  materialVersion?: string;
+  /** Original engine fingerprint, for exact matches with pre-material feedback. */
+  legacyEvidenceVersion?: string;
 }
 
 export interface DayPortraitItem {

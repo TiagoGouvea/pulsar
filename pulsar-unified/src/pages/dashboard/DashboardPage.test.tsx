@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePrivacyStore } from '@features/privacy/store';
 import { formatLocalDate } from '@features/entries/model';
 import { insightFeedbackDocumentId } from '@features/curation/model';
+import { buildInsights } from '@features/insights/engine';
+import { addLocalDays } from '@features/insights/dates';
 import type { Entry } from '@features/entries/types';
 import type { Indicator } from '@features/indicators/types';
 import DashboardPage from './DashboardPage';
@@ -252,6 +254,28 @@ describe('new account dashboard', () => {
       expect.stringMatching(/\{\{[01]\}\}/));
     await act(async () => confirm());
     expect(button).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it.each(['disliked', 'liked'] as const)('reconciles a %s legacy association after the day advances', (action) => {
+    const indicators = insightIndicators();
+    const entries = fourteenDaysOfEntries().map(entry => ({ ...entry, localDate: addLocalDays(entry.localDate, -1) }));
+    const yesterday = realDay(1);
+    const old = buildInsights({ indicators, entries, today: yesterday }).insights.find(item => item.kind === 'association')!;
+    expect(old).toBeDefined();
+    mocks.useIndicators.mockReturnValue(indicatorState(indicators));
+    mocks.useEntries.mockReturnValue(entriesState(entries));
+    mocks.subscribe.mockImplementation((_uid: string, onChange: (items: unknown[]) => void) => {
+      onChange([{ id: insightFeedbackDocumentId(old.key, old.legacyEvidenceVersion!), hypothesisKey: old.key,
+        evidenceVersion: old.legacyEvidenceVersion, action, createdAt: new Date(`${yesterday}T12:00:00`).toISOString() }]);
+      return () => {};
+    });
+    renderDashboard();
+    if (action === 'disliked') expect(screen.queryByText('Possível associação')).not.toBeInTheDocument();
+    else {
+      const article = screen.getByText('Possível associação').closest('article')!;
+      expect(within(article).getByRole('button', { name: /Curtir:/ })).toHaveAttribute('aria-pressed', 'true');
+      expect(within(article).getByRole('button', { name: /Curtir:/ })).toBeDisabled();
+    }
   });
 
   it('animates a confirmed dismissal, not a pending or failed write', async () => {

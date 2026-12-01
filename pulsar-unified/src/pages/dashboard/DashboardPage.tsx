@@ -18,7 +18,8 @@ import type { Indicator, IndicatorSuggestion } from '@features/indicators/types'
 import { useIndicators } from '@features/indicators/useIndicators';
 import { useInsightCards, useInsights } from '@features/insights/useInsights';
 import { useLikes } from '@features/curation/useLikes';
-import { insightFeedbackDocumentId } from '@features/curation/model';
+import { curationEvidenceVersion, insightFeedbackDocumentId } from '@features/curation/model';
+import { resolveLegacyFeedback } from '@features/curation/legacyFeedback';
 import { InsightCard } from '@components/insights/InsightCard';
 import { DismissibleInsightItem } from '@components/insights/DismissibleInsightItem';
 import { MaterialIcon, MaterialIconName } from '@components/ui/MaterialIcon';
@@ -84,7 +85,15 @@ export const DashboardPage: React.FC = () => {
   const insights = useInsights(allIndicators, entries, today);
   const insightCards = useInsightCards(insights, allIndicators, entries, isNameRevealed);
   const likes = useLikes(user?.uid);
-  const visibleCards = insightCards.filter(card => !likes.disliked.has(insightFeedbackDocumentId(card.insight.key, card.insight.evidenceVersion)));
+  const legacy = useMemo(
+    () => resolveLegacyFeedback(insights.insights, allIndicators, entries, likes.feedback),
+    [insights.insights, allIndicators, entries, likes.feedback]
+  );
+  const isDismissed = (card: (typeof insightCards)[number]) => {
+    const id = insightFeedbackDocumentId(card.insight.key, curationEvidenceVersion(card.insight));
+    return likes.disliked.has(id) || (!likes.liked.has(id) && legacy.disliked.has(id));
+  };
+  const visibleCards = insightCards.filter(card => !isDismissed(card));
   const insightsLoading = isLoading || entriesLoading || indicatorsLoading;
   const insightsError = entriesError || indicatorsError;
   const todayAggregates = useMemo(() => {
@@ -225,10 +234,10 @@ export const DashboardPage: React.FC = () => {
         ) : insightCards.length > 0 ? (
           <ul className="flex flex-col gap-space-sm">
             {insightCards.map((card) => {
-              const id = insightFeedbackDocumentId(card.insight.key, card.insight.evidenceVersion);
+              const id = insightFeedbackDocumentId(card.insight.key, curationEvidenceVersion(card.insight));
               return (
-                <DismissibleInsightItem key={`${user?.uid ?? ''}:${card.insight.key}`} identity={id} dismissed={likes.disliked.has(id)}>
-                  <InsightCard card={card} liked={likes.liked.has(id)} pending={likes.pending.has(id)} failed={likes.failed.has(id)} disabled={!user || likes.loading || likes.error} onLike={() => { void likes.like(card); }} onDislike={() => { void likes.dislike(card); }} />
+                <DismissibleInsightItem key={`${user?.uid ?? ''}:${card.insight.key}`} identity={id} dismissed={isDismissed(card)}>
+                  <InsightCard card={card} liked={likes.liked.has(id) || (!likes.disliked.has(id) && legacy.liked.has(id))} pending={likes.pending.has(id)} failed={likes.failed.has(id)} disabled={!user || likes.loading || likes.error} onLike={() => { void likes.like(card); }} onDislike={() => { void likes.dislike(card); }} />
                 </DismissibleInsightItem>
               );
             })}

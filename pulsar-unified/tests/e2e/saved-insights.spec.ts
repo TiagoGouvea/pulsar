@@ -120,7 +120,7 @@ for (const width of [390, 430]) {
     await expect(page.getByRole('list', { name: /Conclusões salvas por data/i }).getByRole('listitem')).toContainText('EXE → ENE');
     const documents = await snapshotFields(request, uid);
     expect(documents).toHaveLength(1);
-    expect(documents[0].fields.evidenceVersion.stringValue).toContain('association:exe:ene');
+    expect(documents[0].fields.evidenceVersion.stringValue).toMatch(/^material1-[0-9a-f]{32}$/);
     await noOverflow(page);
   });
 

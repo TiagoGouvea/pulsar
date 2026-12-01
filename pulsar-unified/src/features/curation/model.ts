@@ -106,6 +106,11 @@ export function insightFeedbackDocumentId(hypothesisKey: string, evidenceVersion
   return `fb${hypothesisKey}#${evidenceVersion}`;
 }
 
+/** Material identity takes precedence over the engine's presentation version. */
+export function curationEvidenceVersion(insight: Insight): string {
+  return insight.materialVersion ?? insight.evidenceVersion;
+}
+
 /** Collection-specific prefix keeps snapshot and feedback identifiers distinct. */
 export function savedInsightDocumentId(hypothesisKey: string, evidenceVersion: string): string {
   return `si${hypothesisKey}#${evidenceVersion}`;
@@ -235,7 +240,7 @@ export function buildSavedInsightDraft(
   return {
     type: insight.kind,
     hypothesisKey: insight.key,
-    evidenceVersion: insight.evidenceVersion,
+    evidenceVersion: curationEvidenceVersion(insight),
     indicatorIds: insightIndicatorIds(insight),
     category: description.category,
     sigil: description.sigil,
@@ -251,7 +256,7 @@ export function buildSavedInsightDraft(
     })),
     period: { from: insight.period.from, to: insight.period.to },
     sampleSize: insight.orderSample,
-    ...(headlineTemplate == null ? {} : { evidenceJson: JSON.stringify(insight), headlineTemplate })
+    ...(headlineTemplate == null ? {} : { evidenceJson: JSON.stringify({ ...insight, evidenceVersion: curationEvidenceVersion(insight) }), headlineTemplate })
   };
 }
 

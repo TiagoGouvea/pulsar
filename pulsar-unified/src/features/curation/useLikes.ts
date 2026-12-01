@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { InsightCard } from '@features/insights/useInsights';
-import { insightFeedbackDocumentId } from './model';
+import { curationEvidenceVersion, insightFeedbackDocumentId } from './model';
 import { dislikeInsight, likeInsight, subscribeInsightFeedback } from './repository';
+import type { InsightFeedback } from './types';
 
 interface State {
   uid: string | undefined;
@@ -9,12 +10,13 @@ interface State {
   error: boolean;
   liked: Set<string>;
   disliked: Set<string>;
+  feedback: InsightFeedback[];
   pending: Set<string>;
   failed: Set<string>;
 }
 
 function empty(uid: string | undefined): State {
-  return { uid, loading: Boolean(uid), error: false, liked: new Set(), disliked: new Set(), pending: new Set(), failed: new Set() };
+  return { uid, loading: Boolean(uid), error: false, liked: new Set(), disliked: new Set(), feedback: [], pending: new Set(), failed: new Set() };
 }
 
 export function useLikes(uid: string | undefined) {
@@ -32,7 +34,7 @@ export function useLikes(uid: string | undefined) {
       if (session.current !== current) return;
       const liked = new Set(feedback.filter(item => item.action === 'liked').map(item => item.id));
       const disliked = new Set(feedback.filter(item => item.action === 'disliked').map(item => item.id));
-      setState(previous => previous.uid === uid ? { ...previous, loading: false, error: false, liked, disliked } : previous);
+      setState(previous => previous.uid === uid ? { ...previous, loading: false, error: false, liked, disliked, feedback } : previous);
     }, () => {
       if (session.current === current) setState(previous => previous.uid === uid ? { ...previous, loading: false, error: true } : previous);
     });
@@ -40,7 +42,7 @@ export function useLikes(uid: string | undefined) {
   }, [uid, attempt]);
 
   async function like(card: InsightCard) {
-    const id = insightFeedbackDocumentId(card.insight.key, card.insight.evidenceVersion);
+    const id = insightFeedbackDocumentId(card.insight.key, curationEvidenceVersion(card.insight));
     if (!uid || state.uid !== uid || state.loading || state.error || state.liked.has(id) || locks.current.has(id)) return;
     const current = session.current;
     locks.current.add(id);
@@ -62,7 +64,7 @@ export function useLikes(uid: string | undefined) {
   }
 
   async function dislike(card: InsightCard) {
-    const id = insightFeedbackDocumentId(card.insight.key, card.insight.evidenceVersion);
+    const id = insightFeedbackDocumentId(card.insight.key, curationEvidenceVersion(card.insight));
     if (!uid || state.uid !== uid || state.loading || state.error || state.disliked.has(id) || locks.current.has(id)) return;
     const current = session.current;
     locks.current.add(id);
