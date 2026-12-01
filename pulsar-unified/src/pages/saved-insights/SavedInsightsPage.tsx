@@ -1,11 +1,16 @@
-import React, { useId, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { useFirebase } from '@lib/firebase/context';
 import { useSavedInsights } from '@features/curation/useSavedInsights';
 import { savedAtLabel, timelineWindowLabel } from '@features/curation/timeline';
+import { snapshotHeadline, snapshotIndicatorLabels, snapshotSigil } from '@features/curation/history';
 import type { SavedInsight } from '@features/curation/types';
-import { MaterialIcon, type MaterialIconName } from '@components/ui/MaterialIcon';
+import { useIndicators } from '@features/indicators/useIndicators';
+import { usePrivacyMode } from '@features/privacy/store';
+import { MaterialIcon } from '@components/ui/MaterialIcon';
+import { HEADLINE_CLASS, KIND_ICON, KIND_TONE } from './presentation';
+import type { Indicator } from '@features/indicators/types';
 
 /**
  * Conclusões salvas: the private timeline of the liked insights (spec 6.4,
@@ -20,36 +25,26 @@ import { MaterialIcon, type MaterialIconName } from '@components/ui/MaterialIcon
  * pending items.
  */
 
-const KIND_ICON: Record<SavedInsight['type'], MaterialIconName> = {
-  dayPortrait: 'today',
-  dayComparison: 'swap_horiz',
-  booleanPresence: 'check_circle',
-  ordinalDistribution: 'pie_chart',
-  trend: 'trending_up',
-  association: 'compare_arrows'
-};
-
-const KIND_TONE: Record<SavedInsight['type'], string> = {
-  dayPortrait: 'text-secondary',
-  dayComparison: 'text-secondary',
-  booleanPresence: 'text-secondary',
-  ordinalDistribution: 'text-secondary',
-  trend: 'text-tertiary',
-  association: 'text-primary'
-};
-
-const HEADLINE_CLASS: Record<SavedInsight['type'], string> = {
-  dayPortrait: 'font-body-md text-body-md',
-  dayComparison: 'font-body-md text-body-md',
-  booleanPresence: 'font-body-md text-body-md',
-  ordinalDistribution: 'font-body-md text-body-md',
-  trend: 'font-body-lg text-body-lg',
-  association: 'font-headline-md text-headline-md'
-};
-
-function SavedInsightItem({ insight }: { insight: SavedInsight }) {
+/**
+ * One timeline card: the stored summary of a liked conclusion. The details
+ * open and close in place by the persisted identity of the snapshot (its
+ * deterministic document ID), so the timeline, the keyboard and the focus
+ * stay put while the stored evidence is read.
+ */
+function SavedInsightItem({
+  insight,
+  indicatorsById,
+  isNameRevealed
+}: {
+  insight: SavedInsight;
+  indicatorsById: Map<string, Indicator>;
+  isNameRevealed: boolean;
+}) {
   const [isOpen, setOpen] = useState(false);
   const detailId = useId();
+  const labels = snapshotIndicatorLabels(insight, indicatorsById, isNameRevealed);
+  const headline = snapshotHeadline(insight, labels);
+  const sigil = snapshotSigil(insight, labels);
   const tone = KIND_TONE[insight.type];
 
   return (
@@ -73,14 +68,14 @@ function SavedInsightItem({ insight }: { insight: SavedInsight }) {
           </span>
         </div>
 
-        {insight.sigil && (
+        {sigil && (
           <span className="self-start px-2 py-0.5 rounded-full bg-surface-container-high font-label-code text-label-code uppercase tracking-wider text-on-surface-variant">
-            {insight.sigil}
+            {sigil}
           </span>
         )}
 
         <p className={clsx('text-on-surface leading-snug', HEADLINE_CLASS[insight.type])}>
-          {insight.headline}
+          {headline}
         </p>
 
         <div className="flex flex-col gap-1 font-body-sm text-body-sm text-on-surface-variant">
@@ -99,7 +94,7 @@ function SavedInsightItem({ insight }: { insight: SavedInsight }) {
           className="self-start min-h-[44px] min-w-[44px] flex items-center gap-1 px-3 rounded-full font-label-lg text-label-lg text-primary hover:bg-surface-container-low active:scale-95 transition-all"
           aria-expanded={isOpen}
           aria-controls={detailId}
-          aria-label={`Detalhes: ${insight.headline}`}
+          aria-label={`Detalhes: ${headline}`}
           onClick={() => setOpen(open => !open)}
         >
           <MaterialIcon name="info" size={16} />
@@ -157,6 +152,12 @@ export const SavedInsightsPage: React.FC = () => {
   const { user } = useFirebase();
   const uid = user?.uid;
   const { insights, loading, error, retry } = useSavedInsights(uid);
+  const { indicators } = useIndicators(uid);
+  const { isNameRevealed } = usePrivacyMode();
+  const indicatorsById = useMemo(
+    () => new Map(indicators.map(indicator => [indicator.id, indicator])),
+    [indicators]
+  );
 
   return (
     <div className="w-full max-w-xl mx-auto px-gutter pt-space-sm pb-10 flex flex-col gap-space-lg">
@@ -220,7 +221,12 @@ export const SavedInsightsPage: React.FC = () => {
       ) : (
         <ol className="flex flex-col gap-space-md" aria-label="Conclusões salvas por data">
           {insights.map(insight => (
-            <SavedInsightItem key={insight.id} insight={insight} />
+            <SavedInsightItem
+              key={insight.id}
+              insight={insight}
+              indicatorsById={indicatorsById}
+              isNameRevealed={isNameRevealed}
+            />
           ))}
         </ol>
       )}

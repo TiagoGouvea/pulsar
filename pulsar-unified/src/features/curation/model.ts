@@ -324,6 +324,44 @@ function isValidEvidenceJson(value: unknown, identity: { hypothesisKey: string; 
 }
 
 /**
+ * Parses the structured evidence of a snapshot into the insight it
+ * preserved, validated against the same identity and shape contract the
+ * rules enforce. A legacy snapshot (or an invalid payload) yields `null`:
+ * the historical read then falls back to the stored texts and never depends
+ * on the current data.
+ */
+export function parseSnapshotEvidence(snapshot: {
+  evidenceJson?: string;
+  headlineTemplate?: string;
+  hypothesisKey: string;
+  evidenceVersion: string;
+  type: InsightKind;
+  indicatorIds: readonly string[];
+  period: { from: string; to: string };
+  sampleSize: number;
+}): Insight | null {
+  if (snapshot.evidenceJson == null || snapshot.headlineTemplate == null) return null;
+  if (
+    !isValidEvidenceJson(snapshot.evidenceJson, {
+      hypothesisKey: snapshot.hypothesisKey,
+      evidenceVersion: snapshot.evidenceVersion,
+      type: snapshot.type,
+      indicatorIds: snapshot.indicatorIds,
+      period: snapshot.period,
+      sampleSize: snapshot.sampleSize
+    })
+  ) {
+    return null;
+  }
+  try {
+    const evidence: unknown = JSON.parse(snapshot.evidenceJson);
+    return isRecord(evidence) ? (evidence as unknown as Insight) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Runtime guard for a stored feedback document (defense in depth for
  * listeners: a document that does not match the rules schema is never surfaced
  * to the interface). Absent fields or unknown extra fields reject the doc.

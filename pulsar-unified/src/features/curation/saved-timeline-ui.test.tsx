@@ -2,23 +2,40 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SavedInsightsPage } from '@pages/saved-insights/SavedInsightsPage';
-import { savedInsightDocumentId } from './model';
+import { privacyLabel } from '@features/entries/model';
+import { describeInsight } from '@features/insights/describe';
+import {
+  associationFor,
+  build,
+  energyResult,
+  exerciseFactor,
+  factorDay,
+  scaleDay,
+  TODAY
+} from '@features/insights/fixtures';
+import { usePrivacyStore } from '@features/privacy/store';
+import { buildSavedInsightDraft, insightIndicatorIds, savedInsightDocumentId } from './model';
+import type { Indicator } from '@features/indicators/types';
+import type { Insight } from '@features/insights/types';
 import type { SavedInsight } from './types';
 
 /**
- * REQ-4-001: the saved conclusions timeline. The page renders only the
- * snapshots of the authenticated user, newest first, straight from the stored
- * documents; nothing is recomputed from the current indicators or entries, so
- * renamed, archived or deleted indicators never rewrite (or leak into) a
- * saved conclusion.
+ * REQ-4-001: the saved conclusions timeline and its historical details. The
+ * page renders only the snapshots of the authenticated user, newest first,
+ * straight from the stored documents; nothing is recomputed from the current
+ * indicators or entries, so renamed, archived or deleted indicators never
+ * rewrite (or leak into) a saved conclusion. The details open and close in
+ * place by the persisted identity and render exactly the stored numbers.
  */
 
 const mocks = vi.hoisted(() => ({
   subscribe: vi.fn(),
+  indicators: vi.fn(),
   uid: { current: 'alice' as string | undefined },
   emitOnSubscribe: { value: true }
 }));
 vi.mock('./repository', () => ({ subscribeSavedInsights: mocks.subscribe }));
+vi.mock('@features/indicators/repository', () => ({ subscribeIndicators: mocks.indicators }));
 vi.mock('@lib/firebase/context', () => ({
   useFirebase: () => ({
     user: mocks.uid.current ? { uid: mocks.uid.current } : null,
@@ -31,17 +48,31 @@ type Listener = {
   onChange: (insights: SavedInsight[]) => void;
   onError: (error: unknown) => void;
 };
+type IndicatorListener = {
+  onChange: (indicators: Indicator[]) => void;
+  onError: (error: unknown) => void;
+};
 let listeners: Record<string, Listener>;
+let indicatorListener: IndicatorListener;
 let subscriptions: string[];
 
 beforeEach(() => {
   vi.clearAllMocks();
+  usePrivacyStore.setState({ isNameRevealed: false });
   listeners = {};
   subscriptions = [];
+  indicatorListener = { onChange: () => undefined, onError: () => undefined };
   mocks.subscribe.mockImplementation((uid: string, onChange: Listener['onChange'], onError?: Listener['onError']) => {
     listeners[uid] = { onChange, onError: onError ?? (() => undefined) };
     subscriptions.push(uid);
     if (mocks.emitOnSubscribe.value) onChange([]);
+    return () => undefined;
+  });
+  // No current indicator by default: the timeline keeps rendering the stored
+  // snapshots through their stored references.
+  mocks.indicators.mockImplementation((_uid: string, onChange: (indicators: Indicator[]) => void, onError?: (error: unknown) => void) => {
+    indicatorListener = { onChange, onError: onError ?? (() => undefined) };
+    onChange([]);
     return () => undefined;
   });
 });
@@ -68,6 +99,43 @@ function snapshot(overrides: Partial<SavedInsight> = {}): SavedInsight {
     sampleSize: 8,
     likedAt: '2026-11-20T12:00:00.000Z',
     ...overrides
+  };
+}
+
+const factor = exerciseFactor();
+const result = energyResult();
+
+function pairedInsight(): Insight {
+  const entries = Array.from({ length: 16 }, (_, index) => [
+    factorDay(factor.id, index + 1, index % 2 === 0),
+    scaleDay(result.id, index + 1, index % 2 === 0 ? 8 : 4)
+  ]).flat();
+  return associationFor(build([factor, result], entries), factor.id, result.id)!;
+}
+
+/** Builds a snapshot through the same production path as a real like. */
+function snapshotOf(insight: Insight, indicators: Indicator[], savedWithNamesRevealed = false): SavedInsight {
+  const byId = new Map(indicators.map(indicator => [indicator.id, indicator]));
+  const description = describeInsight(
+    insight,
+    byId,
+    id => {
+      const indicator = byId.get(id);
+      return indicator ? privacyLabel(indicator, savedWithNamesRevealed) : id;
+    },
+    TODAY
+  );
+  const template = describeInsight(
+    insight,
+    byId,
+    id => `{{${insightIndicatorIds(insight).indexOf(id)}}}`,
+    TODAY
+  ).headline;
+  const draft = buildSavedInsightDraft(insight, description, template);
+  return {
+    ...draft,
+    id: savedInsightDocumentId(draft.hypothesisKey, draft.evidenceVersion),
+    likedAt: '2026-11-20T12:00:00.000Z'
   };
 }
 
@@ -195,6 +263,45 @@ describe('saved conclusions timeline', () => {
     fireEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Dias pareados')).not.toBeInTheDocument();
+  });
+
+  it('expands only the stored numbers, without charts or current data', () => {
+    renderPage();
+    act(() => indicatorListener.onChange([factor, result]));
+    const stored = snapshotOf(pairedInsight(), [factor, result]);
+    act(() => listeners.alice.onChange([stored]));
+    const button = screen.getByRole('button', { name: `Detalhes: ${stored.headline}` });
+    fireEvent.click(button);
+    // The preserved evidence stays in the stored metric lines: no chart is
+    // invented from current entries.
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    for (const line of stored.detail) {
+      expect(screen.getByText(line.label)).toBeVisible();
+      expect(screen.getByText(line.value)).toBeVisible();
+    }
+  });
+
+  it('never leaks a name saved with names revealed after a reload in sigil mode', () => {
+    renderPage();
+    act(() => indicatorListener.onChange([factor, result]));
+    // The user liked the card with names revealed: the stored sentence and
+    // sigil carry the full names.
+    const stored = snapshotOf(pairedInsight(), [factor, result], true);
+    expect(stored.headline).toContain('Energia');
+    act(() => listeners.alice.onChange([stored]));
+
+    // A reload starts in sigil mode: the rendered sentence and chip follow
+    // the current preference, not the stored strings.
+    const item = items()[0];
+    expect(item).not.toHaveTextContent('Energia');
+    expect(item).not.toHaveTextContent('Exercício');
+    expect(item).toHaveTextContent('EXE → ENE');
+
+    // The eye reveals the current names without rewriting the snapshot.
+    act(() => usePrivacyStore.setState({ isNameRevealed: true }));
+    expect(items()[0]).toHaveTextContent('Exercício → Energia');
+    act(() => usePrivacyStore.setState({ isNameRevealed: false }));
+    expect(items()[0]).not.toHaveTextContent('Energia');
   });
 
   it('discards late data of the previous account after a session switch', () => {
