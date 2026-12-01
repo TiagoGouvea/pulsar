@@ -234,6 +234,29 @@ describe('new account dashboard', () => {
     expect(screen.getByRole('heading', { name: /🏋️ Exercício Físico/ })).toBeInTheDocument();
   });
 
+  it('keeps association details, SVG titles and reaction names private from the first render and after reload', () => {
+    usePrivacyStore.setState({ isNameRevealed: false });
+    mocks.useIndicators.mockReturnValue(indicatorState(insightIndicators().map((indicator, index) => ({ ...indicator, emoji: index ? '⚡' : '🏋️' }))));
+    mocks.useEntries.mockReturnValue(entriesState(fourteenDaysOfEntries()));
+    const verify = () => {
+      const article = screen.getByText('Possível associação').closest('article')!;
+      fireEvent.click(within(article).getByRole('button', { name: 'Entender a análise' }));
+      expect(article.innerHTML).not.toContain('Exercício Físico');
+      expect(article.innerHTML).not.toContain('Nível de Energia');
+      expect(article.innerHTML).not.toContain('⚡');
+      expect(article.innerHTML).not.toContain('🏋️');
+      expect(article).toHaveTextContent('EXE');
+      expect(article).toHaveTextContent('ENE');
+      expect(article).toHaveTextContent('8/10');
+      expect(within(article).getByRole('img')).toBeInTheDocument();
+    };
+    const view = renderDashboard();
+    verify();
+    view.unmount();
+    renderDashboard();
+    verify();
+  });
+
   it('likes the displayed association for the authenticated user after confirmation', async () => {
     mocks.useIndicators.mockReturnValue(indicatorState(insightIndicators()));
     mocks.useEntries.mockReturnValue(entriesState(fourteenDaysOfEntries()));

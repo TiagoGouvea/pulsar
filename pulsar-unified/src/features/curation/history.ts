@@ -21,6 +21,53 @@ import type { SavedInsight } from './types';
  */
 
 const TEMPLATE_REFERENCE = /\{\{(-?\d+)\}\}/g;
+const EMOJI = /\p{Extended_Pictographic}|\p{Emoji_Presentation}|\uFE0F|\u200D/gu;
+
+function storedLabels(insight: SavedInsight): string[] {
+  const labels = insight.sigil?.split(' → ') ?? [];
+  if (!insight.headlineTemplate) return labels;
+  const references = [...insight.headlineTemplate.matchAll(TEMPLATE_REFERENCE)];
+  let cursor = 0;
+  let pattern = '^';
+  for (const reference of references) {
+    pattern += escapeRegex(insight.headlineTemplate.slice(cursor, reference.index)) + '(.+?)';
+    cursor = reference.index! + reference[0].length;
+  }
+  pattern += escapeRegex(insight.headlineTemplate.slice(cursor)) + '$';
+  const match = new RegExp(pattern, 'su').exec(insight.headline);
+  if (match) references.forEach((reference, index) => { labels[Number(reference[1])] = match[index + 1]; });
+  return labels;
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function fallbackLabel(value: string): string {
+  const clean = value.replace(EMOJI, '').trim();
+  return Array.from(clean).length <= 3 || clean.endsWith('...') ? clean : `${Array.from(clean).slice(0, 3).join('')}...`;
+}
+
+/** Render stored free text with the references that were used at save time. */
+export function snapshotText(insight: SavedInsight, indicators: Map<string, Indicator>, isNameRevealed: boolean, text: string): string {
+  if (isNameRevealed) return text;
+  // Legacy portraits have no stored references from which names can be recovered.
+  // Keep their numbers rather than publishing unverifiable free text.
+  if (!insight.headlineTemplate && !insight.sigil) {
+    return (text.match(/\d+(?:[.,:/+-]\d+)*/g) ?? []).join(' ');
+  }
+  const sources = storedLabels(insight);
+  const replacements = insight.indicatorIds.flatMap((id, index) => {
+    const indicator = indicators.get(id);
+    const label = indicator ? privacyLabel(indicator, false) : fallbackLabel(sources[index] ?? '');
+    return [sources[index], indicator?.name].filter((value): value is string => Boolean(value) && value !== label)
+      .map(source => ({ source, label }));
+  }).sort((a, b) => b.source.length - a.source.length);
+  if (!replacements.length) return text.replace(EMOJI, '');
+  const bySource = new Map(replacements.map(item => [item.source, item.label]));
+  const pattern = replacements.map(item => escapeRegex(item.source)).join('|');
+  return text.replace(new RegExp(`(?<![\\p{L}\\p{N}])(?:${pattern})(?![\\p{L}\\p{N}])`, 'gu'), value => bySource.get(value) ?? value).replace(EMOJI, '');
+}
 
 /**
  * Privacy-aware labels of the snapshot's indicator references. A missing or
@@ -31,11 +78,11 @@ export function snapshotIndicatorLabels(
   indicators: Map<string, Indicator>,
   isNameRevealed: boolean
 ): string[] {
-  const storedSigils = insight.sigil?.split(' → ') ?? [];
+  const stored = storedLabels(insight);
   return insight.indicatorIds.map((id, position) => {
     const indicator = indicators.get(id);
-    // A removed indicator falls back to the abbreviation stored with the snapshot, never to a raw id or a name.
-    return indicator ? privacyLabel(indicator, isNameRevealed) : storedSigils[position] ?? id;
+    const fallback = stored[position] ?? `#${position + 1}`;
+    return indicator ? privacyLabel(indicator, isNameRevealed) : isNameRevealed ? fallback : fallbackLabel(fallback);
   });
 }
 
@@ -77,9 +124,10 @@ export function snapshotChart(
   if (evidence.kind === 'association' && evidence.rule === 'numericFactorNumericResult') {
     return null;
   }
+  const labels = snapshotIndicatorLabels(insight, indicators, isNameRevealed);
   const resolveLabel = (indicatorId: string): string => {
-    const indicator = indicators.get(indicatorId);
-    return indicator ? privacyLabel(indicator, isNameRevealed) : indicatorId;
+    const index = insight.indicatorIds.indexOf(indicatorId);
+    return labels[index] ?? '#';
   };
   // The preserved chart kinds never consult entries; the empty list documents
   // that no current record can leak into the historical chart.

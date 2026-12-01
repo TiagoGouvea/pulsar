@@ -4,10 +4,11 @@ import clsx from 'clsx';
 import { useFirebase } from '@lib/firebase/context';
 import { useSavedInsights } from '@features/curation/useSavedInsights';
 import { savedAtLabel, timelineWindowLabel } from '@features/curation/timeline';
-import { snapshotHeadline, snapshotIndicatorLabels, snapshotSigil } from '@features/curation/history';
+import { snapshotHeadline, snapshotIndicatorLabels, snapshotSigil, snapshotText } from '@features/curation/history';
 import type { SavedInsight } from '@features/curation/types';
 import { useIndicators } from '@features/indicators/useIndicators';
 import { usePrivacyMode } from '@features/privacy/store';
+import { insightCategoryLabel } from '@features/insights/describe';
 import { MaterialIcon } from '@components/ui/MaterialIcon';
 import { HEADLINE_CLASS, KIND_ICON, KIND_TONE } from './presentation';
 import type { Indicator } from '@features/indicators/types';
@@ -43,7 +44,8 @@ function SavedInsightItem({
   const [isOpen, setOpen] = useState(false);
   const detailId = useId();
   const labels = snapshotIndicatorLabels(insight, indicatorsById, isNameRevealed);
-  const headline = snapshotHeadline(insight, labels);
+  const text = (value: string) => snapshotText(insight, indicatorsById, isNameRevealed, value);
+  const headline = insight.headlineTemplate ? snapshotHeadline(insight, labels) : text(insight.headline);
   const sigil = snapshotSigil(insight, labels);
   const tone = KIND_TONE[insight.type];
 
@@ -64,7 +66,7 @@ function SavedInsightItem({
             )}
           >
             <MaterialIcon name={KIND_ICON[insight.type]} size={16} />
-            {insight.category}
+            {!isNameRevealed && !insight.headlineTemplate && !insight.sigil ? insightCategoryLabel(insight.type) : text(insight.category)}
           </span>
         </div>
 
@@ -85,7 +87,7 @@ function SavedInsightItem({
           </span>
           <span className="flex items-center gap-1.5 min-w-0">
             <MaterialIcon name="dataset" size={15} className="shrink-0" />
-            <span className="truncate">{insight.basis}</span>
+            <span className="truncate">{text(insight.basis)}</span>
           </span>
         </div>
 
@@ -114,7 +116,7 @@ function SavedInsightItem({
                   tone
                 )}
               >
-                {insight.metric}
+                {text(insight.metric)}
               </span>
             )}
 
@@ -124,22 +126,22 @@ function SavedInsightItem({
                   key={`${line.label}-${index}`}
                   className="flex items-baseline justify-between gap-space-sm font-body-sm text-body-sm"
                 >
-                  <dt className="text-on-surface-variant min-w-0">{line.label}</dt>
-                  <dd className="text-on-surface text-right font-medium shrink-0 m-0">{line.value}</dd>
+                  <dt className="text-on-surface-variant min-w-0">{text(line.label)}</dt>
+                  <dd className="text-on-surface text-right font-medium shrink-0 m-0">{text(line.value)}</dd>
                 </div>
               ))}
             </dl>
 
             {insight.filtro && (
               <p className="font-body-sm text-body-sm text-on-surface-variant leading-snug">
-                <span className="font-semibold text-on-surface">Filtro:</span> {insight.filtro}
+                <span className="font-semibold text-on-surface">Filtro:</span> {text(insight.filtro)}
               </p>
             )}
             {insight.limitation && (
-              <p className="font-body-sm text-body-sm text-outline italic">{insight.limitation}</p>
+              <p className="font-body-sm text-body-sm text-outline italic">{text(insight.limitation)}</p>
             )}
             {insight.ressalva && (
-              <p className="font-body-sm text-body-sm text-outline italic">{insight.ressalva}</p>
+              <p className="font-body-sm text-body-sm text-outline italic">{text(insight.ressalva)}</p>
             )}
           </div>
         )}

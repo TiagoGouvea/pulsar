@@ -325,6 +325,44 @@ describe('saved conclusions timeline', () => {
     expect(items()[0]).not.toHaveTextContent('Conclusão da Alice.');
   });
 
+  it('keeps stored names out of details and accessible labels before indicators load and after reload', () => {
+    mocks.uid.current = 'alice';
+    const stored = snapshotOf(pairedInsight(), [factor, result], true);
+    const view = renderPage();
+    act(() => listeners.alice.onChange([stored]));
+    const assertPrivate = () => {
+      const item = items()[0];
+      fireEvent.click(within(item).getByRole('button', { name: /^Detalhes:/ }));
+      expect(item.textContent).not.toContain('Energia');
+      expect(item.textContent).not.toContain('Exercício');
+      expect(item.innerHTML).not.toContain('Energia');
+      expect(item.innerHTML).not.toContain('Exercício');
+      expect(item).toHaveTextContent('8/10');
+    };
+    assertPrivate();
+    view.unmount();
+    renderPage();
+    act(() => listeners.alice.onChange([stored]));
+    act(() => indicatorListener.onChange([{ ...factor, name: 'Treino novo', emoji: '🏃' }, { ...result, name: 'Disposição nova', emoji: '⚡' }]));
+    assertPrivate();
+    expect(items()[0].innerHTML).not.toContain('🏃');
+    expect(items()[0].innerHTML).not.toContain('⚡');
+  });
+
+  it('keeps numbers but not unidentifiable names in legacy portraits', () => {
+    mocks.uid.current = 'alice';
+    renderPage();
+    act(() => listeners.alice.onChange([snapshot({
+      type: 'dayPortrait', sigil: null, headline: 'Hoje Energia Secreta 8/10.',
+      headlineTemplate: undefined, evidenceJson: undefined,
+      detail: [{ label: 'Energia Secreta', value: '8/10' }]
+    })]));
+    const item = items()[0];
+    fireEvent.click(within(item).getByRole('button', { name: /^Detalhes:/ }));
+    expect(item.innerHTML).not.toContain('Energia Secreta');
+    expect(item).toHaveTextContent('8/10');
+  });
+
   it('renders the empty timeline without a session instead of failing', () => {
     mocks.uid.current = undefined;
     renderPage();

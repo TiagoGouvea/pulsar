@@ -57,6 +57,11 @@ function mergeIndicators(remote: Indicator[], optimistic: Indicator[]): Indicato
 }
 
 export const DashboardPage: React.FC = () => {
+  const { user } = useFirebase();
+  return <DashboardSession key={user?.uid ?? ''} />;
+};
+
+const DashboardSession: React.FC = () => {
   const { user, anonymous, isLoading } = useFirebase();
   const {
     indicators: remoteIndicators,
@@ -231,6 +236,11 @@ export const DashboardPage: React.FC = () => {
           </div>
         ) : likes.error ? null : likes.loading ? (
           <div role="status" className="font-body-sm text-body-sm text-on-surface-variant">Carregando…</div>
+        ) : insightsLoading ? (
+          <div role="status" aria-live="polite" className="flex flex-col gap-space-sm">
+            <span className="font-body-sm text-body-sm text-on-surface-variant">Carregando suas descobertas…</span>
+            <div aria-hidden="true" className="h-24 rounded-lg bg-surface-container-low animate-pulse" />
+          </div>
         ) : insightCards.length > 0 ? (
           <ul className="flex flex-col gap-space-sm">
             {insightCards.map((card) => {
@@ -242,11 +252,6 @@ export const DashboardPage: React.FC = () => {
               );
             })}
           </ul>
-        ) : insightsLoading ? (
-          <div role="status" aria-live="polite" className="flex flex-col gap-space-sm">
-            <span className="font-body-sm text-body-sm text-on-surface-variant">Carregando suas descobertas…</span>
-            <div aria-hidden="true" className="h-24 rounded-lg bg-surface-container-low animate-pulse" />
-          </div>
         ) : indicators.length === 0 ? (
           <p className="rounded-lg bg-surface-container-low px-space-md py-space-sm font-body-sm text-body-sm text-on-surface-variant">
             Crie seus primeiros indicadores para começar a descobrir padrões nos seus registros.

@@ -4,53 +4,40 @@ import type { Indicator } from './types';
 
 export interface IndicatorsState {
   indicators: Indicator[];
-  /** True until the first snapshot (or the cached copy) arrives. */
   loading: boolean;
-  /** Non-empty when the listener failed; cached indicators stay visible. */
   error: string;
-  /** Forces a new subscription cycle after a listener failure. */
   retry: () => void;
 }
 
-const INDICATOR_ERROR_MESSAGE =
-  'Não foi possível carregar seus indicadores. Verifique a conexão e tente novamente.';
+interface SessionState {
+  uid: string | undefined;
+  indicators: Indicator[];
+  loading: boolean;
+  error: string;
+}
 
-/**
- * Subscribes to the owner indicators. The first emission is synchronous
- * (local cache first), so `loading` only stays true while there is neither a
- * snapshot nor a cached copy. A listener failure never fabricates indicators:
- * the cached copy stays visible and the failure becomes an explicit `error`
- * that the caller can retry.
- */
+function initialState(uid: string | undefined): SessionState {
+  return { uid, indicators: [], loading: Boolean(uid), error: '' };
+}
+
 export function useIndicators(uid?: string): IndicatorsState {
-  const [indicators, setIndicators] = useState<Indicator[]>([]);
-  const [loading, setLoading] = useState(Boolean(uid));
-  const [error, setError] = useState('');
+  const [state, setState] = useState(() => initialState(uid));
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!uid) {
-      setIndicators([]);
-      setLoading(false);
-      setError('');
-      return;
-    }
-
-    setError('');
-    return subscribeIndicators(
-      uid,
-      (next) => {
-        setIndicators(next);
-        setLoading(false);
-      },
-      () => {
-        setLoading(false);
-        setError(INDICATOR_ERROR_MESSAGE);
-      }
-    );
+    let active = true;
+    setState(initialState(uid));
+    if (!uid) return () => { active = false; };
+    const unsubscribe = subscribeIndicators(uid, next => {
+      if (active) setState({ uid, indicators: next, loading: false, error: '' });
+    }, () => {
+      if (active) setState(previous => previous.uid === uid
+        ? { ...previous, loading: false, error: 'Não foi possível carregar seus indicadores. Verifique a conexão e tente novamente.' }
+        : previous);
+    });
+    return () => { active = false; unsubscribe(); };
   }, [uid, attempt]);
 
-  const retry = useCallback(() => setAttempt((current) => current + 1), []);
-
-  return { indicators, loading, error, retry };
+  const retry = useCallback(() => setAttempt(current => current + 1), []);
+  return { ...(state.uid === uid ? state : initialState(uid)), retry };
 }
