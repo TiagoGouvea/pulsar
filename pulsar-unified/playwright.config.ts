@@ -27,7 +27,7 @@ export default defineConfig({
       name: 'Mobile Safari',
       use: { ...devices['iPhone 15'] }
     }
-  ],
+  ].filter(project => !process.env.E2E_PROJECTS || process.env.E2E_PROJECTS.split(',').includes(project.name)),
 
   webServer: {
     command: `yarn dev --host 127.0.0.1 --port ${PORT} --strictPort`,

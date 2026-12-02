@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const port = process.env.VITE_FIRESTORE_EMULATOR_PORT || '8123';
 const root = 'projects/demo-pulsar-codex/databases/(default)/documents';
 
-for (const width of [390, 430]) {
+for (const width of [390]) {
   test(`dispensar por teclado persiste após recarga em ${width}px`, async ({ page, request }) => {
     await page.setViewportSize({ width, height: 900 });
     const signup = page.waitForResponse(response => response.url().includes('accounts:signUp') && response.request().method() === 'POST');

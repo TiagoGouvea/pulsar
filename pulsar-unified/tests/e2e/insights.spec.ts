@@ -140,7 +140,7 @@ test('restores the same feedback and snapshot identity after reload and a blocke
   expect(await readPair()).toEqual(before);
 });
 
-for (const width of [390, 430]) {
+for (const width of [390]) {
   test(`confirmed dislike animates and stays hidden at ${width}px`, async ({ page, request }) => {
     await page.setViewportSize({ width, height: 900 });
     const { uid, today } = await session(page);

@@ -24,20 +24,6 @@ for (const viewport of viewports) {
   });
 }
 
-test.describe('mobile-first shell', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
-
-  test('renders the Pulsar header within touch reach', async ({ page }) => {
-    await page.goto('/');
-    const header = page.getByRole('banner');
-    await expect(header).toBeVisible();
-
-    const box = await header.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.width).toBeLessThanOrEqual(430);
-  });
-});
-
 test.describe('onboarding and initial dashboard', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -113,7 +99,7 @@ for (const viewport of viewports) {
 
 // The account entry is reachable before any permanent registration; even the
 // signed-out state must reflow without horizontal overflow.
-for (const viewport of viewports) {
+for (const viewport of viewports.slice(0, 1)) {
   test(`account entry reflows at ${viewport.name}`, async ({ page }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto('/account');

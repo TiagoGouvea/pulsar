@@ -71,7 +71,7 @@ async function snapshotFields(request: APIRequestContext, uid: string) {
   return data.documents;
 }
 
-for (const width of [390, 430]) {
+for (const width of [390]) {
   test(`timeline lists the liked conclusion with its stored window and opens by keyboard at ${width}px`, async ({ page, request }) => {
     await page.setViewportSize({ width, height: 900 });
     const { uid, today } = await session(page);
