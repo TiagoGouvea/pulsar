@@ -1,15 +1,42 @@
 # Harness unified
 
+[Performance: campos, objetivos, fórmulas e limites da medição](docs/performance.md). Novos turnos Pi registram latências de conteúdo, tentativas HTTP, correlação por requisição e vazão por fase, sem chamadas adicionais a modelos.
+
 ## Relatórios por etapa
 
 - [Etapa 3 — Insights: entregas, modelos, custos, falhas e próximos ajustes](checkpoints/etapa-3/RELATORIO.md).
 - [Dados auditáveis do relatório da etapa 3](checkpoints/etapa-3/dados.json).
 
-## Etapa 4 — Curadoria: piloto pronto para o operador
+## Etapa 4 — Curadoria: continuação autorizada
+
+**ADRs aceitos:** [aplicação](../docs/adr/application/README.md) e [harness](docs/adr/README.md). Implementadores devem seguir os ADRs da aplicação; julgadores registram status e evidência por ADR, candidato e modelo. A régua é congelada no início da tarefa. Ao final, `aderencia-adrs-<tarefa>.md` apresenta a matriz e suas anotações; consulta local: `yarn harness adr-compliance curation-dislike`. [Funcionamento e estados](docs/avaliacao-de-adrs.md).
+
+[Markdown nos julgamentos e propostas de ADR](docs/adrs-propostas-pos-piloto.md): tarefas novas usam o pacote v2 com os documentos versionados da aplicação e fontes oficiais da tarefa, vinculados às evidências. As sugestões de ADR são coletadas na reflexão existente e permanecem propostas para decisão humana. Consulta local: `yarn harness adr-proposals curation-dislike`. Manifestos antigos continuam no pacote v1 para preservar os julgamentos já pagos.
+
+**Errata INC-4-022:** o preview antigo compartilhava o backend de B. O erro de salvar observado em A não pode ser atribuído ao modelo: A salvou e restaurou a curtida no reteste isolado. [Correção e evidências](../evaluations/4-curadoria/INCIDENTE-PREVIEW-COMPARTILHADO.md).
+
+**Estado atual (29/11):** persistência A e curtir B já foram aceitos. O operador autorizou somente a próxima entrega, `curation-dislike`, mantendo A/B e dois julgadores. Teto vigente US$ 12,6205; saldo disponível no momento da liberação US$ 4,00. As outras cinco tarefas continuam bloqueadas. [Autorização e comandos atuais](../evaluations/4-curadoria/CONTINUACAO-CURATION-DISLIKE.md).
+
+```bash
+nvm use
+yarn harness run curation-dislike
+```
+
+Este comando inicia modelos; somente o operador executa. Para interrupção dessa nova tarefa: `yarn harness resume curation-dislike`. Os registros abaixo descrevem a preparação e as revisões anteriores do piloto.
+
+[Custos por entrega e preservação dos resultados A/B](../evaluations/4-curadoria/CUSTOS-POR-TAREFA.md). [Comparação GLM × Terra nas duas entregas](../evaluations/4-curadoria/COMPARACAO-IMPLEMENTADORES-PILOTO.md).
+
+[Correção manual atual de curation-like B: evidências, atribuição e continuação](../evaluations/4-curadoria/INTERVENCAO-MANUAL-LIKE-B.md).
+
+[Parecer técnico atual: A recomendado para aceite em curation-storage](../evaluations/4-curadoria/PARECER-FINAL-STORAGE-A.md). Esta tarefa não exige avaliação visual; o humano decide sobre a integração após a recomendação do agente.
+
+[Decisões no terminal, limites por ator e comandos de continuação](docs/decisoes-no-terminal.md). O menu é automático em terminal interativo; scripts recebem os comandos equivalentes.
+
+[Blocos financeiros, pareceres reaproveitados e conciliação de custos](docs/blocos-financeiros-e-retomada.md). A proposta cobre o trabalho restante até o aceite ou esgotamento das correções; auxiliares não consomem o saldo obrigatório. `yarn harness reconcile --check` consulta a cobertura local e `yarn harness reconcile` busca comprovantes, sem iniciar modelos ou aumentar o teto.
 
 [Guia completo e comandos](docs/etapa-4-curadoria.md) · [Experimentos e decisões](docs/experimentos-proxima-etapa.md) · [Autorização de orçamento](stages/4-curadoria/budget.json).
 
-Plano ativo: oito tarefas, com piloto restrito a `curation-storage` e `curation-like`. A = GLM 5.3 via OpenRouter; B = Terra (`codex-mid`) via OpenAI direta, ambos no Pi. Julgadores: DeepSeek 1017 e Haiku 5.5. Teto combinado: **US$ 5**, incluindo auxiliares; execução bloqueada após as duas tarefas.
+Preparação original do plano de oito tarefas: piloto inicialmente restrito a `curation-storage` e `curation-like`. A = GLM 5.3 via OpenRouter; B = Terra (`codex-mid`) via OpenAI direta, ambos no Pi. Julgadores: DeepSeek 1017 e Haiku 5.5. Teto inicial combinado: **US$ 5**, incluindo auxiliares; aumentos posteriores são auditados. Consulte o teto operacional atual com `yarn harness costs`. A autorização atual de continuação está indicada acima; os valores deste parágrafo descrevem o início do piloto.
 
 ```sh
 nvm use
@@ -22,6 +49,46 @@ yarn harness run curation-storage
 
 Somente o último comando inicia inferência. Operador inicia o run; não há execução automática. Para interrupção da tarefa iniciada: `yarn harness resume curation-storage`. Custos ativos: `yarn harness costs`; histórico preservado: `yarn harness costs 3-insights`. Configuração e plano anteriores: `stages/3-insights/`. Os comandos e referências abaixo documentam a etapa 3; para a etapa 4, use o guia acima.
 
+Atualização de 28/11: Haiku agora tem limite individual de US$ 0,20 por julgamento; o teto total da etapa continua em US$ 5. A rodada inicial passa a reservar US$ 2,10 por tarefa. Os valores de US$ 0,10/US$ 2,00 no guia fixado como fonte do ensaio registram a configuração inicial; `--check` usa a configuração vigente. O piloto pausa após duas tarefas para medir resultados; não concede outra verba de US$ 5 às tarefas seguintes. [Incidente e retomada](../evaluations/4-curadoria/PROBLEMAS.md).
+
+A persistência de A recebeu uma [correção local documentada](../evaluations/4-curadoria/INTERVENCAO-MANUAL-STORAGE-A.md), autorizada pelo operador. A versão corrigida deve ser avaliada como entrega com intervenção manual; o histórico original do GLM permanece preservado. Os comandos atuais para aprovação dos testes e reavaliação estão nesse registro.
+
+A continuação atual é a [segunda correção manual de A](../evaluations/4-curadoria/INTERVENCAO-MANUAL-STORAGE-A-2.md). `review` reavalia um commit manual limpo usando gates e julgadores, sem implementador. O direcionamento fica em `revisao-manual-<tarefa>-<candidato>.md`; o formulário humano anterior e os pareceres antigos permanecem preservados. `revise` continua solicitando uma implementação por modelo quando o feedback cria um pedido novo.
+
+```sh
+# Conferir a reserva, sem modelos:
+yarn harness review curation-storage A --check
+# Repetir somente os gates locais, sem modelos:
+yarn harness review curation-storage A --gates-only
+# Operador autoriza os julgadores da correção manual:
+yarn harness review curation-storage A
+```
+
+## Execução por agentes e scripts
+
+Antes de iniciar modelos, o harness verifica as portas dos testes. Encerre previews/emuladores anteriores com Ctrl+C. Portas ocupadas geram bloqueio de ambiente, sem correção paga; `resume` revalida a falha de infraestrutura antes de recodificar. [Incidente, ajuste e retomada de curation-like](../evaluations/4-curadoria/INCIDENTE-PORTAS-CURATION-LIKE.md).
+
+Use `--non-interactive` em `run`, `resume`, `revise` ou `review` para desabilitar menus e perguntas, mesmo quando a ferramenta do agente fornece um terminal interativo.
+
+Após `--gates-only`, se ainda faltar implementar outro candidato, o final mostra a reserva restante e o saldo. Se houver diferença, pede a decisão do operador e imprime `budget add` com o valor exato antes do comando de retomada. `resume --check` consulta esse planejamento sem modelos; candidatos já validados são reaproveitados.
+
+| Comando | Uso |
+|---|---|
+| `yarn harness run <taskId> --non-interactive` | Iniciar a tarefa sem perguntas interativas. |
+| `yarn harness resume <taskId> --non-interactive` | Retomar sem perguntas interativas. |
+| `yarn harness revise <taskId> <A|B> --non-interactive` | Processar uma revisão por modelo sem menus. |
+| `yarn harness review <taskId> <A|B> --non-interactive` | Reavaliar uma correção manual sem menus. |
+
+Substitua os parâmetros entre `<...>` pela tarefa e pelo candidato. Em bloqueios conhecidos, o harness salva o estado, imprime a causa e os comandos de continuação e encerra com código 1. O agente deve analisar o resultado e seguir dentro da autorização recebida. A flag não aprova testes, não aumenta limites e não transforma uma execução produtiva em consulta gratuita.
+
+Para consultar a reserva sem chamar modelos, combine com `--check`:
+
+```sh
+yarn harness run curation-like --check --non-interactive
+```
+
+Sem TTY, a interação já é desativada automaticamente; a flag torna essa escolha explícita. `budget`, `limits` e `approve-tests` são comandos diretos e não precisam dela. [Detalhes dos bloqueios e decisões](docs/decisoes-no-terminal.md#execução-por-agentes).
+
 ## Avaliação manual de A e B com histórico
 
 Pare os servidores/emuladores iniciados anteriormente com Ctrl+C. Na pasta do harness:
@@ -31,8 +98,8 @@ nvm use
 yarn harness preview
 ```
 
-O comando abre A em http://127.0.0.1:3124 e B em http://127.0.0.1:3123, com um único
-conjunto de emuladores locais e Node 22 para as aplicações. Não executa modelos nem
+O comando abre A em http://127.0.0.1:3124 e B em http://127.0.0.1:3123, com projetos e conjuntos de emuladores separados por candidato, cada um usando suas
+próprias regras e funções, e Node 22 para as aplicações. Não executa modelos nem
 altera arquivos fonte dos candidatos. Se uma porta já estiver ocupada, não encerra
 servidores alheios: informa para parar a execução anterior.
 
@@ -43,14 +110,16 @@ uma, criando os dois usuários locais. Em outro terminal, na pasta do harness:
 yarn harness demo-seed --all-local-users
 ```
 
-A carga atinge **todos os usuários desse Auth local**, com os mesmos quatro indicadores
+A carga atinge **os usuários de cada Auth local ativo**, com os mesmos quatro indicadores
 `Exercício`, `Sono`, `Energia` e `Foco`, e 112 registros cobrindo
 28 dias. São dados fictícios com padrões de associação e melhora nos últimos sete dias.
 No motor B, o conjunto gerou duas tendências, duas associações e um resumo factual.
 Não é necessário esperar dias nem alterar a data do computador. A pode não exibir os
 insights: isso faz parte do resultado a avaliar, e A continua inelegível no julgamento.
 
-O comando só usa loopback nas portas 9124/8123 e o projeto `demo-pulsar-codex`. Não apaga
+O comando só usa destinos loopback autorizados pelo preview ativo. B usa Auth/Firestore
+9124/8123 e projeto demo-pulsar-codex; A usa 19124/18123 e demo-pulsar-codex-a. A cópia
+diagnóstica também possui backend próprio. O seed confirma os destinos por candidato. Não apaga
 indicadores/registros pessoais: repõe apenas documentos com IDs próprios `harness-demo-*`.
 Repetir a carga no mesmo dia restaura os mesmos dados demonstrativos. A referência usada
 fica registrada em `.harness/preview`. Ao encerrar os emuladores, os dados são temporários;
@@ -265,10 +334,65 @@ Se o julgador concluiu mas sua resposta falhou na leitura do JSON, execute
 `yarn harness revise statistics B --recover-only`. Esse modo não chama modelos nem
 faz reservas. Respostas brutas são salvas antes de interpretar e respostas antigas
 podem ser recuperadas dos artefatos de chamadas concluídas, apenas se o pedido,
-modelo e ator forem idênticos. A correção local permite somente o caso conhecido
-de fechamento ausente do último candidato antes de preference; não inventa campos
-ou achados. O original e os hashes da reparação ficam preservados. Outros erros
-continuam bloqueados sem refazer automaticamente uma chamada paga.
+modelo e ator forem idênticos. O `json-llm-repair` (0.1.5) é a primeira tentativa
+local para JSON inválido ou incompatível com o contrato, sem chamadas pagas.
+O harness valida o resultado com seu próprio schema e confere a preservação dos
+campos e valores. Os reparos específicos anteriores permanecem como fallback;
+nenhuma reprovação ou evidência pode ser apagada para aceitar um resultado.
+
+O tratamento automático também cobre `preference` e `reason` deslocados para os
+candidatos. Para vários candidatos, exige preferência explícita idêntica, IDs
+únicos e justificativas completas; conserva cada justificativa identificada pelo
+candidato. Pode combinar esse ajuste estrutural com um reparo de sintaxe da
+biblioteca somente quando todos os valores literais forem preservados. Conflitos,
+campos ausentes e conteúdo incompleto continuam bloqueados. A recuperação é local,
+sem nova chamada ou reserva, e mantém achados e avaliações de ADR. O terminal
+distingue formato recuperado pelo harness de caso ainda bloqueado; limitações da
+biblioteca continuam registradas no índice para análise do mantenedor.
+
+Cada tentativa preserva versão da biblioteca, modelo, papel, tarefa, chamada,
+resposta original, saída do parser e erros em
+`.harness/runs/<etapa>/json-repair/cases/<caseId>.json`, com permissão 0600.
+O índice `.harness/runs/<etapa>/json-repair/unresolved.json` reúne os casos
+não resolvidos pela biblioteca, inclusive quando um fallback do harness os resolve.
+`parse_failed` identifica erro do parser; `schema_invalid`, falha de contrato;
+`unsafe`, resultado que não preserva o conteúdo. `harnessStatus` informa se a
+execução continuou por fallback ou permaneceu bloqueada. Os eventos
+`llm_json.repair_resolved` e `llm_json.repair_unresolved` apontam para esses casos.
+Retomar o mesmo caso não duplica o registro; originais e custos são preservados.
+Esses arquivos são privados e não são enviados automaticamente a nenhum serviço.
+
+## Percentuais de escopo e tempos medidos
+
+Na distribuição de novas tarefas, definir `weightPercent` inteiro e positivo em
+cada tarefa do plano. Os pesos da etapa devem somar 100%; `yarn harness plan-check`
+confere essa distribuição. Peso representa escopo relativo e não previsão de
+tempo, custo ou percentual declarado pelo modelo. O progresso soma somente os
+pesos das tarefas aceitas, sem creditar parcialmente uma implementação ainda em revisão.
+
+O `status` e o começo/final de execução mostram o escopo aceito. Planos antigos
+sem pesos permanecem legíveis com divisão igual, identificada como legada.
+Para não alterar o plano já fixado da etapa 4, a distribuição está em
+[task-weights.json](stages/4-curadoria/task-weights.json). É uma atribuição durante
+a etapa: os 25% da persistência substituem a divisão igual anterior de 12,5%,
+sem representar trabalho novo concluído nem mudar prompts ou critérios do benchmark.
+
+```sh
+yarn harness status
+yarn harness timings
+yarn harness timings 4-curadoria --json
+```
+
+`timings` é uma consulta local e não chama modelos, faz reservas ou inicia uma
+retomada. Os percentuais usam sessões instrumentadas e gates externos, com
+sobreposições descontadas: testes dentro de ferramentas não entram novamente
+como gates. A saída informa cobertura, requisições interrompidas e limitações.
+Tempo de requisição inclui rede, espera e geração; não é uma medida isolada do
+processamento interno do modelo. Intervalos fora das medições não são atribuídos
+automaticamente ao humano. Classificação de ferramentas e detalhes de rede não
+podem ser reconstruídos com precisão nos logs antigos sem esses campos.
+
+O retrato parcial está em [tempos-parciais.json](../evaluations/4-curadoria/tempos-parciais.json).
 
 ## Concluir dashboard após o aceite de statistics
 
@@ -430,3 +554,14 @@ já registrada. Não adiciona créditos ao OpenRouter.
 ## Próxima etapa: modelos e hipóteses
 
 Veja [experimentos e decisões](docs/experimentos-proxima-etapa.md): GLM versus Terra e Gemini, famílias dos julgadores, tempo extensível, telemetria e decomposição antes do run. Execute `yarn harness plan-check` para a checagem local de tamanho. O plano atual contém a etapa 3 encerrada; não foi substituído.
+
+## Rebase de candidato (02/12/2026)
+
+Quando outra tarefa foi aceita depois da base de um candidato aprovado nos gates, o `accept` recusa ("Aplicação mudou desde os gates"). Em vez de refazer a tarefa:
+
+```bash
+yarn harness rebase <taskId> <A|B>          # replica o candidato sobre o código atual e roda os 5 gates; sem modelos
+yarn harness accept <taskId> <A|B> --rebased [--override-judges]
+```
+
+O rebase usa uma worktree nova (`<tarefa>-<candidato>-rebased-<head>`), para em caso de conflito sem integrar nada e registra `candidate.rebased` e `tasks/<tarefa>/rebases/`. Os julgamentos continuam sendo os da revisão original; a integração rebaseada é registrada no evento `task.accepted`.

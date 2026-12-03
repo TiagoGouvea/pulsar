@@ -7,10 +7,10 @@
   "models": {
     "coder-a": {
       "adapter": "pi",
-      "provider": "openrouter",
-      "credentialEnv": "OPENROUTER_API_KEY",
       "modelId": "z-ai/glm-5.3",
       "family": "zhipu",
+      "provider": "openrouter",
+      "credentialEnv": "OPENROUTER_API_KEY",
       "reservationMicros": "700000",
       "timeoutMinutes": 30,
       "thinkingLevel": "high",
@@ -18,21 +18,22 @@
     },
     "coder-b": {
       "adapter": "pi",
-      "provider": "openai",
-      "credentialEnv": "OPENAI_API_KEY",
       "modelId": "gpt-6.1-terra",
       "family": "openai",
+      "provider": "openai",
+      "credentialEnv": "OPENAI_API_KEY",
       "reservationMicros": "700000",
       "timeoutMinutes": 30,
       "thinkingLevel": "medium",
-      "maxOutputTokens": 8192
+      "maxOutputTokens": 8192,
+      "reflection": false
     },
     "judge-a": {
       "adapter": "pi",
-      "provider": "openrouter",
-      "credentialEnv": "OPENROUTER_API_KEY",
       "modelId": "deepseek/deepseek-v4.1-flash-1017",
       "family": "deepseek",
+      "provider": "openrouter",
+      "credentialEnv": "OPENROUTER_API_KEY",
       "reservationMicros": "100000",
       "timeoutMinutes": 5,
       "thinkingLevel": "off",
@@ -40,13 +41,35 @@
     },
     "judge-b": {
       "adapter": "pi",
-      "provider": "openrouter",
-      "credentialEnv": "OPENROUTER_API_KEY",
       "modelId": "anthropic/claude-haiku-5.5",
       "family": "anthropic",
-      "reservationMicros": "100000",
+      "provider": "openrouter",
+      "credentialEnv": "OPENROUTER_API_KEY",
+      "reservationMicros": "200000",
       "timeoutMinutes": 5,
       "thinkingLevel": "off",
+      "maxOutputTokens": 8192
+    },
+    "coder-neon": {
+      "adapter": "pi",
+      "modelId": "gemini-4-neon",
+      "family": "google",
+      "provider": "google",
+      "credentialEnv": "GEMINI_API_KEY",
+      "reservationMicros": "1500000",
+      "timeoutMinutes": 30,
+      "thinkingLevel": "medium",
+      "maxOutputTokens": 8192
+    },
+    "judge-gemini": {
+      "adapter": "pi",
+      "modelId": "gemini-3.8-flash",
+      "family": "google",
+      "provider": "google",
+      "credentialEnv": "GEMINI_API_KEY",
+      "reservationMicros": "300000",
+      "timeoutMinutes": 5,
+      "thinkingLevel": "low",
       "maxOutputTokens": 8192
     }
   },
@@ -54,25 +77,82 @@
     "implementer": {
       "mode": "compare",
       "models": [
-        "coder-a",
+        "coder-neon",
         "coder-b"
       ],
       "judges": [
         "judge-a",
-        "judge-b"
+        "judge-gemini"
       ],
-      "humanEvaluation": true
+      "humanEvaluation": true,
+      "sameFamilyJudges": [
+        "judge-gemini"
+      ]
     }
   },
   "budget": {
-    "limitMicros": "5000000"
+    "limitMicros": "28512823"
   },
   "environmentFile": "../harness-codex/.env",
   "execution": {
     "allowedTaskIds": [
       "curation-storage",
-      "curation-like"
+      "curation-like",
+      "curation-dislike",
+      "curation-dedup",
+      "curation-timeline",
+      "curation-history",
+      "curation-privacy",
+      "curation-integration"
     ],
-    "label": "Piloto etapa 4: duas tarefas, US$ 5 no total"
+    "label": "Etapa 4: tarefas 7 e 8 liberadas em versão mínima (scope-reduction.json)"
+  },
+  "corrections": {
+    "reservationMicros": "250000",
+    "timeoutMinutes": 10,
+    "models": {},
+    "roles": {},
+    "overrides": {
+      "human-revision": {
+        "coder-b": {
+          "reservationMicros": "400000"
+        }
+      }
+    }
+  },
+  "contractGates": [
+    {
+      "id": "curation-repository",
+      "tasks": [
+        "curation-storage",
+        "curation-like"
+      ],
+      "requiredPaths": [
+        "tests/rules/curation-repository.integration.spec.ts"
+      ],
+      "command": [
+        "yarn",
+        "firebase",
+        "emulators:exec",
+        "--config",
+        "firebase.test.json",
+        "--project",
+        "demo-pulsar-codex",
+        "--only",
+        "firestore",
+        "yarn test:rules:run tests/rules/curation-repository.integration.spec.ts"
+      ]
+    }
+  ],
+  "adrs": {
+    "applicationDirectory": "../docs/adr/application"
+  },
+  "e2e": {
+    "quickProjects": [
+      "Mobile Chrome"
+    ],
+    "fullOnTasks": [
+      "curation-integration"
+    ]
   }
 }

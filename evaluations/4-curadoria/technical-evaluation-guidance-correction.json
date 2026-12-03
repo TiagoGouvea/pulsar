@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "taskId": "curation-storage",
+  "countsBefore": {
+    "calls": 16,
+    "reservations": 28
+  },
+  "countsAfter": {
+    "calls": 16,
+    "reservations": 28
+  },
+  "comparisonUnchanged": true,
+  "comparisonSha256": "e99fbae73c66e1e1273354096fd0c9d5662b0b032d81a2906382bfa90e028581",
+  "integrationExecuted": false,
+  "actor": "orchestrator-manual",
+  "recommendation": "A with documented manual intervention",
+  "validation": {
+    "harnessTestsPassed": 131,
+    "checks": [
+      "typecheck",
+      "lint",
+      "test",
+      "build"
+    ]
+  }
+}

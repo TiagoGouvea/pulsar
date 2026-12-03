@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "taskId": "curation-like",
+  "before": {
+    "calls": 19,
+    "reservations": 33
+  },
+  "after": {
+    "calls": 19,
+    "reservations": 33
+  },
+  "plan": {
+    "affordable": false,
+    "requiredMicros": "1300000",
+    "availableMicros": "800000",
+    "additionalMicros": "500000",
+    "proposedLimitMicros": "7050000"
+  },
+  "message": "Falta implementar B e executar 2 julgamentos. Os candidatos já validados serão reaproveitados.\ncandidato B · gpt-6.1-terra: reserva US$ 0.80, incluindo margem auxiliar.\njulgador · deepseek/deepseek-v4.1-flash-1017: reserva US$ 0.20, incluindo margem auxiliar.\njulgador · anthropic/claude-haiku-5.5: reserva US$ 0.30, incluindo margem auxiliar.\nReserva planejada restante: US$ 1.30 · disponível: US$ 0.80 · adicional necessário: US$ 0.50.\nTeto atual da etapa: US$ 6.55 · novo teto proposto: US$ 7.05.\nA reserva inclui reflexões/recuperação; não é previsão de cobrança nem inclui correções extras.\n\n👤 Você precisa decidir se autoriza acrescentar US$ 0.50 ao teto. Se concordar, execute os dois comandos abaixo; o segundo inicia chamadas a modelos:\nyarn harness budget add 0.50\nCI=1 yarn harness resume curation-like\n\n👤 Se não quiser autorizar agora, pode encerrar. O trabalho está salvo; nada continuará sozinho.",
+  "automaticBudgetChange": false,
+  "additionalModelCalls": 0,
+  "configSha256": "c916848636d58c4e6e869fcc0717bbdabd53627a1638be6742ca6d3ac92b2b63",
+  "validation": {
+    "suiteTestsPassed": 138,
+    "finalTargetedTestsPassed": 4,
+    "checks": [
+      "typecheck",
+      "lint",
+      "test",
+      "build",
+      "real-cli-check"
+    ]
+  }
+}

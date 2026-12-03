@@ -1,0 +1,57 @@
+{
+  "callId": "c336e665-bc83-4fad-9d2a-8f6114d1ef32",
+  "before": {
+    "calls": 24,
+    "reservations": 42,
+    "resultSha256": "dc7e90b07d03df2dc4e7422dfdc42611198779bcec6945ffce01cb4c35f6c868",
+    "configSha256": "b4fc02ef1fd9665da1b378d4463e490043e94c55161e17f238420d7f2ed719f3"
+  },
+  "after": {
+    "calls": 24,
+    "reservations": 42,
+    "resultSha256": "dc7e90b07d03df2dc4e7422dfdc42611198779bcec6945ffce01cb4c35f6c868",
+    "configSha256": "b4fc02ef1fd9665da1b378d4463e490043e94c55161e17f238420d7f2ed719f3"
+  },
+  "repairEvents": [
+    {
+      "schemaVersion": 1,
+      "sequence": 989,
+      "eventId": "fe0b16b1-ff58-4006-a00a-e24f0d3e6522",
+      "operationId": "2cd303be-77f1-4325-b2e0-67bab7c93e25",
+      "at": "2026-11-29T11:50:57.441Z",
+      "type": "judge.response_format_repaired",
+      "payload": {
+        "taskId": "curation-like",
+        "alias": "judge-a",
+        "callId": "c336e665-bc83-4fad-9d2a-8f6114d1ef32",
+        "kind": "remove-trailing-commas",
+        "removedCommaOffsets": [
+          2963,
+          5727
+        ],
+        "originalSha256": "5d03b92df183e91d1329f033b46524fb99b0dcdd6d243e762a1dec2e48aaeb08",
+        "repairedSha256": "de6d67da9577945e4e5c83a47ade932daaa0a60186c5445ed6bb605db628b68e"
+      }
+    }
+  ],
+  "recoveryExitCode": 1,
+  "remaining": "Haiku has no completed response for this exact request; offline replay stops without inference.",
+  "allFieldsPreserved": true,
+  "findingsPreserved": 10,
+  "availableMicrosAfter": "200000",
+  "haikuPrimaryReservationMicros": "200000",
+  "validation": {
+    "additionalInferenceCalls": 0,
+    "additionalReservations": 0,
+    "rawResultUnchanged": true,
+    "configurationUnchanged": true,
+    "focusedTestsPassed": 11,
+    "harnessTestsPassed": 140,
+    "typecheck": "passed",
+    "lint": "passed",
+    "build": "passed",
+    "allVerdictFieldsPreserved": true,
+    "initialSandboxPortFailures": 2,
+    "portTestsPassedWithLocalListenPermission": true
+  }
+}

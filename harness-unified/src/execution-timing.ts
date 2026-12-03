@@ -13,11 +13,12 @@ export class ExecutionTiming {
   private phase = "setup";
   private readonly phases: { phase: string; durationMs: number }[] = [];
   private readonly gaps: number[] = [];
-  private readonly active = new Map<string, { name: string; start: number; signature: string }>();
+  private readonly active = new Map<string, { name: string; start: number; signature: string; phase: string; requestId: string | null; category: string }>();
   private readonly seen = new Set<string>();
-  private readonly tools: { name: string; durationMs: number; failed: boolean; phase: string; startMs: number; endMs: number; incomplete: boolean }[] = [];
-  private readonly requests: { startMs: number; durationMs: number; firstEventMs: number | null; phase: string; stopReason: unknown; incomplete: boolean }[] = [];
-  private request: { start: number; first: number | null; phase: string } | undefined;
+  private readonly tools: { name: string; durationMs: number; failed: boolean; phase: string; requestId: string | null; category: string; startMs: number; endMs: number; incomplete: boolean }[] = [];
+  private readonly requests: { requestId: string | null; startMs: number; durationMs: number; firstEventMs: number | null; phase: string; stopReason: unknown; incomplete: boolean }[] = [];
+  private request: { requestId: string | null; start: number; first: number | null; phase: string } | undefined;
+  private lastRequestId: string | null = null;
   private extensions = 0;
   private deadline: number;
   private extensionCheck: Record<string, unknown> | undefined;
@@ -33,15 +34,16 @@ export class ExecutionTiming {
     this.phase = phase; this.phaseStart = now;
   }
 
-  startRequest(): void {
+  startRequest(requestId: string | null = null): void {
     this.closeRequest("superseded", true);
-    this.request = { start: this.clock(), first: null, phase: this.phase };
+    this.lastRequestId = requestId;
+    this.request = { requestId, start: this.clock(), first: null, phase: this.phase };
   }
 
   private closeRequest(stopReason: unknown, incomplete = false): void {
     if (!this.request) return;
     const now = this.clock();
-    this.requests.push({ startMs: this.request.start - this.start, durationMs: now - this.request.start, firstEventMs: this.request.first === null ? null : this.request.first - this.request.start, phase: this.request.phase, stopReason, incomplete });
+    this.requests.push({ requestId: this.request.requestId, startMs: this.request.start - this.start, durationMs: now - this.request.start, firstEventMs: this.request.first === null ? null : this.request.first - this.request.start, phase: this.request.phase, stopReason, incomplete });
     this.request = undefined;
   }
 
@@ -53,19 +55,19 @@ export class ExecutionTiming {
     const meaningful = type.startsWith("tool_execution_") || type === "message_start" || type === "message_update" || (type === "message_end" && message.role === "assistant") || type === "item.started" || type === "item.completed";
     if (!meaningful) return;
     this.gaps.push(now - this.lastEvent); this.lastEvent = now;
-    if (this.request && (type === "message_start" || type === "message_start" || type === "message_update" || type === "message_end") && this.request.first === null) this.request.first = now;
+    if (this.request && (type === "message_start" || type === "message_update" || type === "message_end") && this.request.first === null) this.request.first = now;
     if (type === "message_end" && message.role === "assistant") this.closeRequest(message.stopReason ?? null);
     const codexTool = ["command_execution", "file_change", "mcp_tool_call"].includes(String(item.type));
     const starting = type === "tool_execution_start" || (type === "item.started" && codexTool);
     const ending = type === "tool_execution_end" || (type === "item.completed" && codexTool);
     const rawId = event.toolCallId ?? item.id;
     const id = typeof rawId === "string" ? rawId : "unknown";
-    if (starting) this.active.set(id, { name: String(event.toolName ?? item.type), start: now, signature: JSON.stringify(event.args ?? item.command ?? item.changes ?? {}) });
+    if (starting) this.active.set(id, { phase: this.phase, requestId: this.lastRequestId, category: ["read", "grep", "find", "ls"].includes(String(event.toolName)) ? "read" : ["edit", "write"].includes(String(event.toolName)) || item.type === "file_change" ? "mutation" : /test|vitest|playwright|tsc|eslint|build/i.test(JSON.stringify(event.args ?? item.command ?? {})) ? "validation" : "other", name: String(event.toolName ?? item.type), start: now, signature: JSON.stringify(event.args ?? item.command ?? item.changes ?? {}) });
     if (ending) {
       const tool = this.active.get(id);
       const name = tool?.name ?? String(event.toolName ?? item.type);
       const failed = event.isError === true || item.status === "failed" || (typeof item.exit_code === "number" && item.exit_code !== 0);
-      if (tool) this.tools.push({ name, durationMs: now - tool.start, failed, phase: this.phase, startMs: tool.start - this.start, endMs: now - this.start, incomplete: false });
+      if (tool) this.tools.push({ name, durationMs: now - tool.start, failed, phase: tool.phase, requestId: tool.requestId, category: tool.category, startMs: tool.start - this.start, endMs: now - this.start, incomplete: false });
       this.active.delete(id);
       // Successful, distinct mutations are a bounded proxy for progress, not proof of correctness.
       const validation = name === "bash" && /test|vitest|playwright|tsc|eslint|build/i.test(tool?.signature ?? "");
@@ -90,11 +92,11 @@ export class ExecutionTiming {
 
   snapshot() {
     const now = this.clock();
-    const tools = [...this.tools, ...[...this.active.values()].map(tool => ({ name: tool.name, durationMs: now - tool.start, failed: false, phase: this.phase, startMs: tool.start - this.start, endMs: now - this.start, incomplete: true }))];
+    const tools = [...this.tools, ...[...this.active.values()].map(tool => ({ name: tool.name, durationMs: now - tool.start, failed: false, phase: tool.phase, requestId: tool.requestId, category: tool.category, startMs: tool.start - this.start, endMs: now - this.start, incomplete: true }))];
     const intervals = tools.map(tool => [tool.startMs, tool.endMs] as const).sort((a, b) => a[0] - b[0]);
     let toolWallMs = 0; let end = 0;
     for (const [from, to] of intervals) { toolWallMs += Math.max(0, to - Math.max(from, end)); end = Math.max(end, to); }
-    const requests = [...this.requests, ...(this.request ? [{ startMs: this.request.start - this.start, durationMs: now - this.request.start, firstEventMs: this.request.first === null ? null : this.request.first - this.request.start, phase: this.request.phase, stopReason: null, incomplete: true }] : [])];
+    const requests = [...this.requests, ...(this.request ? [{ requestId: this.request.requestId, startMs: this.request.start - this.start, durationMs: now - this.request.start, firstEventMs: this.request.first === null ? null : this.request.first - this.request.start, phase: this.request.phase, stopReason: null, incomplete: true }] : [])];
     return { schemaVersion: 1, policy: TIME_POLICY, totalMs: now - this.start, normalLimitMs: this.normalMs, effectiveLimitMs: this.deadline, extensions: this.extensions, extensionCheck: this.extensionCheck ?? null, idleMs: now - this.lastEvent,
       phases: [...this.phases, { phase: this.phase, durationMs: now - this.phaseStart }], requests, tools,
       toolWallMs, toolSummedMs: tools.reduce((sum, tool) => sum + tool.durationMs, 0),

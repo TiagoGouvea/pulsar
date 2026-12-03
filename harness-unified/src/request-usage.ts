@@ -1,5 +1,6 @@
 import path from "node:path";
 import { appendFileSync } from "node:fs";
+import type { RequestCorrelation } from "./request-performance.js";
 import type { EventStore } from "./state/store.js";
 
 const record = (value: unknown): Record<string, unknown> => value !== null && typeof value === "object" ? value as Record<string, unknown> : {};
@@ -11,7 +12,7 @@ export class RequestUsageRecorder {
   private readonly ids = new Set<string>();
   constructor(private readonly store: EventStore, private readonly artifact: string, private readonly context: { callId: string; taskId: string; alias: string; role: string; provider: string; modelId: string }) {}
 
-  event(event: unknown, phase: string) {
+  event(event: unknown, phase: string, correlation?: RequestCorrelation) {
     const e = record(event);
     const message = record(e.message);
     if (e.type !== "message_end" || message.role !== "assistant" || !message.usage || this.seen.has(message)) return;
@@ -20,7 +21,7 @@ export class RequestUsageRecorder {
     if (responseId && this.ids.has(responseId)) return;
     if (responseId) this.ids.add(responseId);
     const usage = record(message.usage);
-    const payload = { ...this.context, phase, responseId, responseModel: typeof message.responseModel === "string" ? message.responseModel : null,
+    const payload = { ...this.context, schemaVersion: 2, requestId: correlation?.requestId ?? null, attemptId: correlation?.attemptId ?? null, ...(correlation?.generationId ? { generationId: correlation.generationId } : {}), phase, responseId, responseModel: typeof message.responseModel === "string" ? message.responseModel : null,
       stopReason: message.stopReason, durationMs: number(message.durationMs),
       tokens: Object.fromEntries(["input", "output", "cacheRead", "cacheWrite", "reasoning", "totalTokens"].map(key => [key, number(usage[key])])),
       estimatedCostUsd: number(record(usage.cost).total), costStatus: "estimated", at: new Date().toISOString() };

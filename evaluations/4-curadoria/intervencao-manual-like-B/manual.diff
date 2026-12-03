@@ -1,0 +1,340 @@
+diff --git a/pulsar-unified/firestore.rules b/pulsar-unified/firestore.rules
+index 7c1a5e2..e933088 100644
+--- a/pulsar-unified/firestore.rules
++++ b/pulsar-unified/firestore.rules
+@@ -525,13 +525,14 @@ service cloud.firestore {
+     }
+ 
+     function isValidFeedbackFields(data) {
+-      return data.keys().size() == 4
+-        && data.keys().hasOnly(feedbackKeys())
+-        && isNonEmptyStringAtMost(data.hypothesisKey, 256)
++      // Access every required field below; the allowlist rejects extra keys.
++      // Regex calls enforce string types without redundant helper traversals.
++      return data.keys().hasOnly(feedbackKeys())
++        && data.hypothesisKey.size() <= 256
+         && data.hypothesisKey.matches('portrait:day|comparison:[^:#/]+|presence:[^:#/]+|distribution:[^:#/]+|trend:[^:#/]+|association:[^:#/]+:[^:#/]+')
+-        && isNonEmptyStringAtMost(data.evidenceVersion, 256)
+-        && isStringIn(data.action, ['liked', 'disliked'])
+-        && isTimestamp(data.createdAt);
++        && data.evidenceVersion.matches('(?s).+') && data.evidenceVersion.size() <= 256
++        && data.action.matches('liked|disliked')
++        && data.createdAt is timestamp;
+     }
+ 
+     match /users/{uid}/insightFeedback/{feedbackId} {
+@@ -588,37 +589,30 @@ service cloud.firestore {
+       ];
+     }
+ 
+-    function isValidSavedInsightDetailLine(line) {
+-      let label = line.label;
+-      let value = line.value;
+-      return line.keys().size() == 2
+-        && (label.matches('(?s)([\\x{0000}-\\x{ffff}]{1,80}|[\\x{10000}-\\x{10ffff}]{1,40})')
+-          || (label.matches('(?s).+') && label.size() <= 80))
+-        && (value.matches('(?s)([\\x{0000}-\\x{ffff}]{1,120}|[\\x{10000}-\\x{10ffff}]{1,60})')
+-          || (value.matches('(?s).+') && value.size() <= 120));
+-    }
+-
+-    // Check only supplied lines. Full groups avoid sixteen separate count
+-    // guards for the largest payload, preserving the rules expression budget.
+-    function validDetailGroup(lines, count, start) {
+-      return count <= start || (count >= start + 4
+-        ? (isValidSavedInsightDetailLine(lines[start])
+-          && isValidSavedInsightDetailLine(lines[start + 1])
+-          && isValidSavedInsightDetailLine(lines[start + 2])
+-          && isValidSavedInsightDetailLine(lines[start + 3]))
+-        : (isValidSavedInsightDetailLine(lines[start])
+-          && (count <= start + 1 || isValidSavedInsightDetailLine(lines[start + 1]))
+-          && (count <= start + 2 || isValidSavedInsightDetailLine(lines[start + 2]))));
++    function isValidSavedInsightDetailPair(first, second) {
++      // Field access requires both keys; the allowlist rejects any extra key.
++      return first.keys().hasOnly(['label', 'value'])
++        && first.label.matches('(?s).+') && first.label.size() <= 80
++        && first.value.matches('(?s).+') && first.value.size() <= 120
++        && second.keys().hasOnly(['label', 'value'])
++        && second.label.matches('(?s).+') && second.label.size() <= 80
++        && second.value.matches('(?s).+') && second.value.size() <= 120;
+     }
+ 
++    // Padding is local to validation. Constant pairs reduce function overhead;
++    // all supplied lines are checked without changing their persisted shape.
+     function hasValidSavedInsightDetail(data) {
+-      let lines = data.detail;
+-      let count = lines.size();
+-      return lines is list && count <= 16
+-        && validDetailGroup(lines, count, 0)
+-        && validDetailGroup(lines, count, 4)
+-        && validDetailGroup(lines, count, 8)
+-        && validDetailGroup(lines, count, 12);
++      let blank = {'label': '-', 'value': '-'};
++      let lines = data.detail.concat([blank, blank, blank, blank, blank, blank, blank, blank, blank, blank, blank, blank, blank, blank, blank, blank]);
++      return data.detail.size() <= 16
++        && isValidSavedInsightDetailPair(lines[0], lines[1])
++        && isValidSavedInsightDetailPair(lines[2], lines[3])
++        && isValidSavedInsightDetailPair(lines[4], lines[5])
++        && isValidSavedInsightDetailPair(lines[6], lines[7])
++        && isValidSavedInsightDetailPair(lines[8], lines[9])
++        && isValidSavedInsightDetailPair(lines[10], lines[11])
++        && isValidSavedInsightDetailPair(lines[12], lines[13])
++        && isValidSavedInsightDetailPair(lines[14], lines[15]);
+     }
+ 
+     function isValidSavedInsightPeriod(data) {
+@@ -660,8 +654,8 @@ service cloud.firestore {
+         && hasValidSavedInsightDetail(data)
+         && isValidSavedInsightPeriod(data)
+         && isIntIn(data.sampleSize, 0, 1000000)
+-        && isNonEmptyStringAtMost(data.evidenceJson, 32768)
+-        && isNonEmptyStringAtMost(data.headlineTemplate, 800);
++        && data.evidenceJson.matches('(?s).+') && data.evidenceJson.size() <= 32768
++        && data.headlineTemplate.matches('(?s).+') && data.headlineTemplate.size() <= 800;
+     }
+ 
+     match /users/{uid}/savedInsights/{savedInsightId} {
+diff --git a/pulsar-unified/src/features/curation/like-ui.test.tsx b/pulsar-unified/src/features/curation/like-ui.test.tsx
+index 8863af8..53f3738 100644
+--- a/pulsar-unified/src/features/curation/like-ui.test.tsx
++++ b/pulsar-unified/src/features/curation/like-ui.test.tsx
+@@ -43,7 +43,7 @@ describe('like action', () => {
+     let resolve!: () => void;
+     mock.like.mockReturnValue(new Promise<void>(done => { resolve = done; }));
+     render(<Example uid="alice" />);
+-    const button = screen.getByRole('button', { name: 'Curtir' });
++    const button = screen.getByRole('button', { name: `Curtir: ${card.description.headline}` });
+     expect(button.tagName).toBe('BUTTON');
+     expect(button.className).toContain('min-h-[44px]');
+     expect(button.className).toContain('min-w-[44px]');
+@@ -62,9 +62,9 @@ describe('like action', () => {
+   it('reports failure without success and permits retry', async () => {
+     mock.like.mockRejectedValueOnce(new Error('denied')).mockResolvedValueOnce(undefined);
+     render(<Example uid="alice" />);
+-    fireEvent.click(screen.getByRole('button', { name: 'Curtir' }));
++    fireEvent.click(screen.getByRole('button', { name: `Curtir: ${card.description.headline}` }));
+     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível salvar');
+-    const button = screen.getByRole('button', { name: 'Curtir' });
++    const button = screen.getByRole('button', { name: `Curtir: ${card.description.headline}` });
+     expect(button).toHaveAttribute('aria-pressed', 'false');
+     expect(button).toBeEnabled();
+     fireEvent.click(button);
+@@ -75,7 +75,7 @@ describe('like action', () => {
+   it('reconciles confirmed writes with later persisted feedback', async () => {
+     mock.like.mockResolvedValue(undefined);
+     render(<Example uid="alice" />);
+-    const button = screen.getByRole('button', { name: 'Curtir' });
++    const button = screen.getByRole('button', { name: `Curtir: ${card.description.headline}` });
+     fireEvent.click(button);
+     await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'));
+     act(() => listeners.alice([]));
+@@ -89,23 +89,23 @@ describe('like action', () => {
+       return <InsightCard card={card} failed={likes.failed.has(id)} onLike={() => { void likes.like({ ...card, headlineTemplate: '' }); }} />;
+     }
+     render(<MissingTemplate />);
+-    fireEvent.click(screen.getByRole('button', { name: 'Curtir' }));
++    fireEvent.click(screen.getByRole('button', { name: `Curtir: ${card.description.headline}` }));
+     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível salvar');
+     expect(mock.like).not.toHaveBeenCalled();
+-    expect(screen.getByRole('button', { name: 'Curtir' })).toBeEnabled();
++    expect(screen.getByRole('button', { name: `Curtir: ${card.description.headline}` })).toBeEnabled();
+   });
+ 
+   it('restores persisted likes on reload and isolates a switched user and late completion', async () => {
+     let resolve!: () => void;
+     mock.like.mockReturnValue(new Promise<void>(done => { resolve = done; }));
+     const view = render(<Example uid="alice" />);
+-    fireEvent.click(screen.getByRole('button', { name: 'Curtir' }));
++    fireEvent.click(screen.getByRole('button', { name: `Curtir: ${card.description.headline}` }));
+     view.rerender(<Example uid="bob" />);
+     await act(async () => resolve());
+-    expect(screen.getByRole('button', { name: 'Curtir' })).toHaveAttribute('aria-pressed', 'false');
++    expect(screen.getByRole('button', { name: `Curtir: ${card.description.headline}` })).toHaveAttribute('aria-pressed', 'false');
+     view.unmount();
+     render(<Example uid="alice" />);
+     act(() => listeners.alice([{ id, hypothesisKey: card.insight.key, evidenceVersion: 'v1', action: 'liked', createdAt: '' }]));
+-    expect(screen.getByRole('button', { name: 'Curtir' })).toHaveAttribute('aria-pressed', 'true');
++    expect(screen.getByRole('button', { name: `Curtir: ${card.description.headline}` })).toHaveAttribute('aria-pressed', 'true');
+   });
+ });
+diff --git a/pulsar-unified/src/features/curation/repository.spec.ts b/pulsar-unified/src/features/curation/repository.spec.ts
+index 7ce5348..9e200c6 100644
+--- a/pulsar-unified/src/features/curation/repository.spec.ts
++++ b/pulsar-unified/src/features/curation/repository.spec.ts
+@@ -132,7 +132,7 @@ describe('likeInsight', () => {
+   it('commits the immutable snapshot and feedback atomically', async () => {
+     mocks.getDoc.mockResolvedValue(existingDoc(null));
+ 
+-    await likeInsight(UID, insight(), description());
++    await likeInsight(UID, insight(), description(), '{{0}} e {{1}}');
+ 
+     expect(mocks.setDoc).toHaveBeenCalledTimes(2);
+     const [snapshotReference, snapshotData] = mocks.setDoc.mock.calls[0];
+@@ -140,6 +140,8 @@ describe('likeInsight', () => {
+       new RegExp(`^users/${UID}/savedInsights/si${KEY}#${VERSION}$`)
+     );
+     expect(snapshotData).toEqual({
++      evidenceJson: JSON.stringify(insight()),
++      headlineTemplate: '{{0}} e {{1}}',
+       type: 'association',
+       hypothesisKey: KEY,
+       evidenceVersion: VERSION,
+@@ -179,7 +181,7 @@ describe('likeInsight', () => {
+       )
+     );
+ 
+-    await likeInsight(UID, insight(), description());
++    await likeInsight(UID, insight(), description(), '{{0}} e {{1}}');
+ 
+     expect(mocks.setDoc).not.toHaveBeenCalled();
+     expect(mocks.updateDoc).not.toHaveBeenCalled();
+@@ -193,7 +195,7 @@ describe('likeInsight', () => {
+       )
+     );
+ 
+-    await likeInsight(UID, insight(), description());
++    await likeInsight(UID, insight(), description(), '{{0}} e {{1}}');
+ 
+     expect(mocks.setDoc).not.toHaveBeenCalled();
+     expect(mocks.updateDoc).toHaveBeenCalledTimes(1);
+@@ -208,7 +210,7 @@ describe('likeInsight', () => {
+     mocks.getDoc.mockResolvedValue(existingDoc(null));
+     mocks.runTransaction.mockRejectedValueOnce(new Error('permission-denied'));
+ 
+-    await expect(likeInsight(UID, insight(), description())).rejects.toThrow('permission-denied');
++    await expect(likeInsight(UID, insight(), description(), '{{0}} e {{1}}')).rejects.toThrow('permission-denied');
+     expect(mocks.setDoc).not.toHaveBeenCalled();
+   });
+ 
+@@ -217,7 +219,7 @@ describe('likeInsight', () => {
+     mocks.getDoc.mockResolvedValue(existingDoc(null));
+     mocks.waitForPendingWrites.mockRejectedValue(new Error('unavailable'));
+ 
+-    await expect(likeInsight(UID, insight(), description())).rejects.toThrow('unavailable');
++    await expect(likeInsight(UID, insight(), description(), '{{0}} e {{1}}')).rejects.toThrow('unavailable');
+   });
+ });
+ 
+diff --git a/pulsar-unified/src/pages/dashboard/DashboardPage.test.tsx b/pulsar-unified/src/pages/dashboard/DashboardPage.test.tsx
+index fd88f53..f00bfca 100644
+--- a/pulsar-unified/src/pages/dashboard/DashboardPage.test.tsx
++++ b/pulsar-unified/src/pages/dashboard/DashboardPage.test.tsx
+@@ -234,7 +234,7 @@ describe('new account dashboard', () => {
+     mocks.likeInsight.mockReturnValue(new Promise<void>(resolve => { confirm = resolve; }));
+     renderDashboard();
+     const article = screen.getByText('Possível associação').closest('article')!;
+-    const button = within(article).getByRole('button', { name: 'Curtir' });
++    const button = within(article).getByRole('button', { name: 'Curtir: Sua Nível de Energia tende a ser maior nos dias com Exercício Físico.' });
+     fireEvent.click(button);
+     fireEvent.click(button);
+     expect(button).toHaveAttribute('aria-pressed', 'false');
+diff --git a/pulsar-unified/tests/rules/curation-repository.integration.spec.ts b/pulsar-unified/tests/rules/curation-repository.integration.spec.ts
+index 46e4221..b8c91fc 100644
+--- a/pulsar-unified/tests/rules/curation-repository.integration.spec.ts
++++ b/pulsar-unified/tests/rules/curation-repository.integration.spec.ts
+@@ -79,8 +79,8 @@ afterAll(async () => {
+ describe('real curation repository against Security Rules', () => {
+   it('persists the exact client snapshot, restores its references and keeps repeated concurrent likes idempotent', async () => {
+     await Promise.all([
+-      likeInsight(OWNER, insight, description),
+-      likeInsight(OWNER, insight, description)
++      likeInsight(OWNER, insight, description, '{{0}} e {{1}}'),
++      likeInsight(OWNER, insight, description, '{{0}} e {{1}}')
+     ])
+     const database = state.db as Firestore
+     const saved = await getDocs(collection(database, 'users', OWNER, 'savedInsights'))
+@@ -95,13 +95,14 @@ describe('real curation repository against Security Rules', () => {
+     await likeInsight(
+       OWNER,
+       { ...insight, orderSample: 30 },
+-      { ...description, headline: 'Changed later' }
++      { ...description, headline: 'Changed later' },
++      '{{0}} e {{1}}'
+     )
+     expect((await getDoc(saved.docs[0].ref)).data()).toEqual(before)
+   })
+ 
+   it('keeps both server timestamps and the snapshot when the feedback flips between dislike and like', async () => {
+-    await likeInsight(OWNER, insight, description)
++    await likeInsight(OWNER, insight, description, '{{0}} e {{1}}')
+     const reference = doc(
+       state.db as Firestore,
+       'users',
+@@ -112,7 +113,7 @@ describe('real curation repository against Security Rules', () => {
+     const original = (await getDoc(reference)).data()
+     await dislikeInsight(OWNER, insight)
+     expect((await getDoc(reference)).data()?.action).toBe('disliked')
+-    await likeInsight(OWNER, insight, description)
++    await likeInsight(OWNER, insight, description, '{{0}} e {{1}}')
+     const updated = (await getDoc(reference)).data()
+     expect(updated?.action).toBe('liked')
+     expect(updated?.createdAt).toEqual(original?.createdAt)
+@@ -123,7 +124,7 @@ describe('real curation repository against Security Rules', () => {
+ 
+   it('rejects access by another session without leaving a partial snapshot or feedback', async () => {
+     state.db = environment.authenticatedContext('other-user').firestore()
+-    await expect(likeInsight(OWNER, insight, description)).rejects.toThrow()
++    await expect(likeInsight(OWNER, insight, description, '{{0}} e {{1}}')).rejects.toThrow()
+     state.db = environment.authenticatedContext(OWNER).firestore()
+     expect(
+       (await getDocs(collection(state.db as Firestore, 'users', OWNER, 'savedInsights'))).size
+@@ -329,7 +330,8 @@ describe('real curation repository against Security Rules', () => {
+     await likeInsight(
+       OWNER,
+       { ...insight, orderSample: 0 },
+-      { ...description, sigil: null, metric: null, detail: [] }
++      { ...description, sigil: null, metric: null, detail: [] },
++      '{{0}} e {{1}}'
+     )
+     const saved = await getDocs(collection(state.db as Firestore, 'users', OWNER, 'savedInsights'))
+     expect(saved.docs[0].data().sampleSize).toBe(0)
+diff --git a/pulsar-unified/tests/rules/firestore.rules.spec.ts b/pulsar-unified/tests/rules/firestore.rules.spec.ts
+index c840768..2774b28 100644
+--- a/pulsar-unified/tests/rules/firestore.rules.spec.ts
++++ b/pulsar-unified/tests/rules/firestore.rules.spec.ts
+@@ -1207,6 +1207,16 @@ describe('curation storage (REQ-4-001)', () => {
+ 
+   function snapshot(overrides: DocumentData = {}) {
+     return {
++      evidenceJson: JSON.stringify({
++        kind: 'association', key: KEY, evidenceVersion: VERSION,
++        insightClass: 'association', quality: 'exploratory', noveltyDate: '2026-10-24',
++        strength: 1, orderSample: 20, factorId: 'ind_coffee', resultId: 'ind_energy',
++        pairedDays: 20, period: { from: '2026-09-25', to: '2026-10-24' },
++        rule: 'booleanFactorScale010Result', trueDays: 10, falseDays: 10,
++        trueResultMean: 7, falseResultMean: 5, difference: 2, threshold: 1.5,
++        standardDeviation: null
++      }),
++      headlineTemplate: '{{0}} e {{1}}',
+       type: 'association',
+       hypothesisKey: KEY,
+       evidenceVersion: VERSION,
+@@ -1401,6 +1411,14 @@ describe('curation storage (REQ-4-001)', () => {
+         indicatorIds: Array.from({ length: 33 }, (_unused, index) => `ind-${index}`)
+       })
+     ],
++    ['missing evidence', without(snapshot(), 'evidenceJson')],
++    ['empty evidence', snapshot({ evidenceJson: '' })],
++    ['non-string evidence', snapshot({ evidenceJson: 42 })],
++    ['oversized evidence', snapshot({ evidenceJson: 'x'.repeat(32769) })],
++    ['missing template', without(snapshot(), 'headlineTemplate')],
++    ['empty template', snapshot({ headlineTemplate: '' })],
++    ['non-string template', snapshot({ headlineTemplate: false })],
++    ['oversized template', snapshot({ headlineTemplate: 'x'.repeat(801) })],
+     ['missing headline', without(snapshot(), 'headline')],
+     ['missing period', without(snapshot(), 'period')],
+     ['invalid period date', snapshot({ period: { from: '25/09/2026', to: '2026-10-24' } })],
+@@ -1437,6 +1455,14 @@ describe('curation storage (REQ-4-001)', () => {
+     await assertFails(setDoc(savedInsightPath(OWNER), invalid))
+   })
+ 
++  it.each(Array.from({ length: 16 }, (_value, index) => index))(
++    'rejects invalid detail at every position, including paired position %i', async index => {
++      const detail = Array.from({ length: 16 }, () => ({ label: 'Dias', value: '20' }))
++      detail[index] = { label: 'Dias', value: '' }
++      await assertFails(setDoc(savedInsightPath(OWNER), snapshot({ detail })))
++    }
++  )
++
+   it('keeps saved snapshots immutable: no update, no delete, not even a rewrite', async () => {
+     await assertSucceeds(setDoc(savedInsightPath(OWNER), snapshot()))
+ 

@@ -3,6 +3,7 @@ import path from "node:path";
 import { configSchema, planSchema } from "./config/schema.js";
 import { Budget } from "./state/budget.js";
 import { eventSchema, type EventStore } from "./state/store.js";
+import { taskProgress } from "./task-progress.js";
 
 export function activeStage(root: string) {
   const plan = planSchema.parse(JSON.parse(readFileSync(path.join(root, "plan.json"), "utf8")));
@@ -47,5 +48,5 @@ export function stageStatus(root: string, requestedStage?: string) {
       if (typeof value === "number" && Number.isFinite(value) && value >= 0) group[token] += value;
     }
   }
-  return { ...state, stageId, events: events.length, limitMicros: config.budget.limitMicros, budget: budget.summary(), productiveEstimates: budget.recordedEstimates(), requestUsageEstimates: byModelAndPhase, ...(stageId === active.stageId ? { execution: config.execution, acceptedTasks: events.filter(event => event.type === "task.accepted").map(event => event.payload.taskId) } : {}) };
+  return { ...state, stageId, events: events.length, limitMicros: config.budget.limitMicros, budget: budget.summary(), productiveEstimates: budget.recordedEstimates(), requestUsageEstimates: byModelAndPhase, ...(stageId === active.stageId ? { execution: config.execution, progress: taskProgress(root, active.plan.tasks, new Set(events.filter(event => event.type === "task.accepted").map(event => String(event.payload.taskId)))), acceptedTasks: events.filter(event => event.type === "task.accepted").map(event => event.payload.taskId) } : {}) };
 }

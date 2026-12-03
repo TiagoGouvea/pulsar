@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "incidentId": "INC-4-022",
+  "historicalCalls": 31,
+  "allStageCalls": 31,
+  "reservations": 51,
+  "budget": {
+    "confirmedMicros": "17193",
+    "reservedMicros": "8603307",
+    "uncertainMicros": "8603307",
+    "availableMicros": "4000000"
+  },
+  "stageLimitMicros": "12620500",
+  "modelsAndExecutionUnchanged": true,
+  "candidateRevisionsAndFilesUnchanged": true,
+  "oldRawResultsPreserved": true,
+  "acceptedBPreserved": true,
+  "reproduction": {
+    "AWithOwnBackend": 200,
+    "AWithBBackend": 403,
+    "BWithOwnBackend": 200
+  },
+  "isolatedUiResults": [
+    {
+      "candidate": "A",
+      "projectId": "demo-pulsar-codex-a",
+      "frontendPort": 3124,
+      "authResponseFromOwnBackend": true,
+      "liked": true,
+      "savedSnapshots": 1,
+      "feedbackDocuments": 1,
+      "restoredAfterReload": true,
+      "sameSnapshotAfterReload": true,
+      "browserErrors": []
+    },
+    {
+      "candidate": "B",
+      "projectId": "demo-pulsar-codex",
+      "frontendPort": 3123,
+      "authResponseFromOwnBackend": true,
+      "liked": true,
+      "savedSnapshots": 1,
+      "feedbackDocuments": 1,
+      "restoredAfterReload": true,
+      "sameSnapshotAfterReload": true,
+      "browserErrors": []
+    }
+  ],
+  "validation": {
+    "suiteTests": 172,
+    "finalFocusedTests": 7,
+    "typecheck": true,
+    "lint": true,
+    "build": true
+  },
+  "additionalInferenceCalls": 0,
+  "additionalReservations": 0,
+  "validationPreviewStopped": true
+}

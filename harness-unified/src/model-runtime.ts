@@ -14,5 +14,13 @@ export async function createModelRuntime() {
     }],
   });
   runtime.registerProvider("openrouter", { models: runtime.getModels("openrouter").map(model => model.id === "z-ai/glm-5.3" ? { ...model, cost: { input: 0.0699, output: 1.4, cacheRead: 0.0689, cacheWrite: 0 } } : model) });
+  const google = runtime.getModels("google");
+  const argon = google.find(model => model.id === "gemini-4-argon");
+  const flash = google.find(model => model.id === "gemini-3.8-flash");
+  runtime.registerProvider("google", { models: [
+    ...google.filter(model => !["gemini-4-neon", "gemini-3.8-flash"].includes(model.id)),
+    ...(argon ? [{ ...argon, id: "gemini-4-neon", name: "Gemini 4 Neon", cost: { input: 3, output: 15, cacheRead: 0.15, cacheWrite: 0 } }] : []),
+    ...(flash ? [{ ...flash, cost: { input: 0.75, output: 3.75, cacheRead: 0.075, cacheWrite: 0 } }] : []),
+  ] });
   return runtime;
 }

@@ -1,0 +1,1327 @@
+{
+  "schemaVersion": 1,
+  "stageId": "4-curadoria",
+  "incidents": [
+    {
+      "id": "INC-4-001",
+      "status": "resolved",
+      "date": "2026-11-28",
+      "taskId": "curation-storage",
+      "alias": "judge-b",
+      "callId": "1ef52ae1-bfd3-4fb5-8d7f-cccc1c8993ab",
+      "title": "Complete Haiku verdict rejected after individual cost limit",
+      "estimatedUsd": 0.119266375,
+      "previousIndividualLimitMicros": "100000",
+      "individualLimitMicros": "200000",
+      "stageLimitMicros": "5000000",
+      "providerChargeConfirmed": false,
+      "resolution": "Recover only the exact complete schema-valid verdict offline; preserve failed-call history and audit the judge-only reservation increase.",
+      "validation": {
+        "testsPassed": 100,
+        "checks": [
+          "typecheck",
+          "lint",
+          "test",
+          "build",
+          "offline-recovery"
+        ],
+        "recoveryAdditionalInferenceCalls": 0,
+        "recoveredResponseEventSequence": 210,
+        "originalCallsPreserved": true
+      },
+      "category": "harness"
+    },
+    {
+      "id": "INC-4-002",
+      "status": "A-manually-fixed-B-open",
+      "date": "2026-11-28",
+      "taskId": "curation-storage",
+      "candidateId": "B",
+      "alias": "coder-b",
+      "title": "Valid association snapshot exceeds Firestore Rules expression evaluation limit",
+      "evidence": "tests/rules/curation.spec.ts > accepts a complete association snapshot with description and all engine metrics; gate test failed at 11:00:54 America/Sao_Paulo; maximum 1000 expressions reached on create.",
+      "repairRound": 2,
+      "repairCallId": "4c802690-5ecb-4d15-be49-9e656ec05b10",
+      "manualCandidateIntervention": true,
+      "nextStep": "A is approved by both judges after documented manual intervention and recommended for acceptance. B remains unchanged and gate-rejected. Operator runs yarn harness accept curation-storage A.",
+      "finalRevision": "b969b5baf7418d435ae9e31b9a04bb51cd6d7a33",
+      "category": "generated-application",
+      "affectedCandidates": [
+        "A",
+        "B"
+      ],
+      "additionalEvidence": "A also failed valid-snapshot and character-limit rules tests after repair 2/2 at 11:54:14; latest revision f450e23ac625335852e71435f73c9175f8f2d84e. Explicit GLM revision b9281bb3-51e6-4380-bb47-05474fd4d2cf reached estimated USD 0.2507391173 and added only a diagnostic probe. Operator authorized documented local repair.",
+      "manualIntervention": {
+        "candidateId": "A",
+        "actor": "assistant-manual",
+        "revision": "8273bc29b0b6c8b9b03ff4877a47fa93cd4607f2",
+        "report": "manual-intervention-storage-A.json",
+        "additionalHarnessInferenceCalls": 0,
+        "localTestsPassed": 526,
+        "testApprovalPending": false,
+        "judgmentsPending": [],
+        "judgmentsRejected": true
+      },
+      "originalModelOutcomePreserved": true,
+      "recurrences": [
+        {
+          "date": "2026-11-29",
+          "taskId": "curation-like",
+          "candidateId": "B",
+          "originalRevision": "98baf51fbb4eddd16e8b62a9e6f94d626f2b361b",
+          "cause": "Maximum snapshot with concurrent transaction and 16 Unicode detail lines exceeds 1000 rule expressions.",
+          "intervention": "Operator-authorized manual optimization, preserving all field/length/ownership validation. Local contract now passes.",
+          "evidence": "intervencao-manual-like-B/contract-after.log",
+          "additionalInferenceCalls": 0
+        }
+      ]
+    },
+    {
+      "id": "INC-4-003",
+      "status": "resolved",
+      "date": "2026-11-28",
+      "taskId": "curation-storage",
+      "alias": "judge-b",
+      "callId": "143028ac-b181-43ad-a13d-118ecfa04b5c",
+      "title": "Judge included an unreviewed candidate that had failed mandatory gates",
+      "resolution": "Discard only findings on the known excluded candidate, force its gate blocker, retain all findings on reviewed candidates and raw responses. Missing/duplicate/unknown reviewed identities still block. Prevent acceptance of comparisons whose candidate revisions or gate states changed.",
+      "additionalInferenceAuthorized": false,
+      "validation": {
+        "testsPassed": 103,
+        "checks": [
+          "typecheck",
+          "lint",
+          "test",
+          "build",
+          "resume --recover-only"
+        ],
+        "additionalInferenceCalls": 0,
+        "result": "B deterministically ineligible; all new rejection findings on A preserved; current comparison has no eligible candidate."
+      },
+      "category": "harness"
+    },
+    {
+      "id": "INC-4-004",
+      "category": "harness",
+      "status": "resolved",
+      "date": "2026-11-28",
+      "taskId": "curation-storage",
+      "title": "Offline recovery reports exhausted corrections while A still has unused repair rounds",
+      "evidence": "resume curation-storage --recover-only at 11:38:04 printed \"Nenhum candidato aprovado · correções esgotadas · intervenção humana necessária\"; B had two repairs, A had zero.",
+      "nextStep": "Make the final summary distinguish recover-only, per-candidate remaining repairs and genuine exhaustion; print the correct continuation command. No model execution is needed for this adjustment.",
+      "resolution": "Final summary now shows remaining correction rounds per candidate, accepted tasks, financial exposure and exact continuation command; human-revision messages name the active stage.",
+      "testsPassed": 105
+    },
+    {
+      "id": "INC-4-005",
+      "category": "harness",
+      "status": "resolved",
+      "date": "2026-11-28",
+      "taskId": "curation-storage",
+      "callId": "6f9217ca-304d-4d35-a31e-810b5f55d586",
+      "title": "All-gates-failed guard only ran before the correction loop, allowing an empty paid judgment after regressions",
+      "avoidableEstimatedUsd": 0.0008135759999999999,
+      "providerChargeConfirmed": false,
+      "resolution": "Recheck eligibility at every cycle. Publish deterministic mandatory-gates rejection with no fabricated judgments when none pass; support explicit human revision of one candidate while preserving the other gate failure.",
+      "validation": {
+        "testsPassed": 105,
+        "checks": [
+          "typecheck",
+          "lint",
+          "test",
+          "build",
+          "offline-no-judges-finalization",
+          "revise A --check"
+        ],
+        "additionalInferenceCalls": 0
+      }
+    },
+    {
+      "id": "INC-4-006",
+      "category": "harness",
+      "status": "resolved",
+      "date": "2026-11-28",
+      "taskId": "curation-storage",
+      "title": "Operator menu presented technical blockers without explaining the human decision",
+      "evidence": "Operator reported at 13:13 that the menu worked but did not explain what to review or authorize; the full financial planning appeared twice before the options.",
+      "resolution": "Add a separated paragraph before each blocker menu explaining cause, review criteria and consequences; simplify option wording, keep exit last, show compact continuation costs and reserve copyable commands for noninteractive output. Test approval remains scoped to the exact revision and separate from final acceptance.",
+      "validation": {
+        "targetedTestsPassed": 8,
+        "checks": [
+          "typecheck",
+          "lint",
+          "operator-control-tests",
+          "interactive-test-approval-regression",
+          "build"
+        ],
+        "additionalInferenceCalls": 0
+      },
+      "nextStep": "Choose 3 and sim in the new menu. If the old process is still awaiting input, choose 0 and rerun yarn harness revise curation-storage A to load the updated menu.",
+      "followUp": {
+        "request": "Operator asked to remove the diff option because it was not useful in the terminal.",
+        "resolution": "Remove the diff option and its mandatory-view precondition. Keep explicit sim confirmation, exact revision/file-hash approval, mandatory gates and final acceptance. Existing decision history remains preserved.",
+        "nextStep": "Choose 3 and sim in the new menu. If the old process is still awaiting input, choose 0 and rerun yarn harness revise curation-storage A to load the updated menu."
+      },
+      "actionOwnershipUpdate": {
+        "request": "Prefix final action sentences with a human emoji for human actions and a robot emoji for orchestrator actions.",
+        "humanPrefix": "👤",
+        "orchestratorPrefix": "🤖",
+        "scope": [
+          "final-outcome-guidance",
+          "operator-menu-and-confirmations",
+          "continuation-commands",
+          "preview-and-acceptance-guidance"
+        ],
+        "technicalTriageAssignedTo": "orchestrator",
+        "automaticAgentInvocationAdded": false,
+        "validation": {
+          "targetedTestsPassed": 17,
+          "checks": [
+            "typecheck",
+            "lint",
+            "targeted-tests",
+            "build"
+          ],
+          "additionalInferenceCalls": 0
+        }
+      },
+      "singleChoiceLimitAuthorization": {
+        "request": "Remove the duplicate Aplicar a alteração indicada e continuar? Digite sim prompt after selecting the displayed limit change.",
+        "resolution": "Menu choice 4 directly authorizes the displayed stage-budget or individual cost/time change. Existing audit, model budgets and actor scoping preserved. Noninteractive runs still print explicit continuation commands without waiting.",
+        "validation": {
+          "targetedTestsPassed": 8,
+          "checks": [
+            "typecheck",
+            "lint",
+            "operator-control-tests",
+            "test-approval-regression",
+            "build",
+            "local-PTY-input-test"
+          ],
+          "additionalHarnessInferenceCalls": 0,
+          "productionBudgetChangedByThisAdjustment": false
+        },
+        "agentInteraction": "Requires an execution tool with persistent TTY and input support; current Codex tools were verified with a local dummy prompt. Other runtimes were not tested. Prefer --non-interactive for agent-driven orchestration."
+      },
+      "agentExecutionDocumentation": {
+        "supportedFlag": "--non-interactive",
+        "supportedCommands": [
+          "run",
+          "resume",
+          "revise",
+          "review"
+        ],
+        "alreadyImplemented": true,
+        "documentation": [
+          "../../harness-unified/README.md",
+          "../../harness-unified/docs/decisoes-no-terminal.md",
+          "yarn harness help"
+        ],
+        "behavior": "Disable menus even with TTY; known operator blocks save state, print continuation commands and exit with code 1. Does not authorize spending or suppress model calls; --check is the no-inference consultation.",
+        "validation": {
+          "operatorControlTestsPassed": 7,
+          "helpOutputChecked": true,
+          "additionalHarnessInferenceCalls": 0
+        }
+      },
+      "recurrences": [
+        {
+          "date": "2026-11-29",
+          "taskId": "curation-dislike",
+          "defect": "revise --check printed the financial estimate but omitted the actionable next command when already funded.",
+          "resolution": "End the check with a blank-separated human instruction: stop previews and run revise/review when funded; otherwise authorize the printed additional budget and repeat --check. Explain new implementation versus saved revision or manual review.",
+          "validationLog": "validacao-check-proximo-passo.log",
+          "additionalInferenceCalls": 0,
+          "additionalReservations": 0
+        }
+      ]
+    },
+    {
+      "id": "INC-4-007",
+      "category": "harness",
+      "status": "resolved",
+      "date": "2026-11-28",
+      "taskId": "curation-storage",
+      "alias": "judge-a",
+      "callId": "e5133f72-045a-4272-8f8d-5a422fa3b9e6",
+      "title": "Single-candidate verdict placed preference and reason inside the candidate instead of the root",
+      "evidence": "At 13:24 the completed DeepSeek response contained only judge/candidates at root; preference=null and reason were present in candidates[0]. Zod rejected the missing root fields after all six local gates passed.",
+      "estimatedUsd": 0.013690049999999999,
+      "providerChargeConfirmed": false,
+      "resolution": "Relocate only fields already supplied in a single-candidate response when there is no conflict. Validate the full schema and candidate identity; reject ambiguity, invalid types, incomplete findings and multi-candidate nesting. Preserve raw cache, original artifacts and every finding; audit relocated fields and hashes. Schema errors now produce a concise human message instead of a raw Zod dump.",
+      "validation": {
+        "testsPassed": 124,
+        "checks": [
+          "typecheck",
+          "lint",
+          "test",
+          "build",
+          "real-stage-offline-recovery"
+        ],
+        "additionalInferenceCalls": 0,
+        "additionalReservations": 0,
+        "findingsPreserved": 10,
+        "severities": {
+          "major": 2,
+          "blocker": 1,
+          "minor": 7
+        },
+        "originalResultSha256": "f29e481608e9926a72d9e18eb0666780e7d6ef1650e2e2efac2d454dad76c875",
+        "rawResultUnchanged": true
+      },
+      "nextStep": "Both judges have now completed. Review their findings before preparing another explicit correction; no candidate is eligible.",
+      "remainingJudgingReservationMicros": "0",
+      "availableMicros": "950000",
+      "recurrences": [
+        {
+          "date": "2026-11-29",
+          "taskId": "curation-like",
+          "callId": "c336e665-bc83-4fad-9d2a-8f6114d1ef32",
+          "defect": "Two trailing commas after findings arrays inside candidate objects. Completed stopReason=stop, usable=true.",
+          "estimatedUsd": 0.02122995,
+          "resolution": "Remove only trailing comma tokens outside strings; require the entire repaired document to pass JSON and assessment validation. Do not chain repairs, fill holes or synthesize any field. Preserve all ten findings (two major, eight minor), preference B and the original raw response.",
+          "audit": "recuperacao-json-curation-like.json",
+          "validation": {
+            "additionalInferenceCalls": 0,
+            "additionalReservations": 0,
+            "rawResultUnchanged": true,
+            "configurationUnchanged": true,
+            "focusedTestsPassed": 11,
+            "harnessTestsPassed": 140,
+            "typecheck": "passed",
+            "lint": "passed",
+            "build": "passed",
+            "allVerdictFieldsPreserved": true,
+            "initialSandboxPortFailures": 2,
+            "portTestsPassedWithLocalListenPermission": true
+          },
+          "remaining": "Haiku verdict pending for this exact request. USD 0.20 available, matching its primary cap. No budget increase applied. A has exhausted two repairs; B has used one."
+        },
+        {
+          "date": "2026-11-29",
+          "taskId": "curation-dislike",
+          "alias": "judge-b",
+          "callId": "2d73ec04-e800-48c5-b67b-851073d6c752",
+          "caseId": "a51ca39beec6e0990d93c841cc32f632ceb509d0371b84dbd79e2929f598cc9d",
+          "defect": "Haiku placed preference=null and separate reasons inside both candidate entries instead of the root. JSON was syntactically valid; json-llm-repair 0.1.5 reported schema_invalid.",
+          "resolution": "Relocate only explicit unanimous preferences when all candidate IDs are unique and all reasons complete; preserve candidate-labelled verbatim reasons, findings and ADR rows. Conflicts, missing fields, duplicate IDs and unknown preferences remain blocked. Do not alter prompts or raw cache.",
+          "audit": "recuperacao-haiku-curation-dislike.json",
+          "additionalInferenceCalls": 0,
+          "additionalReservations": 0,
+          "originalArtifactsUnchanged": true
+        },
+        {
+          "date": "2026-11-29",
+          "taskId": "curation-dislike",
+          "candidateId": "B",
+          "alias": "judge-b",
+          "callId": "dcf25faf-ec20-4471-8f66-8f9c787aadfe",
+          "caseId": "4b226185dd01ac68419bbdd6f223822dac9fb041fa420d934df23161398f729a",
+          "defect": "Haiku returned syntactically valid JSON but omitted root preference and reason. B alone states preference B, A states null, and neither candidate provides a comparison reason.",
+          "causeConfirmed": "The fields required by the assessment contract are absent from every recoverable location; their values cannot be inferred safely.",
+          "resolution": "Preserve raw response and the json-llm-repair schema_invalid case. Keep the review blocked; do not synthesize a preference or reason and do not alter the candidate findings or ADR rows.",
+          "validation": "revise curation-dislike B --recover-only --non-interactive reused the valid DeepSeek response and stopped at the Haiku response without model calls or new reservations.",
+          "estimatedUsd": 0.123936375,
+          "providerChargeConfirmed": false,
+          "manualIntervention": false,
+          "additionalInferenceCalls": 0,
+          "additionalReservations": 0,
+          "nextStep": "Explicit human decision required before a new independent paid judgment; resume, revise, review and further format recovery are not appropriate."
+        },
+        {
+          "date": "2026-11-29",
+          "taskId": "curation-dislike",
+          "candidateId": "B",
+          "alias": "judge-b",
+          "callId": "c0eac409-8b33-4729-ba99-f2c80efe8f9d",
+          "caseId": "fa06dc6c",
+          "action": "Operator-authorized independent rejudge preserved the valid DeepSeek assessment and retried only Haiku.",
+          "resolution": "The new response contained preference and reason only in its sole candidate; conservative relocation preserved both literals and produced a schema-valid assessment.",
+          "result": "B eligible; A retained the contradictory APP-003 major as an original judge finding.",
+          "estimatedUsd": 0.12460825,
+          "providerChargeConfirmed": false,
+          "additionalInferenceCalls": 1,
+          "additionalReservations": 1
+        },
+        {
+          "date": "2026-12-01",
+          "taskId": "curation-timeline",
+          "alias": "judge-b",
+          "modelId": "anthropic/claude-haiku-5.5",
+          "callId": "ea5827c6-268f-4f56-b721-23326d433d96",
+          "caseId": "d8c39c5e874de9b09f7f7aad2c1fb838b3c7f07082c33a8e859bdcff62c94d60",
+          "status": "blocked-awaiting-operator-decision",
+          "symptom": "Haiku returned syntactically valid JSON without root preference or reason (candidate A had preference=null, candidate B had preference='A', no reason anywhere). json-llm-repair 0.1.5 marked schema_invalid and conservative fallback correctly blocked without inventing decision.",
+          "estimatedUsd": 0.227353875,
+          "providerChargeConfirmed": false,
+          "additionalInferenceCalls": 0,
+          "additionalReservations": 0,
+          "nextStep": "Do not run resume/revise/review or invent fields. Await explicit operator decision on whether to repeat an independent judge-b call or inspect both gate-approved candidates directly."
+        }
+      ],
+      "genericRecoveryPolicy": {
+        "date": "2026-11-29",
+        "scope": "Any judge/model and any nonempty candidate count; explicit unambiguous comparison fields only",
+        "syntaxAndLayoutComposition": "Library repair first, exact literal preservation, then conservative structural relocation",
+        "terminalMessage": "Distinguish harness recovery with recorded library limitation from blocked case",
+        "validation": {
+          "focusedTestsPassed": 18,
+          "typecheck": "passed",
+          "lint": "passed",
+          "build": "passed",
+          "log": "validacao-recuperacao-generica-julgadores.log"
+        },
+        "additionalInferenceCalls": 0,
+        "additionalReservations": 0
+      }
+    },
+    {
+      "id": "INC-4-008",
+      "category": "harness",
+      "status": "resolved",
+      "date": "2026-11-28",
+      "taskId": "curation-storage",
+      "title": "Completed-review guard skipped an explicitly requested local rerun and falsely suggested manual testing",
+      "relatedIncidents": [
+        "INC-4-006"
+      ],
+      "evidence": "At 13:42 the operator chose option 2 after both judges rejected A. The controller returned \"Este feedback já foi processado. Teste o resultado\" before running any gates, despite the local-only selection. A had passed local gates and B had failed; no candidate was eligible.",
+      "resolution": "Allow gates-only to bypass the completed-review short circuit, force actual selected-candidate gate execution, and preserve prior verdicts. Completed-request output uses separated paragraphs explaining what ran, saved local/review outcomes and the next correction step. Rejected judgments get a distinct menu explanation; completed requests no longer advertise a misleading zero-cost continuation. Manual testing is offered only when a candidate is eligible.",
+      "validation": {
+        "testsPassed": 126,
+        "checks": [
+          "typecheck",
+          "lint",
+          "test",
+          "build",
+          "real-completed-review-output"
+        ],
+        "additionalInferenceCalls": 0,
+        "additionalReservations": 0,
+        "realStageInferenceCallsUnchanged": 14,
+        "realStageReservationsUnchanged": 24
+      },
+      "nextStep": "Review the judges findings and define valid corrections before editing feedback or starting another paid revision. To repeat only local checks: yarn harness revise curation-storage A --gates-only. Do not resume or accept now."
+    },
+    {
+      "id": "INC-4-009",
+      "category": "harness",
+      "status": "resolved",
+      "date": "2026-11-28",
+      "taskId": "curation-storage",
+      "title": "Historical feedback contradicts current gate facts in judge context",
+      "evidence": "Saved Haiku request 6e7327d1-2178-4ff8-bd85-5e02ae21fe57 contains gatesPassed=true and test.code=0, followed by the old human feedback declaring six current gate failures. Its major finding follows that obsolete claim.",
+      "nextStep": "Operator runs yarn harness review curation-storage A after local preparation; do not launch another GLM implementation.",
+      "analysis": "analise-pareceres-curation-storage-A.json",
+      "resolution": "New requests separate revision-bound canonical current gate facts from historical feedback. Existing requests and cached paid responses retain legacy prompt identity. Explicit manual review uses only judges and preserves old verdicts.",
+      "validation": {
+        "harnessTestsPassed": 129,
+        "checks": [
+          "typecheck",
+          "lint",
+          "test",
+          "build"
+        ],
+        "additionalHarnessInferenceCalls": 0
+      }
+    },
+    {
+      "id": "INC-4-010",
+      "category": "generated-application",
+      "status": "A-approved-after-manual-intervention-awaiting-operator-acceptance",
+      "date": "2026-11-28",
+      "taskId": "curation-storage",
+      "candidateId": "A",
+      "title": "Stored-document guards accept invalid hypothesis and version identities",
+      "evidence": "Both isInsightFeedbackDocument and isSavedInsightDocument accepted random-key plus bad/path in an isolated probe, while input validation/rules forbid those identities.",
+      "nextStep": "Orchestrator recommends A after both judges approved it. Operator runs yarn harness accept curation-storage A; no model calls.",
+      "analysis": "analise-pareceres-curation-storage-A.json",
+      "manualRevision": "9deca11a47d3daf5305d9e8e0b85eac67ef8deb8",
+      "resolution": "Shared identity validation now applies to input and stored reads; nested period rejects extra keys. Added 17 unit regressions and two real repository persistence tests without modifying the three already approved assertion files.",
+      "report": "manual-intervention-storage-A-2.json",
+      "validation": {
+        "allSixGatesPassed": true,
+        "applicationTestsPassed": 546,
+        "additionalHarnessInferenceCalls": 0,
+        "additionalReservations": 0,
+        "revision": "9deca11a47d3daf5305d9e8e0b85eac67ef8deb8",
+        "evidence": "manual-intervention-storage-A-2.json"
+      }
+    },
+    {
+      "id": "INC-4-011",
+      "category": "generated-application",
+      "status": "A-approved-after-manual-intervention-awaiting-operator-acceptance",
+      "date": "2026-11-28",
+      "taskId": "curation-storage",
+      "candidateId": "A",
+      "revision": "d8a96ec7544f5f210cbc5a2b17febcacff1bbea9",
+      "title": "Indicator submission can run before the anonymous session UID exists",
+      "evidence": "First manual2 validation: daily-entry.spec.ts:26 and indicator-management.spec.ts:42 did not observe the expected heading within 5000ms after creating an indicator; 34/36 passed. No test or production UI changes in manual2. Process exited by itself; no HTML report deadlock was confirmed.",
+      "artifacts": "validacao-manual-A-2/primeiro-e2e/",
+      "nextStep": "Orchestrator recommends A after both judges approved it. Operator runs yarn harness accept curation-storage A; no model calls.",
+      "additionalHarnessInferenceCalls": 0,
+      "manualRevision": "9deca11a47d3daf5305d9e8e0b85eac67ef8deb8",
+      "resolution": "Disable submission until a UID is available, block direct form submits while disabled/pending, retain entered values and add a regression. No explanatory frontend text or existing test assertions changed.",
+      "additionalEvidence": "CI with one worker reproduced both failures on retries. The screenshot showed the existing session-not-ready error. The process ended normally; an HTML report deadlock was not confirmed.",
+      "validation": {
+        "allSixGatesPassed": true,
+        "applicationTestsPassed": 546,
+        "additionalHarnessInferenceCalls": 0,
+        "additionalReservations": 0,
+        "revision": "9deca11a47d3daf5305d9e8e0b85eac67ef8deb8",
+        "evidence": "manual-intervention-storage-A-2.json"
+      }
+    },
+    {
+      "id": "INC-4-012",
+      "category": "harness",
+      "status": "resolved",
+      "date": "2026-11-28",
+      "taskId": "curation-storage",
+      "title": "Technical storage approval incorrectly asks the human to evaluate new interfaces",
+      "evidence": "At 15:58:04 review curation-storage A printed Tarefa pronta para avaliação and instructed the operator to open avaliacao-curation-storage.md and evaluate eligible candidates; storage has no new UI. Both judges had approved A.",
+      "relatedIncidents": [
+        "INC-4-006",
+        "INC-4-008"
+      ],
+      "resolution": "Separate technical storage review from visual evaluation in completion output, saved outcomes and newly generated forms. Technical analysis belongs to the orchestrator; operator acceptance remains explicit. Preserve original form, pinned plan, raw verdicts and financial ledger. Correct the current status projection with an audited technical recommendation, without integration.",
+      "validation": {
+        "harnessTestsPassed": 131,
+        "checks": [
+          "typecheck",
+          "lint",
+          "test",
+          "build",
+          "real-completed-review-check"
+        ],
+        "additionalHarnessInferenceCalls": 0,
+        "additionalReservations": 0,
+        "currentCallsBeforeAndAfter": 16,
+        "currentReservationsBeforeAndAfter": 28
+      },
+      "report": "technical-evaluation-guidance-correction.json",
+      "nextStep": "Operator decides whether to integrate the recommended A with yarn harness accept curation-storage A. No preview, new review or resume required."
+    },
+    {
+      "id": "INC-4-013",
+      "category": "harness",
+      "status": "resolved",
+      "date": "2026-11-28",
+      "taskId": "curation-like",
+      "candidateId": "A",
+      "title": "Emulator port collision triggers a paid application repair and then a no-progress pause",
+      "evidence": "The contract gate failed at 16:23:57 and 16:25:30 because ports 4423/4523/8123/9123 were held by the curation-storage-B preview. Repair 1 diagnosed the environment and changed no source.",
+      "callId": "51b63fc8-dc09-44b4-95d4-fc1c5a9657c8",
+      "repairRound": 1,
+      "estimatedPrimaryUsd": 0.0392994875,
+      "estimatedReflectionUsd": 0.0036764114,
+      "estimatedTotalUsd": 0.0429758989,
+      "providerChargeConfirmed": false,
+      "excludeThisIncidentFromCodeQualityFailureRate": true,
+      "resolution": "Probe configured gate ports before models and emulator gates; classify startup collisions as an environment pause without paid repair. Revalidate saved infrastructure failures locally on resume. Local-only mode skips candidates not yet implemented. Processes, source code, historical rounds and exposure are preserved.",
+      "validation": {
+        "harnessTestsPassed": 136,
+        "checks": [
+          "typecheck",
+          "lint",
+          "test",
+          "build"
+        ],
+        "additionalHarnessInferenceCallsInitiatedByFix": 0,
+        "realLocalValidation": {
+          "environmentResolved": true,
+          "preE2EGatesPassed": 5,
+          "modelCallsUnchanged": 18,
+          "reservationsUnchanged": 32,
+          "candidateRevisionUnchanged": true
+        }
+      },
+      "report": "incidente-portas-curation-like.json",
+      "rawGateEvidence": "portas-curation-like/",
+      "nextStep": "Environment is fixed. A has a separate generated E2E fixture HTTP 403 failure, INC-4-014; preserve it and resume for the remaining bounded GLM correction."
+    },
+    {
+      "id": "INC-4-014",
+      "category": "generated-test",
+      "status": "fixed-by-model-verified-in-four-new-like-e2es",
+      "date": "2026-11-28",
+      "taskId": "curation-like",
+      "candidateId": "A",
+      "alias": "coder-a",
+      "revision": "c525898ef82a98663fafde64a875874219ee6c0b",
+      "title": "Like E2E reads emulator collections without REST authentication and asserts an absent documents array",
+      "evidence": "tests/e2e/insights.spec.ts:153-157; trace records GET savedInsights HTTP 403 with no Authorization header, after the UI liked state is true. The authenticated seed POST already uses Bearer owner.",
+      "diagnosis": "curation-like-A-e2e-diagnosis.json",
+      "rawEvidence": "curation-like-A-e2e-403/",
+      "scope": "Test fixture error; not proof of a production storage defect or complete feature correctness.",
+      "e2eSummary": [
+        "4 failed",
+        "36 passed (2.5m)"
+      ],
+      "manualApplicationChanges": false,
+      "nextStep": "On yarn harness resume curation-like the GLM has one automatic correction remaining. Authenticate fixture reads and preserve all assertions; then repeat gates before judging. No new correction was started by the orchestrator.",
+      "orchestratorGuidancePrepared": true,
+      "diagnosisBoundToRevision": "c525898ef82a98663fafde64a875874219ee6c0b",
+      "guidanceAutomaticallyIncludedInNextMatchingGateRepair": true,
+      "resolution": "GLM repair 2 added authenticated REST reads and HTTP-success assertions while preserving the existing snapshot/idempotence/reload assertions. Only tests/e2e/insights.spec.ts changed.",
+      "fixedRevision": "07c778d4a54e203c6f80344e0dc3044743550417",
+      "remainingIssue": "Separate historical-dashboard timeout, INC-4-015."
+    },
+    {
+      "id": "INC-4-015",
+      "category": "verification",
+      "status": "full-serial-revalidation-passed-root-cause-unconfirmed",
+      "date": "2026-11-28",
+      "taskId": "curation-like",
+      "candidateId": "A",
+      "revision": "07c778d4a54e203c6f80344e0dc3044743550417",
+      "title": "Historical association-removal E2E times out in a five-worker run and passes three isolated repetitions",
+      "report": "curation-like-A-association-timeout/diagnosis.json",
+      "originalResult": {
+        "passed": 39,
+        "failed": 1,
+        "workers": 5
+      },
+      "isolatedResult": {
+        "passed": 3,
+        "failed": 0,
+        "workers": 1,
+        "automaticRetries": 0
+      },
+      "causeConfirmed": false,
+      "tentativeClassification": "timing sensitivity under parallel emulator load",
+      "manualApplicationChanges": false,
+      "officialGateStillFailed": true,
+      "additionalModelCalls": 0,
+      "nextStep": "A is validated. B and both judges remain pending. Available reservation USD 0.80; planned remaining initial round USD 1.30 including auxiliaries. Operator may authorize budget add 0.50 and then CI=1 yarn harness resume curation-like. No budget increase applied by the orchestrator.",
+      "fullRevalidation": {
+        "allSixGatesPassed": true,
+        "e2eSummary": [
+          "Running 40 tests using 1 worker",
+          "40 passed (1.6m)"
+        ],
+        "operatorRunCompletedAt": "2026-11-28 17:28 America/Sao_Paulo",
+        "sourceUnchanged": true
+      }
+    },
+    {
+      "id": "INC-4-016",
+      "category": "harness",
+      "status": "resolved",
+      "date": "2026-11-28",
+      "resolvedDate": "2026-11-29",
+      "taskId": "curation-like",
+      "title": "Successful local validation only says resume, omitting the remaining budget and required operator decision",
+      "evidence": "At 17:28 gates-only approved A while B was missing. The final line suggested resume without showing planned remaining USD 1.30, available USD 0.80, missing USD 0.50 or proposed stage cap USD 7.05.",
+      "resolution": "Price only missing implementations plus mandatory judges and auxiliary margin. Gates-only final and resume --check explain remaining work, balance, shortfall, proposed cap, operator action and copyable commands. An underfunded new candidate is blocked before inference; previously started candidates retain partial recovery. Paid resume no longer prints instructions to start the command already running.",
+      "report": "continuacao-financeira-curation-like.json",
+      "validation": {
+        "suiteTestsPassed": 138,
+        "finalTargetedTestsPassed": 4,
+        "checks": [
+          "typecheck",
+          "lint",
+          "test",
+          "build",
+          "real-cli-check"
+        ],
+        "additionalModelCalls": 0,
+        "actualStageBudgetChanged": false
+      },
+      "nextStep": "Operator decides whether to authorize budget add 0.50 and then CI=1 yarn harness resume curation-like. No gates need repeating."
+    },
+    {
+      "id": "INC-4-017",
+      "category": "harness",
+      "status": "resolved",
+      "date": "2026-11-29",
+      "taskId": "curation-like",
+      "alias": "judge-a",
+      "title": "json-llm-repair dependency and unresolved-case capture were omitted from the unified harness migration",
+      "packageVersion": "0.1.5",
+      "evidence": "The old harness-codex imports parseFromLLM and captures response-repair cases; harness-unified used specific local parsers instead. The observed two trailing commas are repaired successfully by the installed library, preserving all ten findings.",
+      "resolution": "Declare the dependency and invoke it before the bounded harness fallbacks. Validate the independent assessment schema and preservation of literals. Persist every attempt and index library-unresolved syntax/contract/content cases, including successful harness fallbacks. Deduplicate offline replay and preserve original responses and costs.",
+      "caseDirectory": ".harness/runs/4-curadoria/json-repair/cases",
+      "unresolvedIndex": ".harness/runs/4-curadoria/json-repair/unresolved.json",
+      "audit": "auditoria-json-llm-repair.json",
+      "syntheticRegression": "json-llm-repair/repro-string-mutation.json",
+      "validation": {
+        "testsPassed": 151,
+        "typecheck": "passed",
+        "lint": "passed",
+        "build": "passed",
+        "additionalInferenceCalls": 0,
+        "additionalReservations": 0,
+        "configurationUnchanged": true,
+        "originalResultsUnchanged": true
+      },
+      "nextStep": "Operator runs yarn harness resume curation-like for the pending Haiku judgment. No budget increase was applied. Available USD 0.20 matches the pending primary reservation; subsequent paid corrections require available budget."
+    },
+    {
+      "id": "INC-4-018",
+      "category": "harness",
+      "status": "resolved",
+      "date": "2026-11-29",
+      "taskId": "curation-like",
+      "title": "Fragmented budget prompts reserve only the next paid action and invalidate the full pair of judgments after a single-candidate correction",
+      "evidence": {
+        "blockedEvents": [
+          973,
+          1005,
+          1072
+        ],
+        "limitChanges": [
+          {
+            "event": 975,
+            "fromMicros": "7350000",
+            "toMicros": "7500000"
+          },
+          {
+            "event": 1007,
+            "fromMicros": "7500000",
+            "toMicros": "7750000"
+          }
+        ],
+        "reusedDeepSeekCall": "c336e665-bc83-4fad-9d2a-8f6114d1ef32",
+        "newHaikuCall": "7168eac4-dcdd-4608-bdad-3b45f1539a15",
+        "newBSecondRepairCall": "679e2421-5fdb-4754-b893-2a2272ddc410",
+        "unchangedARevision": "07c778d4a54e203c6f80344e0dc3044743550417",
+        "BRevisionBefore": "417d9e58cbc15d05c1987359f48276568993e00f",
+        "BRevisionAfter": "3996bf0e6fb6d01f5d48fd75b2c1a928e0fa165c"
+      },
+      "diagnosis": "The last USD 0.25 approval funded the B repair only, leaving no reservation for USD 0.10+0.20 mandatory fresh judges. Their joint cache key includes both candidate revisions, so changing B invalidates A findings too. Reprinting saved verdicts is not a new paid call. Rejudging revised code is necessary, but re-reading unchanged candidate A may be avoided by independently bound per-candidate assessments.",
+      "financialFacts": {
+        "stageLimitMicros": "7750000",
+        "pendingReservationsMicros": "7750000",
+        "settledMicros": "0",
+        "availableMicros": "0",
+        "pendingJudgePrimaryMicros": "300000",
+        "minimumRepairPlusJudgesMicros": "550000",
+        "remainingAutomaticRepairsA": 0,
+        "remainingAutomaticRepairsB": 0,
+        "latestThreeProductiveCallEstimatesUsd": {
+          "deepseek": 0.02122995,
+          "haiku": 0.130005125,
+          "BSecondRepair": 0.21189155
+        },
+        "providerChargesConfirmed": false
+      },
+      "proposedFixes": [
+        "Before offering a paid correction, show and protect its whole local cycle: correction plus both fresh judges, with auxiliary calls optional and separately disclosed.",
+        "Bind independent candidate verdict caches to candidate revision, evidence, criteria, judge identity and policy. Preserve unchanged candidate findings; refresh relative preference separately when necessary.",
+        "At a budget stop, list reused completed steps, newly paid steps and the full essential remaining reservation."
+      ],
+      "implementationChanged": false,
+      "additionalInferenceCalls": 0,
+      "additionalReservations": 0,
+      "nextStep": "Do not run paid resume just to apply these harness changes. The latest curation-like comparison rejected A and B and both repair caps are exhausted; orchestrator must triage findings before another explicitly directed revision. Operator may inspect costs/reconcile --check without inference.",
+      "resolution": {
+        "wholeBlock": "Maximum remaining initial work, permitted corrections and subsequent judgments priced together. Optional shared USD 0.10 buffer does not block funded essentials.",
+        "auxiliaryProtection": "Every worker receives the remaining essential funding floor; unfunded corrections consume no round.",
+        "candidateCache": "Individual findings bound to task, evidence/revision, contracts/gates, approvals, judge identity/reasoning and explicit review epoch. Relative preference refreshed separately. Latest exact legacy evidence can be imported with provenance.",
+        "reconciliation": "OpenRouter GET generation receipts release funds only with complete completed-response coverage and a single proven HTTP attempt. Direct OpenAI, BYOK, native IDs without generation correlation and old incomplete HTTP traces remain uncertain.",
+        "boundedAutonomy": "Typed automatic implementation/repair turn limits validate partial code and continue within the unchanged two-repair cap and budget. Human revisions remain explicit and no-progress/external/test-protection blocks remain."
+      },
+      "validation": {
+        "testsPassed": 167,
+        "typecheck": "passed",
+        "lint": "passed",
+        "build": "passed",
+        "realCacheReusedCandidates": 4,
+        "rawArtifactsPreserved": true,
+        "productiveCallsAfter": 28,
+        "reservationsAfter": 46
+      },
+      "realReconciliation": {
+        "verifiedReceipts": 1,
+        "settledReservations": 1,
+        "releasedMicros": "82807",
+        "confirmedMicros": "17193",
+        "remainingReservedMicros": "7950000",
+        "stageLimitMicros": "8050000",
+        "log": "conciliacao-blocos-real.log",
+        "missingOrUnsupportedProofsRemainUncertain": true
+      },
+      "documentation": "../../harness-unified/docs/blocos-financeiros-e-retomada.md",
+      "audit": "ajustes-blocos-auditoria.json"
+    },
+    {
+      "id": "INC-4-019",
+      "category": "judgment-quality",
+      "status": "triaged-revision-proposed",
+      "date": "2026-11-29",
+      "taskId": "curation-like",
+      "title": "Judgments contain unsupported blocking findings alongside real contract and coverage gaps",
+      "candidateRevisions": {
+        "A": "07c778d4a54e203c6f80344e0dc3044743550417",
+        "B": "3996bf0e6fb6d01f5d48fd75b2c1a928e0fa165c"
+      },
+      "unsupportedClaims": [
+        "B marks success before server confirmation: repository awaits transaction and waitForPendingWrites before the hook updates state.",
+        "B does not read the existing snapshot: both snapshot and feedback are transaction.get reads.",
+        "Short pending/error states violate the ban on explanatory text: the stage spec expressly permits short states/errors.",
+        "20px icon violates 44px target: the button target is 44px and measured by E2E.",
+        "No real persistence/reload evidence: E2Es read Firestore snapshots; A also reads feedback and verifies identity/sample/indicators."
+      ],
+      "realOrActionableGaps": [
+        "B client and rules detail-length units differ; the existing test does not send the same divergent Unicode payload to both.",
+        "New structured evidence/template can still be omitted through repository/schema paths despite the UI guard; retain legacy read compatibility when tightening new writes.",
+        "Strengthen exact feedback/snapshot identity/version after reload and repeat; improve distinct accessible names using existing card identity.",
+        "A lacks raw structured evidence/template and does not filter pending feedback snapshots."
+      ],
+      "report": "TRIAGEM-CURATION-LIKE.md",
+      "evaluationFile": "../../harness-unified/avaliacao-curation-like.md",
+      "validationMethod": "Static source, immutable baseline diff and existing test evidence; no new app tests executed.",
+      "eligibilityChanged": false,
+      "originalJudgmentsPreserved": true,
+      "applicationChanged": false,
+      "additionalInferenceCalls": 0,
+      "additionalReservations": 0,
+      "proposedTarget": "B",
+      "revisionReserveMicros": "850000",
+      "availableMicros": "82807",
+      "additionalMicros": "767193",
+      "nextStep": "Operator exits old menu with 0; inspect revise curation-like B --check. Paid revise requires explicit operator execution and sufficient stage budget; no resume or accept now.",
+      "recurrences": [
+        {
+          "date": "2026-11-29",
+          "taskId": "curation-dislike",
+          "alias": "judge-b",
+          "defect": "A finding is marked major while its description says no blocking finding and APP-003 is compliant. It cites useLikes.ts although A uses useInsightCuration.ts.",
+          "evidence": "Original response and comparison.json preserved; A useInsightCuration.ts awaits dislikeInsight before updating disliked, repository awaits waitForPendingWrites and listener filters hasPendingWrites.",
+          "action": "Preserve the original major and resulting A ineligibility; do not pay for correction or silently override the judge. B is eligible.",
+          "report": "TRIAGEM-CURATION-DISLIKE.md",
+          "additionalInferenceCalls": 0
+        }
+      ]
+    },
+    {
+      "id": "INC-4-020",
+      "date": "2026-11-29",
+      "category": "implementation-tests",
+      "taskId": "curation-like",
+      "candidateId": "B",
+      "alias": "coder-b",
+      "status": "manually-fixed-judges-approved-human-tested-awaiting-accept",
+      "title": "Implementation changed required evidence and accessible names without updating test consumers",
+      "originalRevision": "98baf51fbb4eddd16e8b62a9e6f94d626f2b361b",
+      "callId": "f53a6971-a150-4297-aebe-1ae70a6fd7dc",
+      "estimatedUsd": 0.25330695,
+      "providerChargeConfirmed": false,
+      "evidence": [
+        "intervencao-manual-like-B/gates-before.json",
+        "intervencao-manual-like-B/before.json"
+      ],
+      "resolution": "Supply structured templates in valid fixtures, extend strict snapshot equality with both required fields, and query exact existing accessible names. Keep negative missing-evidence test and all original assertions. Manual outcome is separate from Terra.",
+      "additionalInferenceCalls": 0,
+      "manualRevision": "ab9302f75b922c14450c9adcf0f5a8d8625d78a0",
+      "localValidation": {
+        "contract": 13,
+        "unit": 311,
+        "functions": 15,
+        "rules": 216,
+        "deletion": 7,
+        "e2e": 44,
+        "typecheck": true,
+        "lint": true,
+        "build": true
+      },
+      "report": "INTERVENCAO-MANUAL-LIKE-B.md",
+      "humanEvaluation": {
+        "date": "2026-11-29",
+        "file": "../../harness-unified/avaliacao-curation-like.md",
+        "choice": "B",
+        "observations": [
+          "B saves and restores the like after reload.",
+          "A fails to save with the displayed retry error.",
+          "Ease of interaction and duplicate-click behavior reported as ties."
+        ],
+        "newBDefectReported": false,
+        "acceptanceExecuted": false,
+        "AObservationEnvironmentConfounded": true,
+        "confirmedAFunctionalDefect": false,
+        "AIsolatedRetest": "Saved one snapshot and restored pressed state after reload, no browser errors."
+      }
+    },
+    {
+      "id": "INC-4-021",
+      "date": "2026-11-29",
+      "category": "harness",
+      "taskId": "curation-like",
+      "candidateId": "B",
+      "status": "resolved",
+      "title": "Human revision offered an individual cost increase despite failed partial gates and no implementation replay",
+      "cause": "Saved ExecutionLimitError was thrown after partial validation, before the gate failure was handled. Changing the cap did not replay the implementation already marked started.",
+      "resolution": "Record limit_salvaged without changing limits. Failed gates are the primary block; passing partials proceed only to funded judgments. Explicit manual review may supersede an interrupted model request after passing local gates, preserving the original failure and excluding manual fixes from model-only performance.",
+      "validation": {
+        "harnessTestsPassed": 169,
+        "checks": [
+          "typecheck",
+          "lint",
+          "test",
+          "build"
+        ],
+        "regressions": [
+          "passing limited partial has no implementation replay",
+          "failed limited partial blocks on gates and calls no judges",
+          "failed manual preparation does not supersede original",
+          "passing manual takeover is audited and only judges may run afterward"
+        ]
+      },
+      "additionalInferenceCalls": 0
+    },
+    {
+      "id": "INC-4-022",
+      "date": "2026-11-29",
+      "category": "harness-benchmark-validity",
+      "status": "resolved-isolated-preview-and-retest-passed",
+      "taskId": "curation-like",
+      "title": "A/B preview shares B backend and rules, contaminating human evaluation of A",
+      "severity": "high",
+      "evidence": [
+        "src/preview.ts starts emulators only from B cwd and gives A/B the same project and ports.",
+        "A buildSavedInsightDraft omits evidenceJson/headlineTemplate; B rules require both fields.",
+        "Human reported A save failure while B saved; no saved judge finding explicitly predicted that failure."
+      ],
+      "confirmed": "Actual A payload succeeds under A rules, fails under B rules with missing evidenceJson; both UI flows save and restore under their own backends. Historical click lacked a network trace, so causal attribution to the old click is not claimed beyond the reproduced incompatibility.",
+      "originalRevisions": {
+        "A": "07c778d4a54e203c6f80344e0dc3044743550417",
+        "B": "ab9302f75b922c14450c9adcf0f5a8d8625d78a0"
+      },
+      "invalidatedConclusion": "The human save failure cannot be attributed to GLM/A before retesting against its own backend.",
+      "preserved": [
+        "original human annotations",
+        "model verdicts and costs",
+        "accepted B revision"
+      ],
+      "resolutionPlan": [
+        "Separate projects, all emulator ports, rules and functions by candidate, including diagnostic copies.",
+        "Seed only active isolated backends with identical patterns.",
+        "Reproduce A payload against own rules and B rules; verify independent saved snapshots and cross-project isolation.",
+        "Withdraw model-quality preference based on the contaminated preview."
+      ],
+      "additionalInferenceCalls": 0,
+      "additionalReservations": 0,
+      "validation": {
+        "suiteTests": 172,
+        "finalFocusedTests": 7,
+        "checks": [
+          "typecheck",
+          "lint",
+          "build"
+        ],
+        "apiCases": {
+          "AOwnRules": 200,
+          "AOnBRules": 403,
+          "BOwnRules": 200
+        },
+        "uiCandidates": [
+          "A",
+          "B"
+        ],
+        "uiSaveAndReload": "passed",
+        "sourceAndRevisionsUnchanged": true
+      },
+      "report": "INCIDENTE-PREVIEW-COMPARTILHADO.md",
+      "audit": "auditoria-isolamento-preview.json",
+      "judgeEvaluationCaveat": "The preview orchestration is outside the candidate code packets; do not count a hidden harness-environment error as a judge false negative."
+    },
+    {
+      "id": "INC-4-023",
+      "date": "2026-11-29",
+      "category": "harness-evaluation-context",
+      "status": "resolved-for-new-versioned-tasks",
+      "title": "Judge packet omitted project Markdown and provided official source references without document bodies",
+      "cause": "Source extension filter excluded .md; unchanged AGENTS/README/DECISIONS/SECURITY/ADRs were not in dependencyFiles. Task sources were referenced by path/hash in judge task JSON but their contents were not supplied.",
+      "resolution": "New task manifests pin judgePacketVersion=2; Git Markdown includes baseline/current distinctions and official task source bodies are hash-checked. Document content participates in evidence/cache binding. Existing v1 manifests remain identical to preserve past judgments.",
+      "validation": {
+        "fullHarnessTests": 174,
+        "actualProjectMarkdownCount": 14,
+        "officialTaskSources": 2,
+        "nextTaskPacketCharacters": 175758,
+        "legacyAPacketIdentical": true,
+        "legacyBPacketIdentical": true
+      },
+      "additionalInferenceCalls": 0,
+      "additionalReservations": 0,
+      "report": "../../harness-unified/docs/adrs-propostas-pos-piloto.md",
+      "acceptedAdrPolicy": {
+        "approvedBy": "operator",
+        "approvalDate": "2026-11-29",
+        "applicationIds": [
+          "APP-001",
+          "APP-002",
+          "APP-003",
+          "APP-004",
+          "APP-005",
+          "APP-006",
+          "APP-007"
+        ],
+        "harnessIds": [
+          "HAR-001",
+          "HAR-002",
+          "HAR-003"
+        ],
+        "policyVersion": 1,
+        "effectiveFor": "new task manifests only",
+        "complianceStatuses": [
+          "compliant",
+          "violated",
+          "not_applicable",
+          "insufficient_evidence"
+        ],
+        "evidence": "auditoria-adrs-aceitos.json",
+        "validationTestsPassed": 177,
+        "additionalInferenceCalls": 0,
+        "additionalReservations": 0
+      }
+    },
+    {
+      "id": "INC-4-024",
+      "category": "harness",
+      "status": "resolved",
+      "date": "2026-11-29",
+      "taskId": "curation-dislike",
+      "title": "ADR snapshot parsing changed JSON field order and invalidated an otherwise identical judge request on resume",
+      "evidence": "The loader emitted id/path/content/sha256/evidencePaths; Zod snapshot parsing reordered sha256 before content. Packet values and hashes of documents were equal, but the exact prompt binding changed. Cache guard stopped offline recovery without inference.",
+      "resolution": "Preserve the original loader field order in verified snapshots; keep strict request/cache binding. Add a byte-for-byte serialization regression assertion. Restore the original request without editing prompt, criteria, model identity, snapshot or response cache.",
+      "audit": "recuperacao-haiku-curation-dislike.json",
+      "validationLog": "validacao-haiku-nested-comparison-completa.log",
+      "additionalInferenceCalls": 0,
+      "additionalReservations": 0,
+      "originalArtifactsUnchanged": true,
+      "validation": {
+        "testsPassed": 178,
+        "checks": [
+          "typecheck",
+          "lint",
+          "test",
+          "build",
+          "real-offline-recovery",
+          "exact-raw-artifact-hashes"
+        ]
+      }
+    },
+    {
+      "id": "INC-4-025",
+      "category": "provider",
+      "status": "resolved",
+      "date": "2026-12-01",
+      "taskId": "curation-dedup",
+      "candidateId": "A",
+      "alias": "coder-a",
+      "role": "implementer",
+      "modelId": "z-ai/glm-5.3",
+      "provider": "openrouter",
+      "callId": "70ef2165-9388-411c-9811-67751ee7463b",
+      "title": "Provider API keys expired (HTTP 401) during curation-dedup",
+      "symptom": "First primary request of coder-a (z-ai/glm-5.3 via OpenRouter) failed in 0.8s with HTTP 401: API key expired (invalid_token). No tokens consumed and no paid recovery or reflection was started.",
+      "confirmedCause": "OPENROUTER_API_KEY and OPENAI_API_KEY loaded from ../harness-codex/.env expired at the respective providers.",
+      "financialImpact": {
+        "estimatedUsd": 0,
+        "reservedMicros": "700000",
+        "reservationStatus": "uncertain",
+        "providerChargeConfirmed": false,
+        "availableBeforeMicros": "12300000",
+        "availableAfterMicros": "11600000",
+        "stageLimitMicros": "22972823",
+        "additionalInferenceCalls": 0,
+        "additionalReservationsAfterFailure": 0
+      },
+      "resolution": "OPENROUTER_API_KEY and OPENAI_API_KEY updated in harness-codex/.env; both coder-a (revision 29fae2c8bb89a8330ec22cc6f675412280d16865) and coder-b (revision 52b76115, first pass) subsequently completed curation-dedup and passed all 5 gates.",
+      "recurrences": [
+        {
+          "date": "2026-12-01",
+          "taskId": "curation-dedup",
+          "candidateId": "B",
+          "alias": "coder-b",
+          "role": "implementer",
+          "modelId": "gpt-6.1-terra",
+          "provider": "openai",
+          "callId": "61d98f78-60fd-46c5-b7d4-edb7cd29ecff",
+          "symptom": "First primary request of coder-b (gpt-6.1-terra via direct OpenAI) failed in 0.6s with HTTP 401 expired_secret_key ('Your API key has expired. Create a new API key to continue.'). Controller also attempted response-recovery (+US$ 0.05 reservation) which failed with the same 401.",
+          "confirmedCause": "OPENAI_API_KEY loaded from ../harness-codex/.env expired at OpenAI.",
+          "financialImpact": {
+            "estimatedUsd": 0,
+            "reservedMicros": "750000",
+            "reservationStatus": "uncertain",
+            "providerChargeConfirmed": false,
+            "availableBeforeMicros": "10177755",
+            "availableAfterMicros": "9427755",
+            "stageLimitMicros": "22972823"
+          },
+          "evidence": "events.jsonl sequences 2101-2116; call artifact .harness/runs/4-curadoria/calls/61d98f78-60fd-46c5-b7d4-edb7cd29ecff"
+        }
+      ],
+      "manualIntervention": false,
+      "evidence": "events.jsonl sequences 1737-1747 and 2101-2116; call artifacts 70ef2165-9388-411c-9811-67751ee7463b and 61d98f78-60fd-46c5-b7d4-edb7cd29ecff",
+      "nextStep": "Resolved; proceed with judging curation-dedup.",
+      "nextCommand": "yarn harness resume curation-dedup"
+    },
+    {
+      "id": "INC-4-026",
+      "category": "harness",
+      "status": "resolved",
+      "date": "2026-12-01",
+      "taskId": "curation-dedup",
+      "candidateId": "A",
+      "title": "v2 judge packet exceeded legacy 400k character ceiling due to added Markdown and reference docs",
+      "symptom": "After both A and B passed all 5 gates in curation-dedup, judge packet construction blocked before calling any judge: 'Pacote com código e Markdown excedeu 400 mil caracteres.'",
+      "confirmedCause": "judge-packet.ts reused the v1 code-only 400,000-character limit for v2 packets that add ~127k characters of application Markdown (83,156) and official task sources (43,906). Candidate A had 342,125 code chars (< 400k) + 83,156 MD + 43,906 refs = 469,187 chars; Candidate B had 336,471 chars. Both judges have 1M+ token windows.",
+      "financialImpact": {
+        "estimatedUsd": 0,
+        "additionalInferenceCalls": 0,
+        "additionalReservations": 0
+      },
+      "resolution": "Keep 400,000-character cap for source code (preserving v1 behavior) and raise the combined v2 packet cap (code + Markdown + official references) to 600,000 characters in harness-unified/src/judge-packet.ts, still blocking overflow without silent truncation.",
+      "manualIntervention": false,
+      "validation": {
+        "checks": [
+          "judge-packet.test.ts (5/5 passed)",
+          "typecheck"
+        ]
+      },
+      "nextStep": "Resume curation-dedup to run the two judges using the already-validated A and B candidates.",
+      "nextCommand": "yarn harness resume curation-dedup --non-interactive"
+    },
+    {
+      "id": "INC-4-027",
+      "category": "judgment",
+      "status": "open",
+      "date": "2026-12-01",
+      "taskId": "curation-dedup",
+      "candidateId": "B",
+      "alias": "judge-b",
+      "role": "judge",
+      "modelId": "anthropic/claude-haiku-5.5",
+      "title": "Contradictory Haiku major findings on unrecoverable legacy dislikes (catch-22) blocked curation-dedup B",
+      "symptom": "On revision 66b89234 (DeepSeek approved, 7/7 ADRs compliant), Haiku rejected B with 1 major because unrecoverable legacy dislikes kept the hypothesis hidden. After B changed that exact behavior in 7bcc21dc/92be2253 (with operator-approved 1-line test assertion update), Haiku rejected B with 1 major for the exact opposite reason (unrecoverable legacy dislikes allowed reappearance).",
+      "confirmedCause": "Legacy feedback written before material signatures lacks the original sample; when historical reconstruction fails, the binary policy (suppress vs release) triggers mutually exclusive major findings from judge-b across consecutive reviews.",
+      "financialImpact": {
+        "estimatedUsd": null,
+        "providerChargeConfirmed": false,
+        "availableAfterMicros": "6112387",
+        "stageLimitMicros": "22972823",
+        "note": "Avoided further paid revise/review loops; preserved all original verdicts."
+      },
+      "manualIntervention": true,
+      "manualInterventionDetail": "Operator approved 1-line test assertion update in pulsar-unified/src/features/curation/legacyFeedback.spec.ts:79 (commit 92be2253bfcbefdfcc695d7b7ac5c4273567a588); production code remained 100% from gpt-6.1-terra commit 7bcc21dc.",
+      "evidence": "evaluations/4-curadoria/TRIAGEM-CURATION-DEDUP.md; harness-unified/revisao-manual-curation-dedup-B.md; .harness/runs/4-curadoria/tasks/curation-dedup/comparison.json",
+      "nextStep": "Pause further paid revisions on curation-dedup; proceed with independent task 5 (curation-timeline) within existing budget and present triage for human review.",
+      "nextCommand": "yarn harness preview curation-dedup"
+    },
+    {
+      "id": "INC-4-028",
+      "category": "harness",
+      "status": "open",
+      "date": "2026-12-01",
+      "taskId": "curation-dedup",
+      "title": "No way to integrate a gate-approved candidate the judges left ineligible; parallel tasks from the same base block each other",
+      "symptom": "accept refused curation-timeline A (no comparison.json because the Haiku verdict lacked preference/reason, INC-4-007) and would refuse curation-dedup B (no eligible candidate, INC-4-027). After the operator decided on a tie for dedup and preferred A for timeline, there was no explicit human path. After the first integration, the second task failed with 'Aplicação mudou desde os gates' because both tasks were implemented from base 1e8046d.",
+      "confirmedCause": "accept required judge eligibility and an unchanged application tree since the task base; curation-dedup and curation-timeline were run in parallel from the same base although only timeline depends on like.",
+      "resolution": "Added yarn harness accept <task> <A|B> --override-judges: an explicit human decision recorded as judgeEligibilityOverridden in task.accepted. It requires gates passed, an unchanged candidate revision and clean worktree, an unchanged application base and the same branch; judge verdicts are not edited. Test added; 46 tests in runner-repairs.test.ts and tsc passed.",
+      "decisions": [
+        { "taskId": "curation-timeline", "candidateId": "A", "revision": "32a31377cc8adbdb7cfc694d06b6835b17ea625b", "integratedCommit": "8f856d8", "judgeEligibilityOverridden": true, "operatorReason": "Visual preference for A in saved conclusions; Haiku verdict was unparseable (INC-4-007) and DeepSeek rejected B." },
+        { "taskId": "curation-dedup", "candidateId": "B", "revision": "63496f93a7939382fd9ea4f90eb22c2138bb3362", "originalRevision": "92be2253bfcbefdfcc695d7b7ac5c4273567a588", "integratedCommit": "bae83cc", "judgeEligibilityOverridden": true, "manualRebase": true, "operatorReason": "Tie declared by the operator; judges split on unrecoverable legacy dislikes (INC-4-027)." }
+      ],
+      "manualIntervention": true,
+      "manualInterventionDetail": "Operator-approved cherry-pick of curation-dedup B onto 8f856d8 in worktree harness-unified/.harness/worktrees/curation-dedup-B-rebased (commit 7bf32425, patch applied unchanged) plus one E2E assertion change in tests/e2e/saved-insights.spec.ts:123 (toContain('association:exe:ene') -> toMatch(/^material1-[0-9a-f]{32}$/)) because dedup B changes the evidenceVersion format that the timeline A test asserted (commit 63496f93). No production code was edited by hand. Not attributable to gpt-6.1-terra or glm-5.3.",
+      "validation": { "typecheck": "passed", "lint": "passed", "build": "passed", "unitTests": "349 + 227 passed", "e2e": "60 passed on second run; first run had 4 failures from the assertion above", "firstE2eFailure": "tests/e2e/saved-insights.spec.ts:123 on Mobile Chrome/Safari at 390 and 430px" },
+      "acceptEventRecorded": "task.accepted via one-off script with judgeEligibilityOverridden and manualRebase payload; no dedicated command yet",
+      "additionalInferenceCalls": 0,
+      "additionalReservations": 0,
+      "nextStep": "Harness gap: tasks that do not depend on each other should not run in parallel from the same base; plan order must be respected or a rebase command added. Proceed with curation-history on base bae83cc."
+    },
+    {
+      "id": "INC-4-029",
+      "category": "generated-application",
+      "status": "resolved-with-manual-intervention",
+      "resolutionDetail": {
+        "date": "2026-12-01",
+        "operatorRequest": "Accept A (preferred for clarity: fewer numbers and decimals).",
+        "manualRevision": "cf9e4b2b44e343f795ef159858c696d8adb73f7b",
+        "integratedCommit": "2696294",
+        "judgeEligibilityOverridden": true,
+        "manualChanges": ["history.ts: removed indicators fall back to the abbreviation stored in the snapshot instead of the raw id", "saved-timeline-ui.test.tsx: original 'GON → ERE' assertion and sigil fixtures restored", "history.spec.ts and tests/rules/saved-history.integration.spec.ts: assertions that fixed the raw-id fallback now expect stored abbreviations"],
+        "report": "harness-unified/revisao-manual-curation-history-A.md",
+        "validation": "typecheck, lint, test, build and test:e2e:emulators passed on cf9e4b2b",
+        "attribution": "Manual intervention; not attributable to glm-5.3",
+        "additionalInferenceCalls": 0
+      },
+      "date": "2026-12-01",
+      "taskId": "curation-history",
+      "candidateId": "A",
+      "alias": "coder-a",
+      "modelId": "z-ai/glm-5.3",
+      "title": "A deleted its own detail page and test file in repair 2 and changed an accepted timeline assertion",
+      "symptom": "Repair 2 (revision 78c54d29d9cd17f02a6bcd6fca95f0ed64edd774) removed SavedInsightDetailPage.tsx, its route and SavedInsightDetailPage.test.tsx (247 lines), and changed saved-timeline-ui.test.tsx. The protected-test guard blocked it. approve-tests refused because it never allows removing test files. One changed assertion moved the chip of a deleted indicator from 'GON → ERE' to 'gone-factor → gone-result', showing raw ids in sigil mode.",
+      "confirmedCause": "Model behaviour: the feature was reworked into an inline expander during the last repair, and the tests of the removed page were deleted with it.",
+      "earlierFailures": "First implementation hit the 0.70 USD cost limit; lint failed with 4 unused variables in tests; repair 1 failed E2E because the existing timeline test looks for button 'Detalhes:' (timeout at saved-insights.spec.ts:105).",
+      "manualIntervention": false,
+      "financialImpact": { "providerChargeConfirmed": false, "note": "Two repairs plus first run; estimates only, charges not reconciled." },
+      "additionalInferenceCalls": 0,
+      "nextStep": "A is ineligible for curation-history (corrections exhausted, gates failed).",
+      "harnessFailure": {
+        "title": "Test-protection pause on an exhausted candidate stopped the whole run, so B could not be revalidated",
+        "symptom": "resume --gates-only raised the test-amendment pause for A and aborted before reaching B, although A had no corrections left and approve-tests refuses removed test files.",
+        "cause": "runner.ts threw OperatorPause for any test-protection failure, regardless of remaining corrections.",
+        "fix": "With corrections exhausted and no human revision request, the candidate is logged as ineligible with the approve-tests hint and the run continues. Pauses before exhaustion are unchanged. 46 tests in runner-repairs.test.ts and tsc passed.",
+        "additionalInferenceCalls": 0
+      },
+      "harnessFailure2": {
+        "title": "approve-tests refused to release a test file the candidate itself created and later deleted",
+        "symptom": "approve-tests failed with 'não permite remover arquivos de teste' for SavedInsightDetailPage.test.tsx, a file created by A in this task that never existed in the accepted base.",
+        "cause": "The guard treated every file in the repair baseline as protected, including files created by the candidate during the task.",
+        "fix": "approve-tests now releases a removed test file only if it is absent from the task base (git cat-file on manifest.base); removing files from the accepted base or adding skip/todo/only is still refused. The approval records removedFiles. 181 harness tests and tsc passed.",
+        "additionalInferenceCalls": 0
+      }
+    },
+    {
+      "id": "INC-4-033",
+      "category": "judgment",
+      "status": "resolved",
+      "date": "2026-12-01",
+      "taskId": "curation-privacy",
+      "candidateId": "B",
+      "alias": "judge-a",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "title": "ADR status outside the contract blocked the DeepSeek verdict",
+      "symptom": "APP-004 for candidate B carried status 'concern', not one of compliant, violated, not_applicable, insufficient_evidence. json-llm-repair reported schema_invalid (case 78a8f6cf) and the run stopped.",
+      "resolution": "judge-response.ts now records an out-of-contract ADR status as insufficient_evidence, keeps the evidence, prefixes the reason with the original status and logs unknown-adr-status-as-insufficient-evidence. New test; 14 tests in judge-response.test.ts and tsc passed. Paid response recovered offline with 0 calls and 0 reservations (case 4fa145ab).",
+      "manualIntervention": false,
+      "additionalInferenceCalls": 0
+    },
+    {
+      "id": "INC-4-034",
+      "category": "generated-application",
+      "status": "recorded",
+      "date": "2026-12-01",
+      "taskId": "curation-privacy",
+      "candidateId": "A",
+      "alias": "coder-a",
+      "modelId": "z-ai/glm-5.3",
+      "title": "A broke the account-deletion lock Rules test in both corrections",
+      "symptom": "After the Haiku rejected A (2 major), correction 1 hit the 0.25 USD cost limit and correction 2 the 10-minute limit. Both left the gate test failing on tests/rules/firestore.rules.spec.ts lines 1548 and 1579 ('Expected request to fail, but it succeeded'), and correction 2 changed no application code (no-progress stop).",
+      "outcome": "A ineligible; B accepted for curation-privacy with judge override (commit d19f8cd), see TRIAGEM-CURATION-PRIVACY.md.",
+      "manualIntervention": false,
+      "additionalInferenceCalls": 0
+    },
+    {
+      "id": "INC-4-032",
+      "category": "provider-limit",
+      "status": "open",
+      "date": "2026-12-01",
+      "taskId": "curation-privacy",
+      "candidateId": "A",
+      "alias": "coder-a",
+      "modelId": "z-ai/glm-5.3",
+      "provider": "openrouter",
+      "title": "OpenRouter key credit exhausted (HTTP 402) during curation-privacy A",
+      "symptom": "After 10m36s, 79 turns and 94 tool calls, requests failed with HTTP 402 'requires more credits ... can only afford 2177 tokens' (limit_source openrouter_credits). The earlier requests of the same call showed the affordable tokens falling from 6929 to 2177.",
+      "confirmedCause": "The credit or total limit of the OpenRouter key is exhausted. This is the provider-side balance, independent of the harness stage cap (US$ 26.282823, available US$ 4.00 in the harness ledger).",
+      "outcome": "The harness preserved the partial work and validated it: typecheck, lint, test, build and test:e2e:emulators all passed for A. No paid recovery, correction or judge call was started.",
+      "affects": "coder-a, judge-a (deepseek) and judge-b (haiku) all use OpenRouter; coder-b (OpenAI direct) is not affected.",
+      "manualIntervention": false,
+      "financialImpact": { "providerChargeConfirmed": false, "note": "Estimates only; the call hit the key limit, not the harness limit." },
+      "nextStep": "Operator adds credits or raises the key limit at OpenRouter, then the orchestrator runs: yarn harness resume curation-privacy --non-interactive. Do not use revise or review."
+    },
+    {
+      "id": "INC-4-031",
+      "category": "judgment",
+      "status": "triaged",
+      "date": "2026-12-01",
+      "taskId": "curation-history",
+      "candidateId": "B",
+      "alias": "judge-b",
+      "modelId": "anthropic/claude-haiku-5.5",
+      "title": "Haiku major findings on B backed by missing evidence or contradicting their own text",
+      "symptom": "B passed 5/5 gates (revision 4abcbbc) and DeepSeek approved. Haiku rejected with 2 major: (1) no proof that the 32768 limit matches between client UTF-16 and Rules for all Unicode cases; (2) 'do not weaken existing tests' marked major while stating the diff changes no pre-existing test and is not a direct weakening.",
+      "confirmedCause": "Finding 1 is missing evidence, not a demonstrated violation; finding 2 contradicts its own description. Same pattern as the curation-dislike triage.",
+      "triage": "TRIAGEM-CURATION-HISTORY.md",
+      "financialImpact": { "providerChargeConfirmed": false, "availableMicros": "983637", "stageLimitMicros": "23472823", "note": "Judging only the final revision reserved about US$ 0.30; no paid correction was triggered." },
+      "manualIntervention": false,
+      "additionalInferenceCalls": 2,
+      "nextStep": "Operator tests B in the preview and decides; integration needs accept --override-judges."
+    },
+    {
+      "id": "INC-4-030",
+      "category": "environment",
+      "status": "open",
+      "date": "2026-12-01",
+      "taskId": "curation-history",
+      "candidateId": "B",
+      "alias": "coder-b",
+      "modelId": "gpt-6.1-terra",
+      "title": "E2E timeouts on unrelated screens while a non-harness process saturated the CPU",
+      "symptom": "After repair 2 of B stopped at its 10-minute limit, the validated partial passed typecheck, lint, test and build but test:e2e:emulators failed 2 of 62 on Mobile Chrome: indicator-management.spec.ts:20 and daily-entry.spec.ts:37 (heading 'Meus Indicadores' / 'Café' not found within 5s). The test gate took 2m52s against about 50s in earlier runs and the E2E took 3m50s.",
+      "confirmedCause": "Load average 31 with a process outside the harness (serverless, PID 81907, about 390% CPU for 20 minutes) running on the operator machine. Same class as INC-4-015, a timeout-sensitive gate under concurrency. The failing screens are not touched by the history task.",
+      "evidence": "uptime at 13:00; gate timings in events.jsonl; judges had already evaluated B in rounds 0 and 1 (DeepSeek approved, Haiku rejected with major findings on APP-002 and APP-004).",
+      "financialImpact": { "providerChargeConfirmed": false, "availableMicros": "1118018", "stageLimitMicros": "23472823" },
+      "manualIntervention": false,
+      "nextStep": "Repeat gates only, locally, with CI=1: yarn harness resume curation-history --gates-only --non-interactive. The operator process was not stopped."
+    }
+  ],
+  "preventiveChanges": {
+    "date": "2026-11-28",
+    "status": "implemented",
+    "description": "Operator decisions in interactive terminals, configurable actor/scoped correction limits, early real-repository contracts, no-progress pauses and retention of complete over-limit responses.",
+    "documentation": "../../harness-unified/docs/decisoes-no-terminal.md",
+    "additionalHarnessInferenceCalls": 0,
+    "realStageVerification": {
+      "command": "yarn harness revise curation-storage A --recover-only --non-interactive",
+      "expectedExitCode": 1,
+      "operatorBlock": "test-amendment",
+      "inferenceCallsBefore": 12,
+      "inferenceCallsAfter": 12,
+      "reservationsBefore": 20,
+      "reservationsAfter": 20,
+      "stageLimitMicros": "5000000",
+      "availableMicros": "1350000",
+      "feedbackUnchanged": true,
+      "candidateARevision": "8273bc29b0b6c8b9b03ff4877a47fa93cd4607f2"
+    },
+    "validation": {
+      "harnessTestsPassed": 121,
+      "typecheck": "passed",
+      "lint": "passed",
+      "build": "passed"
+    },
+    "nextCommand": "yarn harness revise curation-storage A",
+    "operatorInstructions": "Choose 3 to approve test changes for the exact revision, then confirm with sim. No diff viewing required and no new implementer for the pending request.",
+    "scopeProgressAndTiming": {
+      "date": "2026-11-29",
+      "status": "verified",
+      "definition": "Scope weights sum to 100%; accepted tasks contribute their entire planned weight. No time estimate or inferred partial completion.",
+      "activeStageAssignedDuringExecution": true,
+      "previousEqualMetricPercent": 12.5,
+      "currentWeightedMetricPercent": 25,
+      "planningMetadata": "../../harness-unified/stages/4-curadoria/task-weights.json",
+      "timingReport": "tempos-parciais.json",
+      "timingQuery": "yarn harness timings",
+      "measurementBasis": "Union of request/tool intervals within sessions plus controller gates; agent-tool tests remain inside sessions.",
+      "coverage": {
+        "calls": 26,
+        "gates": 90,
+        "requests": 590,
+        "incompleteRequests": 7,
+        "tools": 729,
+        "categorizedTools": 41,
+        "providerDetailedRequests": 23
+      },
+      "additionalInferenceCalls": 0,
+      "additionalReservations": 0,
+      "validation": {
+        "testsPassed": 156,
+        "typecheck": "passed",
+        "lint": "passed",
+        "build": "passed",
+        "realPlanCheck": "passed",
+        "realStatusWeightedPercent": 25,
+        "activePlanChanged": false,
+        "additionalInferenceCalls": 0,
+        "additionalReservations": 0
+      }
+    }
+  }
+}

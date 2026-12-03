@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "version": "0.1.5",
+  "before": {
+    "calls": 24,
+    "reservations": 42
+  },
+  "after": {
+    "calls": 24,
+    "reservations": 42
+  },
+  "cases": [
+    {
+      "caseId": "18a721f592d8a89b08038db14ac205b9ee892bf558c95efe91f96caa2975af4c",
+      "recorded": true,
+      "callId": "6f9217ca-304d-4d35-a31e-810b5f55d586",
+      "taskId": "curation-storage",
+      "libraryStatus": "unsafe",
+      "harnessStatus": "blocked"
+    },
+    {
+      "caseId": "fff89d0cf9d5cddf3b79af37b7d7709009e1edbf2407468fdf8300dc7ad37263",
+      "recorded": true,
+      "callId": "e5133f72-045a-4272-8f8d-5a422fa3b9e6",
+      "taskId": "curation-storage",
+      "libraryStatus": "schema_invalid",
+      "harnessStatus": "resolved"
+    },
+    {
+      "caseId": "a5558fbf0f2a667ee32ef39bccc91cec9b3561803e2dc985cb9563f068a32ccf",
+      "recorded": true,
+      "callId": "c336e665-bc83-4fad-9d2a-8f6114d1ef32",
+      "taskId": "curation-like",
+      "libraryStatus": "resolved",
+      "harnessStatus": "resolved"
+    }
+  ],
+  "configUnchanged": true,
+  "originalResultsUnchanged": true,
+  "verdictsRepublished": false,
+  "additionalInferenceCalls": 0,
+  "additionalReservations": 0
+}

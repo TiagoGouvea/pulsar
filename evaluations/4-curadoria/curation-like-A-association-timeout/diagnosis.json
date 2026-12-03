@@ -1,0 +1,32 @@
+{
+  "taskId": "curation-like",
+  "candidateId": "A",
+  "revision": "07c778d4a54e203c6f80344e0dc3044743550417",
+  "classification": "suspected-parallel-e2e-timing-instability",
+  "failedTest": "tests/e2e/insights.spec.ts:128",
+  "originalRun": {
+    "passed": 39,
+    "failed": 1,
+    "workers": 5,
+    "expectation": "association count 0",
+    "observed": 1,
+    "timeoutMs": 5000
+  },
+  "evidence": "Error-context snapshot already shows two comparisons, day portrait and presence after the assertion timed out; no association in the captured page.",
+  "isolatedRecheck": {
+    "passed": 3,
+    "failed": 0,
+    "workers": 1,
+    "automaticRetries": 0,
+    "repeatEach": 3,
+    "project": "Mobile Chrome",
+    "grep": "historical insights, details, chart gaps and privacy at 390px",
+    "log": "curation-like-A-association-timeout/recheck.log"
+  },
+  "conclusion": "A real assertion failure, not an intentionally failing test. Isolated success suggests timing sensitivity but does not prove the full suite is now valid or establish the root cause.",
+  "sourceChanged": false,
+  "assertionsWeakened": false,
+  "officialGateOverridden": false,
+  "additionalModelCalls": 0,
+  "nextStep": "CI=1 yarn harness resume curation-like --gates-only --non-interactive"
+}

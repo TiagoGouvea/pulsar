@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "taskId": "curation-like",
+  "date": "2026-11-29",
+  "method": "static-code-and-existing-test-evidence-review",
+  "candidateRevisions": {
+    "A": "07c778d4a54e203c6f80344e0dc3044743550417",
+    "B": "3996bf0e6fb6d01f5d48fd75b2c1a928e0fa165c"
+  },
+  "report": "TRIAGEM-CURATION-LIKE.md",
+  "preferredRevisionTarget": "B",
+  "originalJudgmentsPreserved": true,
+  "eligibilityChanged": false,
+  "applicationChanged": false,
+  "additionalInferenceCalls": 0,
+  "additionalReservations": 0,
+  "newTestsExecuted": false,
+  "humanQuestionsPreserved": true,
+  "evaluationBeforeSha256": "ba1381279e06096611c8df714ed7290288ccd93d054a5b48d65f01bb2cf1a634",
+  "nextCommand": "yarn harness revise curation-like B --check"
+}

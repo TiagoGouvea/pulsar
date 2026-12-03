@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 1,
+  "stageId": "4-curadoria",
+  "taskId": "curation-storage",
+  "candidateId": "A",
+  "date": "2026-11-28",
+  "actor": "assistant-manual",
+  "authorizedBy": "operator: Correção local documentada",
+  "previousManualReport": "manual-intervention-storage-A.json",
+  "previousRevision": "8273bc29b0b6c8b9b03ff4877a47fa93cd4607f2",
+  "manualRevision": "9deca11a47d3daf5305d9e8e0b85eac67ef8deb8",
+  "status": "approved-by-both-judges-recommended-for-acceptance",
+  "benchmark": {
+    "manualIntervention": true,
+    "modelOnlyComparisonEligible": false,
+    "originalModelOutcomePreserved": true,
+    "additionalHarnessImplementationCalls": 0
+  },
+  "changedFiles": [
+    "pulsar-unified/src/components/indicators/IndicatorForm.tsx",
+    "pulsar-unified/src/features/curation/listener-lifecycle.spec.ts",
+    "pulsar-unified/src/features/curation/model.ts",
+    "pulsar-unified/src/features/curation/read-contract.spec.ts",
+    "pulsar-unified/src/pages/indicators/NewIndicatorPage.session.test.tsx",
+    "pulsar-unified/src/pages/indicators/NewIndicatorPage.tsx",
+    "pulsar-unified/tests/rules/curation-repository.integration.spec.ts"
+  ],
+  "beforeSha256": {
+    "pulsar-unified/src/components/indicators/IndicatorForm.tsx": "a5fabafbb9f349e445153fbef1fbf586b381f400a44379c817c99d7045933a08",
+    "pulsar-unified/src/features/curation/listener-lifecycle.spec.ts": null,
+    "pulsar-unified/src/features/curation/model.ts": "90b72973297bc7ee4212fa60dc63dcd098f682e32177b024ba6e22dade09e595",
+    "pulsar-unified/src/features/curation/read-contract.spec.ts": null,
+    "pulsar-unified/src/pages/indicators/NewIndicatorPage.session.test.tsx": null,
+    "pulsar-unified/src/pages/indicators/NewIndicatorPage.tsx": "38ac469981cabf5c2a1c932fd084b67d6ab8aab38a6d856f59be5570b7e6f4b1",
+    "pulsar-unified/tests/rules/curation-repository.integration.spec.ts": "df0d028901b1221e842a6be49e226f0979f8b492050b464ca41313cc96eba0bf"
+  },
+  "afterSha256": {
+    "pulsar-unified/src/components/indicators/IndicatorForm.tsx": "186b370d8e225862708d8b708b150d9f01bfbe762292c26ce37ebaebf5811f13",
+    "pulsar-unified/src/features/curation/listener-lifecycle.spec.ts": "18d9a581e34b46bd32d2e5a34b95c170f8bde90f2ea4dd5cad4c236fa1be466a",
+    "pulsar-unified/src/features/curation/model.ts": "2f5f3c81d01bf51d658e4e66289a188785bdb9090dd95bfd02892266ab17deea",
+    "pulsar-unified/src/features/curation/read-contract.spec.ts": "2e3b107247ed18d69048e445375b11a4177e06d5dd0723042cff16e3d2c21c7d",
+    "pulsar-unified/src/pages/indicators/NewIndicatorPage.session.test.tsx": "2afc42045b2e52614006abb056532054e701f1c1a8b60b58c3d929a6c5501ac9",
+    "pulsar-unified/src/pages/indicators/NewIndicatorPage.tsx": "368f3c4697f39e6e84e26d69c57049a7172dc6b73811164dd76e037fa62292a1",
+    "pulsar-unified/tests/rules/curation-repository.integration.spec.ts": "68068acdcf9cb69e8b53aba873bc38ec308637caab4a1ec191ac240b593a5f8d"
+  },
+  "testAmendmentApproval": {
+    "originalRevision": "8273bc29b0b6c8b9b03ff4877a47fa93cd4607f2",
+    "exactApprovedFileBytesUnchanged": true,
+    "files": {
+      "pulsar-unified/src/features/curation/model.spec.ts": "7a790a08ee06f7d0cfdad82e4c0589f4d503b568a10b07187aa930d5f146ed59",
+      "pulsar-unified/src/features/curation/repository.spec.ts": "1c047b469dd6a57f03fed69bba95eff343f2858cc96f837851c44bf5f8849227",
+      "pulsar-unified/tests/rules/firestore.rules.spec.ts": "ad768876f8404e41efd65529db0465eb917160e948a371e9ed8ec9467ab7de9a"
+    }
+  },
+  "preservedCandidateB": {
+    "revision": "b969b5baf7418d435ae9e31b9a04bb51cd6d7a33",
+    "changed": false
+  },
+  "preservedHistory": {
+    "humanFeedbackSha256": "cbfe861e49d77855080c70ab4cbf64870254b861ee3fb26f9ca394d74b45d2f2",
+    "comparisonSha256": "afbc5f28ea7e55327507bd9eccf26239902e7bca32a30850fa03f0b5cfda7ab7",
+    "rawJudgesSha256": {
+      "e5133f72-045a-4272-8f8d-5a422fa3b9e6": {
+        "request.json": "830b20fab54bc2091aaa7bc0827902d82a984d308ac56ea75e0da1598f1a52a5",
+        "result.json": "f29e481608e9926a72d9e18eb0666780e7d6ef1650e2e2efac2d454dad76c875"
+      },
+      "6e7327d1-2178-4ff8-bd85-5e02ae21fe57": {
+        "request.json": "323062d94b1f7f13d3a155fd861d5e354b0f34da03b113966fe95b08b6b088d8",
+        "result.json": "ea803905c8a334e6cb06bd76485a9122595ec35f3c464016335c59c272185636"
+      }
+    },
+    "humanFeedbackUnchanged": true,
+    "previousComparisonUnchanged": true
+  },
+  "validation": {
+    "harnessTestsPassed": 129,
+    "harnessChecks": [
+      "typecheck",
+      "lint",
+      "test",
+      "build"
+    ],
+    "unitTests": 304,
+    "functionTests": 15,
+    "rulesAndRepositoryIntegrationTests": 184,
+    "deletionEmulatorTests": 7,
+    "initialE2E": {
+      "passed": 34,
+      "failed": 2,
+      "evidence": "validacao-manual-A-2/primeiro-e2e/",
+      "ci": false
+    },
+    "finalE2E": {
+      "passed": 36,
+      "failed": 0,
+      "flaky": 0,
+      "ci": true,
+      "workers": 1
+    },
+    "newUnitRegressions": 18,
+    "newRepositoryIntegrationRegressions": 2,
+    "secondE2E": {
+      "ci": true,
+      "workers": 1,
+      "passed": 34,
+      "failed": 2,
+      "evidence": "validacao-manual-A-2/segundo-e2e-ci/",
+      "rootCause": "Submit allowed before the anonymous session UID was available; reproduced on retries and confirmed in the screenshot."
+    },
+    "typecheck": "passed",
+    "lint": "passed",
+    "build": "passed",
+    "totalApplicationTestsPassed": 546,
+    "contractGatePassed": true,
+    "allSixGatesPassed": true,
+    "sourcePacketCharacters": 237627,
+    "sourcePacketFiles": 20,
+    "gateResults": [
+      {
+        "command": "contract:curation-repository",
+        "code": 0,
+        "timedOut": false,
+        "durationMs": 13764.692084000002
+      },
+      {
+        "command": "typecheck",
+        "code": 0,
+        "timedOut": false,
+        "durationMs": 5068.970499999999
+      },
+      {
+        "command": "lint",
+        "code": 0,
+        "timedOut": false,
+        "durationMs": 2490.6532920000027
+      },
+      {
+        "command": "test",
+        "code": 0,
+        "timedOut": false,
+        "durationMs": 68197.63866699999
+      },
+      {
+        "command": "build",
+        "code": 0,
+        "timedOut": false,
+        "durationMs": 13152.706957999995
+      },
+      {
+        "command": "test:e2e:emulators",
+        "code": 0,
+        "timedOut": false,
+        "durationMs": 123428.533125
+      }
+    ],
+    "gateEventSequences": [
+      600,
+      601,
+      602,
+      603,
+      604,
+      605
+    ],
+    "reactReview": [
+      "derived readiness from UID",
+      "native disabled button and submit handler guard",
+      "entered form values preserved",
+      "no new interface copy or effect",
+      "existing assertions unchanged"
+    ]
+  },
+  "financial": {
+    "additionalHarnessInferenceCalls": 0,
+    "additionalReservations": 0,
+    "totalInferenceCallsBeforeAndAfter": 14,
+    "totalReservationsBeforeAndAfter": 24,
+    "stageLimitMicros": "5000000",
+    "reservedMicros": "4050000",
+    "availableMicros": "950000",
+    "plannedManualJudgingReservationMicros": "500000",
+    "confirmedProviderChargesMicros": "0",
+    "chargesReconciled": false,
+    "asOf": "local-preparation-before-operator-started-judging"
+  },
+  "nextCommand": "yarn harness accept curation-storage A",
+  "judges": [
+    "deepseek/deepseek-v4.1-flash-1017",
+    "anthropic/claude-haiku-5.5"
+  ],
+  "judgmentsStatus": "completed",
+  "manualCommits": [
+    "d8a96ec7544f5f210cbc5a2b17febcacff1bbea9",
+    "9deca11a47d3daf5305d9e8e0b85eac67ef8deb8"
+  ],
+  "requestId": "62c5d029770bd84c34eff9a6da439c523395881d16ede9cbd1cfb26161f4cb72",
+  "orchestratorRecommendation": {
+    "candidateId": "A",
+    "report": "PARECER-FINAL-STORAGE-A.md",
+    "integrationExecuted": false
+  },
+  "postJudgmentFinancial": {
+    "stageLimitMicros": "5000000",
+    "reservedMicros": "4450000",
+    "availableMicros": "550000",
+    "confirmedProviderChargesMicros": "0",
+    "totalProductiveCalls": 16,
+    "totalReservations": 28
+  },
+  "judgments": [
+    {
+      "alias": "judge-a",
+      "callId": "5c2d4729-3f68-4068-ac3e-0352f415855e",
+      "candidateAEligible": true,
+      "minorFindings": 4
+    },
+    {
+      "alias": "judge-b",
+      "callId": "b59f6b5e-7ce8-4e52-be11-9fe609d0955b",
+      "candidateAEligible": true,
+      "minorFindings": 2
+    }
+  ]
+}

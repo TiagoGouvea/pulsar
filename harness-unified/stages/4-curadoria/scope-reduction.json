@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "stageId": "4-curadoria",
+  "changedAt": "2026-12-01",
+  "requestedBy": "operator-conversation",
+  "reason": "Reduce curation-privacy and curation-integration to the minimum, about one quarter of the planned criteria, before either task started. Candidates A and B receive the same reduced scope. Tasks 1-6 and their manifests are unchanged. Weights stay 7% and 8% and no longer mean the same amount of work as earlier tasks.",
+  "originalCriteria": {
+    "curation-privacy": {
+      "criteria": [
+        "Auditar e corrigir privacidade dos novos fluxos desde a entrada: siglas no dashboard, timeline, detalhes, nomes acessíveis, legendas e títulos de SVG; nenhuma exposição de nomes/emojis em modo privado.",
+        "Assegurar limpeza de subscriptions e dados em memória ao sair/trocar de usuário e não mostrar snapshots/rejeições da conta anterior durante carregamento.",
+        "Cobrir estados vazios, carregamento, erro de leitura, escrita pendente, escrita negada e recuperação com rótulos/ações curtos, distinguindo ausência de dados de falha.",
+        "Verificar celular 390/430px e teclado, foco, contraste e alvos de 44px dos controles de curadoria, preservando gráficos e layout aprovados.",
+        "Acrescentar testes focados nos casos encontrados e evidências de privacidade na troca de preferência/conta e após recarga. Não substituir assertions corretas nem inventar textos explicativos de interface."
+      ],
+      "criteriaSha256": "a7ca039df8f35034c2ae445f08e04a9e6d8899c81d424bbd08935c2b54148bf3"
+    },
+    "curation-integration": {
+      "criteria": [
+        "Criar fixtures determinísticas e E2Es Chrome/Safari que cubram dashboard com insight real, like, recarga, timeline e detalhes históricos da mesma conclusão.",
+        "Cobrir dislike persistido, repetição sem dados novos, reaparecimento por evidência material válida e cartões sem reação que não criam pendências; verificar valores e IDs de hipótese/versão.",
+        "Cobrir duplicação/concorrência, falha de gravação/recuperação e isolamento entre dois usuários autenticados, com evidência de Security Rules e limpeza de sessão.",
+        "Demonstrar que editar/excluir registros ou renomear/arquivar indicador após o like preserva o snapshot, e que privacidade por siglas funciona no dashboard, timeline e detalhes em 390/430px.",
+        "Executar os gates integrados preservando regressões das etapas anteriores. Registrar cenários verificados e pendências reais; não realizar deploy, nova inferência de IA do produto ou alterações fora da aplicação."
+      ],
+      "criteriaSha256": "d3775c91c180238cea85f2563ab37ba2e343c0457b8a40f861909f6ed6cffb6a"
+    }
+  }
+}

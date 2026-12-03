@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "stageId": "4-curadoria",
+  "tasks": [
+    "curation-storage",
+    "curation-like"
+  ],
+  "source": "custos-por-tarefa.json",
+  "costStatus": "estimated-not-invoice",
+  "byTask": [
+    {
+      "taskId": "curation-storage",
+      "title": "Persistência e segurança",
+      "A": {
+        "productiveEstimatedUsd": "1.1574831818000001",
+        "reflectionEstimatedUsd": "0.0067766861",
+        "totalEstimatedUsd": "1.1642598679000001",
+        "calls": 4
+      },
+      "B": {
+        "productiveEstimatedUsd": "0.96101745000000007",
+        "reflectionEstimatedUsd": "0.29588775",
+        "totalEstimatedUsd": "1.25690520000000007",
+        "calls": 3
+      }
+    },
+    {
+      "taskId": "curation-like",
+      "title": "Curtir e salvar",
+      "A": {
+        "productiveEstimatedUsd": "0.512862334599999954",
+        "reflectionEstimatedUsd": "0.0117520491999999992",
+        "totalEstimatedUsd": "0.5246143837999999532",
+        "calls": 3
+      },
+      "B": {
+        "productiveEstimatedUsd": "1.06125600000000009",
+        "reflectionEstimatedUsd": "0.24736600000000002",
+        "totalEstimatedUsd": "1.30862200000000011",
+        "calls": 4
+      }
+    }
+  ],
+  "totals": {
+    "A": {
+      "productiveEstimatedUsd": "1.670345516400000054",
+      "reflectionEstimatedUsd": "0.0185287352999999992",
+      "totalEstimatedUsd": "1.6888742517000000532",
+      "calls": 7
+    },
+    "B": {
+      "productiveEstimatedUsd": "2.02227345000000016",
+      "reflectionEstimatedUsd": "0.54325375000000002",
+      "totalEstimatedUsd": "2.56552720000000018",
+      "calls": 7
+    }
+  },
+  "judgingEstimatedUsd": "1.03328296299999996875",
+  "totalIncludingJudgesEstimatedUsd": "5.28768441470000020195",
+  "observedBMoreExpensivePercentIncludingReflections": "51.90753233507894678889507030",
+  "observedBMoreExpensivePercentExcludingReflections": "21.06916983011336531777745260",
+  "outcomes": {
+    "curation-storage": {
+      "A": "accepted-after-manual-correction",
+      "B": "failed-mandatory-gates"
+    },
+    "curation-like": {
+      "A": "Local gates passed; saved judge major findings remain. The old human save failure occurred with B backend; A saved and restored successfully in the isolated UI retest.",
+      "B": "accepted-after-manual-correction-and-human-validation"
+    }
+  },
+  "qualityLimitations": [
+    "One accepted outcome each, both required manual corrections. This does not demonstrate autonomous superiority.",
+    "Actor limit interruptions and infrastructure failures are separate from functional quality.",
+    "No monetary cost attributed to manual fixes or this orchestrator conversation."
+  ],
+  "recommendation": "Previous Terra-only suggestion withdrawn after INC-4-022. User decision remains GLM and Terra, with two judges. A saved and restored correctly with its own backend.",
+  "additionalInferenceCalls": 0,
+  "operatorDecision": {
+    "date": "2026-11-29",
+    "source": "operator-conversation",
+    "quote": "Vamos manter os dois.",
+    "activePolicy": "Keep GLM and Terra implementing, with DeepSeek and Haiku judging. The single-implementer recommendation was not adopted.",
+    "configurationChanged": false
+  },
+  "qualityErratum": {
+    "incidentId": "INC-4-022",
+    "date": "2026-11-29",
+    "AHumanSaveFailure": "Observation made with B backend shared across A/B; cannot be attributed to A until isolated reproduction.",
+    "recommendationStatus": "Withdraw operational preference based on contaminated human preview; retain user decision to keep both coders.",
+    "originalFindingsAndCostsPreserved": true,
+    "isolatedUiRetest": "A and B both saved one snapshot and restored the pressed state after reload; no browser errors."
+  },
+  "recommendationBeforeErratum": "Operational preference for Terra as the sole implementer in the next UI task, retaining two judges. Requires an explicit single-implementer flow before switching; no configuration changes performed by this report."
+}

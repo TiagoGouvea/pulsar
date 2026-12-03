@@ -1,0 +1,11 @@
+{
+  "productionSourceUnchanged": true,
+  "maximumSnapshotAndFeedbackConcurrentLikes": "passed",
+  "indicatorReferences": 32,
+  "detailLines": 16,
+  "duplicatedSnapshots": 0,
+  "invalidSubstringType": "denied",
+  "zeroNullEmptyDetailRealRepository": "passed",
+  "malformedFeedbackReadGuard": "accepted-invalid",
+  "malformedSavedSnapshotReadGuard": "accepted-invalid"
+}

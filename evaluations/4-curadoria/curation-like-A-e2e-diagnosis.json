@@ -1,0 +1,13 @@
+{
+  "taskId": "curation-like",
+  "candidateId": "A",
+  "revision": "c525898ef82a98663fafde64a875874219ee6c0b",
+  "classification": "generated-e2e-fixture-authentication",
+  "file": "tests/e2e/insights.spec.ts",
+  "line": 153,
+  "observedHttpStatus": 403,
+  "cause": "The Playwright APIRequestContext GET is unauthenticated; Firebase authentication in the browser does not authenticate this separate REST request. The emulator denies access and returns an error object with no documents array.",
+  "correction": "Authenticate the savedInsights/insightFeedback REST reads in the fixture (the existing seed helper uses Bearer owner), assert HTTP success, and preserve all snapshot/idempotence/reload assertions and security rules. This diagnosis does not establish full feature correctness; rerun E2E after fixing the fixture.",
+  "rawEvidence": "evaluations/4-curadoria/curation-like-A-e2e-403/failed-request.json",
+  "automaticPaidImplementationStarted": false
+}

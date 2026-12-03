@@ -1,14 +1,16 @@
+import { activePreviewBackends, previewBackend, type PreviewCandidate } from "./preview-backends.js";
 export const DEMO_PROJECT = "demo-pulsar-codex";
 export const AUTH_EMULATOR = "http://127.0.0.1:9124";
 export const FIRESTORE_EMULATOR = "http://127.0.0.1:8123";
-const root = `projects/${DEMO_PROJECT}/databases/(default)/documents`;
 const headers = { authorization: "Bearer owner", "content-type": "application/json" };
 
 type DemoDocument = { name: string; data: Record<string, unknown> };
 export function demoToday(now = new Date()): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(now);
 }
-export function demoDocuments(uid: string, today = demoToday()): DemoDocument[] {
+export function demoDocuments(uid: string, today = demoToday(), projectId = DEMO_PROJECT): DemoDocument[] {
+  if (!/^demo-[a-z0-9-]+$/.test(projectId)) throw new Error("Projeto demonstrativo inválido.");
+  const root = `projects/${projectId}/databases/(default)/documents`;
   if (!/^[a-zA-Z0-9_-]{1,128}$/.test(uid)) throw new Error("UID local inválido.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(today) || !Number.isFinite(Date.parse(`${today}T12:00:00Z`))) throw new Error("Data demonstrativa inválida.");
   const day = (offset: number) => {
@@ -49,12 +51,15 @@ export function firestoreValue(value: unknown): Record<string, unknown> {
   throw new Error("Valor inválido na carga demonstrativa.");
 }
 
-export async function seedEmulatorDemo(allLocalUsers: boolean, fetcher: typeof fetch = fetch) {
+export class NoPreviewUsersError extends Error {}
+
+export async function seedEmulatorDemo(allLocalUsers: boolean, fetcher: typeof fetch = fetch, candidate: PreviewCandidate = "B", today = demoToday()) {
+  const target = previewBackend(candidate);
   if (!allLocalUsers) throw new Error("Use yarn harness demo-seed --all-local-users após abrir A e B e concluir o tutorial. Somente emuladores locais recebem a carga.");
   const uids: string[] = [];
   let token = "";
   do {
-    const url = `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1/projects/${DEMO_PROJECT}/accounts:batchGet?maxResults=1000${token ? `&nextPageToken=${encodeURIComponent(token)}` : ""}`;
+    const url = `${target.authUrl}/identitytoolkit.googleapis.com/v1/projects/${target.projectId}/accounts:batchGet?maxResults=1000${token ? `&nextPageToken=${encodeURIComponent(token)}` : ""}`;
     const response = await fetcher(url, { headers, redirect: "error", signal: AbortSignal.timeout(10_000) });
     if (!response.ok) throw new Error(`Não foi possível listar usuários do Auth local: HTTP ${response.status}.`);
     const body = await response.json() as { users?: { localId: string }[]; nextPageToken?: string };
@@ -62,12 +67,27 @@ export async function seedEmulatorDemo(allLocalUsers: boolean, fetcher: typeof f
     token = body.nextPageToken ?? "";
     if (uids.length > 50) throw new Error("Há mais de 50 usuários locais. Use uma instância de emuladores dedicada à avaliação A/B.");
   } while (token);
-  if (!uids.length) throw new Error("Abra A e B e conclua o tutorial antes de carregar o histórico: nenhum usuário local encontrado.");
-  const today = demoToday();
+  if (!uids.length) throw new NoPreviewUsersError("Abra A e B e conclua o tutorial antes de carregar o histórico: nenhum usuário local encontrado.");
   for (const uid of new Set(uids)) {
-    const writes = demoDocuments(uid, today).map(document => ({ update: { name: document.name, fields: Object.fromEntries(Object.entries(document.data).map(([key, value]) => [key, firestoreValue(value)])) } }));
-    const response = await fetcher(`${FIRESTORE_EMULATOR}/v1/projects/${DEMO_PROJECT}/databases/(default)/documents:commit`, { method: "POST", headers, body: JSON.stringify({ writes }), redirect: "error", signal: AbortSignal.timeout(30_000) });
+    const writes = demoDocuments(uid, today, target.projectId).map(document => ({ update: { name: document.name, fields: Object.fromEntries(Object.entries(document.data).map(([key, value]) => [key, firestoreValue(value)])) } }));
+    const response = await fetcher(`${target.firestoreUrl}/v1/projects/${target.projectId}/databases/(default)/documents:commit`, { method: "POST", headers, body: JSON.stringify({ writes }), redirect: "error", signal: AbortSignal.timeout(30_000) });
     if (!response.ok) throw new Error(`Carga demonstrativa falhou para usuário local: HTTP ${response.status}.`);
   }
-  return { users: new Set(uids).size, days: 28, indicators: 4, entriesPerUser: 112, today };
+  return { candidate, projectId: target.projectId, users: new Set(uids).size, days: 28, indicators: 4, entriesPerUser: 112, today };
+}
+
+/** Only active, allowlisted local backends can receive administrative demo writes. */
+export async function seedPreviewDemo(root: string, allLocalUsers: boolean, fetcher: typeof fetch = fetch) {
+  if (!allLocalUsers) throw new Error("Use yarn harness demo-seed --all-local-users.");
+  const targets = activePreviewBackends(root);
+  const today = demoToday();
+  const results = [];
+  const skipped: string[] = [];
+  for (const target of targets) {
+    try { results.push(await seedEmulatorDemo(true, fetcher, target.candidate, today)); }
+    catch (error) { if (error instanceof NoPreviewUsersError) skipped.push(target.candidate); else throw error; }
+  }
+  const users = results.reduce((sum, result) => sum + result.users, 0);
+  if (!users) throw new Error("Abra as versões e conclua o tutorial: nenhum usuário nos previews isolados.");
+  return { users, days: 28, indicators: 4, entriesPerUser: 112, today, results, skipped };
 }

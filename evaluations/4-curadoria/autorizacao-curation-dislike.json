@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "stageId": "4-curadoria",
+  "taskId": "curation-dislike",
+  "authorization": {
+    "date": "2026-11-29",
+    "source": "operator-conversation",
+    "authorizationText": "adicionei, pode liberar.",
+    "taskIds": [
+      "curation-dislike"
+    ],
+    "models": "Existing A/B and two judges unchanged",
+    "stageLimitMicros": "12620500",
+    "requiredBlockMicros": "4000000",
+    "additionalLimitChangedByAgent": false,
+    "operatorStartsExecution": true
+  },
+  "executionBefore": {
+    "allowedTaskIds": [
+      "curation-storage",
+      "curation-like"
+    ],
+    "label": "Piloto etapa 4: duas tarefas, US$ 5 no total"
+  },
+  "executionAfter": {
+    "allowedTaskIds": [
+      "curation-storage",
+      "curation-like",
+      "curation-dislike"
+    ],
+    "label": "Etapa 4: piloto concluído; continuação autorizada somente até curation-dislike"
+  },
+  "budget": {
+    "confirmedMicros": "17193",
+    "reservedMicros": "8603307",
+    "uncertainMicros": "8603307",
+    "availableMicros": "4000000"
+  },
+  "counts": {
+    "calls": 31,
+    "reservations": 51
+  },
+  "protectedFilesUnchanged": {
+    "plan.json": "11ce61020867e255321eae7b220d8768689214b7035d5a9518718945abd4da2c",
+    "docs/etapa-4-curadoria.md": "d1bb4438799f1556716d1dbcf008ee93242f98180047db02a51beeae381128e2",
+    ".harness/runs/4-curadoria/tasks/curation-storage/manifest.json": "0fdb56dbca99fb6f41e4dd073592c5e3e27fb21e61360cf99c174257da16bd8c",
+    ".harness/runs/4-curadoria/tasks/curation-like/manifest.json": "50137c6e9f23d76545b85186e781758eaeb9fb93db400c1159a4dd86c4a7e3a7"
+  },
+  "additionalInferenceCalls": 0,
+  "additionalReservations": 0,
+  "validation": {
+    "configAndSourceHashes": "passed",
+    "taskRunCheck": "passed",
+    "requiredEssentialMicros": "3900000",
+    "optionalMicros": "100000",
+    "availableMicros": "4000000",
+    "additionalRequiredMicros": "0",
+    "scopeAcceptedPercent": 40,
+    "callsAndReservationsAfter": {
+      "calls": 31,
+      "reservations": 51
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "stageId": "4-curadoria",
+  "throughEventSequence": 1072,
+  "throughAt": "2026-11-29T12:16:25.205Z",
+  "totalMeasuredMs": 8315141.010510998,
+  "breakdown": [
+    {
+      "category": "implementationRequests",
+      "durationMs": 4007351.137785999,
+      "percent": 48.19342369203829
+    },
+    {
+      "category": "judgeRequests",
+      "durationMs": 133163.29879099975,
+      "percent": 1.6014556893583738
+    },
+    {
+      "category": "otherRequests",
+      "durationMs": 0,
+      "percent": 0
+    },
+    {
+      "category": "agentTools",
+      "durationMs": 1897661.9515859983,
+      "percent": 22.821765129264833
+    },
+    {
+      "category": "reflection",
+      "durationMs": 166585.3366670001,
+      "percent": 2.003397614741867
+    },
+    {
+      "category": "recovery",
+      "durationMs": 0,
+      "percent": 0
+    },
+    {
+      "category": "setup",
+      "durationMs": 2012.849124999604,
+      "percent": 0.02420703536422537
+    },
+    {
+      "category": "unclassifiedSession",
+      "durationMs": 8839.649465003438,
+      "percent": 0.10630787203523573
+    },
+    {
+      "category": "localGates",
+      "durationMs": 2099526.787090998,
+      "percent": 25.249442967197183
+    }
+  ],
+  "elapsedMs": 83152164,
+  "outsideMeasuredIntervalsMs": 74837267.63745117,
+  "coverage": {
+    "startedCalls": 26,
+    "measuredCalls": 26,
+    "missingTimingCalls": [],
+    "gateCount": 90,
+    "measuredGates": 90,
+    "requestCount": 590,
+    "incompleteRequests": 7,
+    "toolCount": 729,
+    "categorizedTools": 41,
+    "providerDetailedRequests": 23
+  },
+  "limitations": [
+    "Percentuais usam somente o tempo instrumentado: sessões mais gates. Ferramentas sobrepostas não são contadas duas vezes.",
+    "Requisições incluem espera, rede e geração do provedor; não permitem separar processamento interno do modelo.",
+    "Tempo fora dos intervalos medidos inclui pausas e atividades não instrumentadas, sem atribuição automática ao humano.",
+    "Classificação detalhada das ferramentas e métricas de rede só existem nas chamadas instrumentadas com esses campos; a cobertura é informada."
+  ]
+}

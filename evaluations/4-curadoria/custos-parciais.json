@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "stageId": "4-curadoria",
+  "clientDate": "2026-11-29",
+  "lastEventSequence": 832,
+  "scope": "Harness provider/SDK estimates only, including failed calls, repairs, judgments, reflections and any recorded recovery. No new inference initiated by this query.",
+  "method": "For each call, use the greater of the SDK productive-session cost and the sum of primary/recovery request estimates, then add reflection requests once. Do not add result/session totals to request totals. SDK-only differences remain visible for audit. These are estimates, not reconciled invoices.",
+  "totalsUsd": {
+    "productive": "3.04002954140000018295",
+    "reflection": "0.3442328842999999990",
+    "total": "3.38426242570000018195",
+    "sdkUnitemizedAdjustment": "0.01875992230000011610"
+  },
+  "byTaskUsd": {
+    "curation-storage": {
+      "productive": "2.52716720680000017805",
+      "reflection": "0.3324808350999999998",
+      "total": "2.85964804190000017785",
+      "sdkUnitemizedAdjustment": "0.01875992230000011610"
+    },
+    "curation-like": {
+      "productive": "0.5128623346000000049",
+      "reflection": "0.0117520491999999992",
+      "total": "0.5246143838000000041",
+      "sdkUnitemizedAdjustment": "0E-19"
+    }
+  },
+  "calls": [
+    {
+      "callId": "76033ad1-6998-4c50-94dd-b25641a60e60",
+      "taskId": "curation-storage",
+      "alias": "coder-a",
+      "modelId": "z-ai/glm-5.3",
+      "productiveUsd": "0.3987898810000001",
+      "reflectionUsd": "0.0067766861",
+      "totalEstimatedUsd": "0.4055665671000001",
+      "requestTracePrimaryAndRecoveryUsd": "0.3866454468000000028",
+      "sdkUnitemizedAdjustmentUsd": "0.0121444342000000972",
+      "requests": 89
+    },
+    {
+      "callId": "abddacc3-6ecd-4e25-b840-fe6ca3111bd5",
+      "taskId": "curation-storage",
+      "alias": "coder-b",
+      "modelId": "gpt-6.1-terra",
+      "productiveUsd": "0.49123665000000005",
+      "reflectionUsd": "0.128493",
+      "totalEstimatedUsd": "0.61972965000000005",
+      "requestTracePrimaryAndRecoveryUsd": "0.4912366500000000310",
+      "sdkUnitemizedAdjustmentUsd": "1.90E-17",
+      "requests": 64
+    },
+    {
+      "callId": "4b3222a6-eb1a-45ef-9732-09e1d1e52c88",
+      "taskId": "curation-storage",
+      "alias": "judge-a",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "productiveUsd": "0.018958499999999996",
+      "reflectionUsd": "0.0011826179999999999",
+      "totalEstimatedUsd": "0.0201411179999999959",
+      "requestTracePrimaryAndRecoveryUsd": "0.018958499999999996",
+      "sdkUnitemizedAdjustmentUsd": "0E-18",
+      "requests": 2
+    },
+    {
+      "callId": "1ef52ae1-bfd3-4fb5-8d7f-cccc1c8993ab",
+      "taskId": "curation-storage",
+      "alias": "judge-b",
+      "modelId": "anthropic/claude-haiku-5.5",
+      "productiveUsd": "0.119266375",
+      "reflectionUsd": "0",
+      "totalEstimatedUsd": "0.119266375",
+      "requestTracePrimaryAndRecoveryUsd": "0.119266375",
+      "sdkUnitemizedAdjustmentUsd": "0E-9",
+      "requests": 1
+    },
+    {
+      "callId": "a4c548f8-6513-44ee-8fd1-6515aa8f2156",
+      "taskId": "curation-storage",
+      "alias": "coder-b",
+      "modelId": "gpt-6.1-terra",
+      "productiveUsd": "0.2346256500000000203",
+      "reflectionUsd": "0.0887355",
+      "totalEstimatedUsd": "0.3233611500000000203",
+      "requestTracePrimaryAndRecoveryUsd": "0.2346256500000000203",
+      "sdkUnitemizedAdjustmentUsd": "0E-19",
+      "requests": 32
+    },
+    {
+      "callId": "4c802690-5ecb-4d15-be49-9e656ec05b10",
+      "taskId": "curation-storage",
+      "alias": "coder-b",
+      "modelId": "gpt-6.1-terra",
+      "productiveUsd": "0.2351551500000000114",
+      "reflectionUsd": "0.07865925",
+      "totalEstimatedUsd": "0.3138144000000000114",
+      "requestTracePrimaryAndRecoveryUsd": "0.2351551500000000114",
+      "sdkUnitemizedAdjustmentUsd": "0E-19",
+      "requests": 37
+    },
+    {
+      "callId": "07c5d2d9-fb47-4f62-a072-da5105c1f842",
+      "taskId": "curation-storage",
+      "alias": "judge-a",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "productiveUsd": "0.01199055",
+      "reflectionUsd": "0.0007761479999999999",
+      "totalEstimatedUsd": "0.0127666979999999999",
+      "requestTracePrimaryAndRecoveryUsd": "0.01199055",
+      "sdkUnitemizedAdjustmentUsd": "0E-8",
+      "requests": 2
+    },
+    {
+      "callId": "143028ac-b181-43ad-a13d-118ecfa04b5c",
+      "taskId": "curation-storage",
+      "alias": "judge-b",
+      "modelId": "anthropic/claude-haiku-5.5",
+      "productiveUsd": "0.073306375",
+      "reflectionUsd": "0.0085398",
+      "totalEstimatedUsd": "0.081846175",
+      "requestTracePrimaryAndRecoveryUsd": "0.073306375",
+      "sdkUnitemizedAdjustmentUsd": "0E-9",
+      "requests": 2
+    },
+    {
+      "callId": "b594844f-bcef-4449-ac62-d8779c95596e",
+      "taskId": "curation-storage",
+      "alias": "coder-a",
+      "modelId": "z-ai/glm-5.3",
+      "productiveUsd": "0.2511710312",
+      "reflectionUsd": "0",
+      "totalEstimatedUsd": "0.2511710312",
+      "requestTracePrimaryAndRecoveryUsd": "0.2511710311999999984",
+      "sdkUnitemizedAdjustmentUsd": "1.6E-18",
+      "requests": 41
+    },
+    {
+      "callId": "1bfaaa5b-99a1-4662-8cb4-bf1742470720",
+      "taskId": "curation-storage",
+      "alias": "coder-a",
+      "modelId": "z-ai/glm-5.3",
+      "productiveUsd": "0.2567831523000000024",
+      "reflectionUsd": "0",
+      "totalEstimatedUsd": "0.2567831523000000024",
+      "requestTracePrimaryAndRecoveryUsd": "0.2567831523000000024",
+      "sdkUnitemizedAdjustmentUsd": "0E-19",
+      "requests": 36
+    },
+    {
+      "callId": "6f9217ca-304d-4d35-a31e-810b5f55d586",
+      "taskId": "curation-storage",
+      "alias": "judge-a",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "productiveUsd": "0.00037469999999999995",
+      "reflectionUsd": "0.000438876",
+      "totalEstimatedUsd": "0.00081357599999999995",
+      "requestTracePrimaryAndRecoveryUsd": "0.00037469999999999995",
+      "sdkUnitemizedAdjustmentUsd": "0E-20",
+      "requests": 2
+    },
+    {
+      "callId": "b9281bb3-51e6-4380-bb47-05474fd4d2cf",
+      "taskId": "curation-storage",
+      "alias": "coder-a",
+      "modelId": "z-ai/glm-5.3",
+      "productiveUsd": "0.2507391173",
+      "reflectionUsd": "0",
+      "totalEstimatedUsd": "0.2507391173",
+      "requestTracePrimaryAndRecoveryUsd": "0.2441236292000000017",
+      "sdkUnitemizedAdjustmentUsd": "0.0066154880999999983",
+      "requests": 46
+    },
+    {
+      "callId": "e5133f72-045a-4272-8f8d-5a422fa3b9e6",
+      "taskId": "curation-storage",
+      "alias": "judge-a",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "productiveUsd": "0.013690049999999999",
+      "reflectionUsd": "0.000899208",
+      "totalEstimatedUsd": "0.014589257999999999",
+      "requestTracePrimaryAndRecoveryUsd": "0.013690049999999999",
+      "sdkUnitemizedAdjustmentUsd": "0E-18",
+      "requests": 2
+    },
+    {
+      "callId": "6e7327d1-2178-4ff8-bd85-5e02ae21fe57",
+      "taskId": "curation-storage",
+      "alias": "judge-b",
+      "modelId": "anthropic/claude-haiku-5.5",
+      "productiveUsd": "0.079873875",
+      "reflectionUsd": "0.008765825000000001",
+      "totalEstimatedUsd": "0.088639700000000001",
+      "requestTracePrimaryAndRecoveryUsd": "0.079873875",
+      "sdkUnitemizedAdjustmentUsd": "0E-9",
+      "requests": 2
+    },
+    {
+      "callId": "5c2d4729-3f68-4068-ac3e-0352f415855e",
+      "taskId": "curation-storage",
+      "alias": "judge-a",
+      "modelId": "deepseek/deepseek-v4.1-flash-1017",
+      "productiveUsd": "0.012759149999999999",
+      "reflectionUsd": "0.000860874",
+      "totalEstimatedUsd": "0.013620023999999999",
+      "requestTracePrimaryAndRecoveryUsd": "0.012759149999999999",
+      "sdkUnitemizedAdjustmentUsd": "0E-18",
+      "requests": 2
+    },
+    {
+      "callId": "b59f6b5e-7ce8-4e52-be11-9fe609d0955b",
+      "taskId": "curation-storage",
+      "alias": "judge-b",
+      "modelId": "anthropic/claude-haiku-5.5",
+      "productiveUsd": "0.078447",
+      "reflectionUsd": "0.008353049999999999",
+      "totalEstimatedUsd": "0.086800049999999999",
+      "requestTracePrimaryAndRecoveryUsd": "0.078447",
+      "sdkUnitemizedAdjustmentUsd": "0.000000",
+      "requests": 2
+    },
+    {
+      "callId": "e0fd4066-b23e-46ee-bb7f-213838140be6",
+      "taskId": "curation-like",
+      "alias": "coder-a",
+      "modelId": "z-ai/glm-5.3",
+      "productiveUsd": "0.3494536951000000047",
+      "reflectionUsd": "0.008075637799999999",
+      "totalEstimatedUsd": "0.3575293329000000037",
+      "requestTracePrimaryAndRecoveryUsd": "0.3494536951000000047",
+      "sdkUnitemizedAdjustmentUsd": "0E-19",
+      "requests": 65
+    },
+    {
+      "callId": "51b63fc8-dc09-44b4-95d4-fc1c5a9657c8",
+      "taskId": "curation-like",
+      "alias": "coder-a",
+      "modelId": "z-ai/glm-5.3",
+      "productiveUsd": "0.0392994874999999998",
+      "reflectionUsd": "0.0036764114000000002",
+      "totalEstimatedUsd": "0.0429758989000000000",
+      "requestTracePrimaryAndRecoveryUsd": "0.0392994874999999998",
+      "sdkUnitemizedAdjustmentUsd": "0E-19",
+      "requests": 16
+    },
+    {
+      "callId": "c135c6d3-5cdf-40ed-b789-ba9ad6038580",
+      "taskId": "curation-like",
+      "alias": "coder-a",
+      "modelId": "z-ai/glm-5.3",
+      "productiveUsd": "0.1241091520000000004",
+      "reflectionUsd": "0",
+      "totalEstimatedUsd": "0.1241091520000000004",
+      "requestTracePrimaryAndRecoveryUsd": "0.1241091520000000004",
+      "sdkUnitemizedAdjustmentUsd": "0E-19",
+      "requests": 37
+    }
+  ],
+  "productiveCalls": 19,
+  "requestUsageRows": 480,
+  "missingCostRecords": [],
+  "financialLedgerMicros": {
+    "authorizedLimit": "6550000",
+    "unreconciledReservations": "5750000",
+    "confirmedCharges": "0",
+    "availableForReservation": "800000"
+  },
+  "nonStartedTaskCount": 6,
+  "newInferenceCalls": 0,
+  "newReservations": 0
+}

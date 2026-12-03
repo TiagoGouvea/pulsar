@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "adrPolicyVersion": 1,
+  "acceptedApplicationIds": [
+    "APP-001",
+    "APP-002",
+    "APP-003",
+    "APP-004",
+    "APP-005",
+    "APP-006",
+    "APP-007"
+  ],
+  "contextHash": "0ed7cabab37dc6de74fb96d9ccbf6c13e1a052626f9986b7e6304cf4a4c8159f",
+  "applicationAdrs": [
+    {
+      "id": "APP-001",
+      "path": "../docs/adr/application/APP-001.md",
+      "sha256": "61d9c70a516eaa3910a9d7a0c08880f1320410f8b12b96aea021702c36a19c38"
+    },
+    {
+      "id": "APP-002",
+      "path": "../docs/adr/application/APP-002.md",
+      "sha256": "f2b611473e0fc36cbef1f5344359836ccc38a82563c740a75495f876f184cf61"
+    },
+    {
+      "id": "APP-003",
+      "path": "../docs/adr/application/APP-003.md",
+      "sha256": "8b4b0f7424214baf873dec5a6f73fa002689dd8f1453237b1638f3da8756dce8"
+    },
+    {
+      "id": "APP-004",
+      "path": "../docs/adr/application/APP-004.md",
+      "sha256": "705167befd1b4b16e81ce7ac5dae060899f1fca6c1cbc5c16110a435d7a590d9"
+    },
+    {
+      "id": "APP-005",
+      "path": "../docs/adr/application/APP-005.md",
+      "sha256": "840b04bab82a6b19130302272b9ad896bd5c96eaf98156f003381f85338db34f"
+    },
+    {
+      "id": "APP-006",
+      "path": "../docs/adr/application/APP-006.md",
+      "sha256": "1fdff16caf1e4473d39a07637ddee692010a2bcb5e959eea8a1b9cc1a6630cfc"
+    },
+    {
+      "id": "APP-007",
+      "path": "../docs/adr/application/APP-007.md",
+      "sha256": "3614339716f4ac4c8a80b7120450797a9146d652425f3bd0167cbbd66ebb4c46"
+    }
+  ],
+  "acceptedHarnessIds": [
+    "HAR-001.md",
+    "HAR-002.md",
+    "HAR-003.md"
+  ],
+  "nextTask": "curation-dislike",
+  "markdownCount": 14,
+  "referenceDocuments": 9,
+  "sourceCharacters": 299834,
+  "codeEvidencePaths": [
+    "pulsar-unified/firestore.rules",
+    "pulsar-unified/src/features/curation/model.ts",
+    "pulsar-unified/src/features/curation/repository.spec.ts",
+    "pulsar-unified/src/features/curation/repository.ts",
+    "pulsar-unified/src/features/curation/types.ts",
+    "pulsar-unified/src/features/curation/useLikes.ts",
+    "pulsar-unified/src/features/entries/model.ts",
+    "pulsar-unified/src/features/entries/useTodayLocalDate.ts",
+    "pulsar-unified/src/features/insights/engine.ts",
+    "pulsar-unified/src/features/insights/types.ts",
+    "pulsar-unified/src/features/insights/useInsights.ts",
+    "pulsar-unified/src/features/privacy/store.ts",
+    "pulsar-unified/src/lib/firebase/config.ts",
+    "pulsar-unified/tests/e2e/insights.spec.ts",
+    "pulsar-unified/tests/rules/curation-repository.integration.spec.ts"
+  ],
+  "implementerPromptCharacters": 11463,
+  "additionalInferenceCalls": 0,
+  "additionalReservations": 0,
+  "validation": {
+    "fullVerifyTestsPassed": 177,
+    "fullVerifyLog": "validacao-adrs-aceitos.log",
+    "finalFocusedPromptTest": "validacao-adr-prompt-final.log",
+    "finalChecksLog": "validacao-adr-relatorio-final.log",
+    "configurationValidated": true,
+    "nextTaskFinancialCheck": "passed, additional USD 0.00",
+    "diffCheck": "passed"
+  },
+  "historicalCallStartedCount": 31,
+  "historicalBudgetReservedCount": 51,
+  "budgetUnchanged": {
+    "confirmedMicros": "17193",
+    "reservedMicros": "8603307",
+    "uncertainMicros": "8603307",
+    "availableMicros": "4000000"
+  },
+  "nextTaskStarted": false
+}

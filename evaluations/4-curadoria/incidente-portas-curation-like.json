@@ -1,0 +1,71 @@
+{
+  "taskId": "curation-like",
+  "candidateId": "A",
+  "cause": "emulator-port-collision",
+  "ports": [
+    4423,
+    4523,
+    8123,
+    9123
+  ],
+  "ownerAtDiagnosis": {
+    "nodePid": 47505,
+    "javaPid": 48038,
+    "cwd": ".harness/worktrees/curation-storage-B/pulsar-unified",
+    "command": "firebase emulators:start"
+  },
+  "gateEventSequences": [
+    722,
+    751
+  ],
+  "unnecessaryRepairCallId": "51b63fc8-dc09-44b4-95d4-fc1c5a9657c8",
+  "unnecessaryRepairRound": 1,
+  "estimatedUsd": {
+    "primary": 0.039299487499999994,
+    "reflection": 0.0036764114000000002
+  },
+  "totalEstimatedUsd": 0.0429758989,
+  "confirmedProviderCharge": false,
+  "originalHistoryPreserved": true,
+  "repairCountReset": false,
+  "exposureReleased": false,
+  "excludeThisIncidentFromCodeQualityFailureRate": true,
+  "report": "evaluations/4-curadoria/INCIDENTE-PORTAS-CURATION-LIKE.md",
+  "beforeLocalValidation": {
+    "productiveCalls": 18,
+    "reservations": 32
+  },
+  "harnessValidation": {
+    "testsPassed": 136,
+    "checks": [
+      "typecheck",
+      "lint",
+      "test",
+      "build"
+    ]
+  },
+  "localValidation": {
+    "environmentCollisionResolved": true,
+    "allFivePreE2EGatesPassed": true,
+    "e2eSummary": [
+      "4 failed",
+      "36 passed (2.5m)"
+    ],
+    "remainingIssue": "generated E2E fixture returns HTTP 403",
+    "sourceRevisionUnchanged": true,
+    "afterLocalValidation": {
+      "productiveCalls": 18,
+      "reservations": 32
+    },
+    "additionalInferenceCalls": 0,
+    "additionalReservations": 0,
+    "candidateBStarted": false
+  },
+  "preventiveJudgeAllocationCheck": {
+    "description": "When the sum of positive route maxima already fits the available pool, allocate those caps directly; avoids falsely rejecting asymmetric US$0.10/0.20 caps in a US$0.30 pool. No caps or funds changed.",
+    "targetedTestsPassed": 3,
+    "typecheck": "passed",
+    "lint": "passed",
+    "build": "passed"
+  }
+}

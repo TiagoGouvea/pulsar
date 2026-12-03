@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "originalRevision": "98baf51fbb4eddd16e8b62a9e6f94d626f2b361b",
+  "modelCallId": "f53a6971-a150-4297-aebe-1ae70a6fd7dc",
+  "authorization": "Operator explicitly selected documented local correction in this conversation.",
+  "filesBefore": {
+    "firestore.rules": "e04e940a9686efab0a83a70b5d9e1381dc9c422366235072da773e335aa68c60",
+    "tests/rules/curation-repository.integration.spec.ts": "b0ab8ca96ea5bdf73ba640c665e1654f037e1a8fa6966064e62ff43416a43e13",
+    "src/features/curation/repository.spec.ts": "1c047b469dd6a57f03fed69bba95eff343f2858cc96f837851c44bf5f8849227",
+    "src/features/curation/like-ui.test.tsx": "35bd25232d574fa79e6030c47e3edbac63bdd9e1b2455a02924dcc8a265ab613",
+    "src/pages/dashboard/DashboardPage.test.tsx": "11592e742b4c00003e8a8acdcf1165140ebd347115fefd62797b2e38307a0f85",
+    "tests/rules/firestore.rules.spec.ts": "ad768876f8404e41efd65529db0465eb917160e948a371e9ed8ec9467ab7de9a"
+  },
+  "additionalInferenceCalls": 0
+}

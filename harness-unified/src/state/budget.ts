@@ -16,6 +16,9 @@ export function micros(value: unknown): bigint {
   if (typeof value !== "string" || !/^\d+$/.test(value)) throw new Error("Valor financeiro deve ser uma string inteira não negativa em microdólares.");
   return BigInt(value);
 }
+export class BudgetShortage extends Error {
+  constructor(message: string, readonly requiredMicros: string, readonly availableMicros: string) { super(message); }
+}
 export class Budget {
   constructor(private readonly store: EventStore, private readonly limit: bigint) {}
 
@@ -24,6 +27,10 @@ export class Budget {
     for (const event of this.store.events) {
       const p = event.payload;
       if (event.type === "budget.reserved") calls.set(String(p.callId), { reserved: micros(p.amountMicros), confirmed: 0n, status: "reserved" });
+      if (event.type === "budget.exposure_increased") {
+        const call = calls.get(String(p.callId));
+        if (call && micros(p.amountMicros) > call.reserved) call.reserved = micros(p.amountMicros);
+      }
       if (event.type === "budget.settled") {
         const call = calls.get(String(p.callId));
         if (!call) throw new Error("Conciliação sem reserva.");
@@ -32,7 +39,7 @@ export class Budget {
       }
       if (event.type === "budget.uncertain") {
         const call = calls.get(String(p.callId));
-        if (call) call.status = "uncertain";
+        if (call && call.status !== "confirmed") call.status = "uncertain";
       }
     }
     let confirmed = 0n;
@@ -89,8 +96,20 @@ export class Budget {
       if (existing.payload.amountMicros !== amount) throw new Error("Reserva existente com outro valor.");
       return;
     }
-    if (micros(amount) > BigInt(this.summary().availableMicros)) throw new Error(this.insufficientMessage(amount));
+    this.require(amount);
     this.store.append("budget.reserved", { callId, amountMicros: amount }, `reserve:${callId}`);
+  }
+
+  require(amount: string): void {
+    const available = this.summary().availableMicros;
+    if (micros(amount) > BigInt(available)) throw new BudgetShortage(this.insufficientMessage(amount), amount, available);
+  }
+
+  recordExposure(callId: string, estimatedUsd: number): void {
+    if (!Number.isFinite(estimatedUsd) || estimatedUsd < 0) return;
+    const reservation = this.store.events.find(event => event.type === "budget.reserved" && event.payload.callId === callId);
+    const amount = BigInt(Math.ceil(estimatedUsd * 1_000_000));
+    if (reservation && amount > micros(reservation.payload.amountMicros)) this.store.append("budget.exposure_increased", { callId, amountMicros: String(amount), costStatus: "estimated", reason: "Provider returned usage above the reservation; no charge reconciliation or additional inference." }, `exposure:${callId}:${amount}`);
   }
 
   settle(callId: string, amount: string, evidence: string): void {

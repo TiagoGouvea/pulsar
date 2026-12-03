@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "stageId": "4-curadoria",
+  "taskId": "curation-storage",
+  "candidateId": "A",
+  "actor": "assistant-manual",
+  "authorizedBy": "operator: Correção local documentada",
+  "date": "2026-11-28",
+  "originalRevision": "42f084a8365f2a867356b974822bce9c8671f71d",
+  "status": "followed-by-manual2-locally-validated",
+  "paidInferenceCalls": 0,
+  "beforeSha256": {
+    "firestore.rules": "eecc2a8e9de82ab05700d734cda03c831d38c463f1a47dc2c8cf1c4e6a19f645",
+    "src/features/curation/model.ts": "b57d78aaaca860052be1f396c321223de556dd87ae9296a18da77c10c7ff0ff1",
+    "src/features/curation/types.ts": "d95c664f76ad67576f4f5b1809451a412f33403f75c9b0112db9d449501bc6d3",
+    "src/features/curation/repository.ts": "f858b788e42c4be87fc97894cff189aab469dab97d47375a28e4084de8b747c9",
+    "src/features/curation/model.spec.ts": "2c000d858b7b944acd765bcedb9b53d7e1ba47e7cfeac6370b212add1b7c5cd3",
+    "src/features/curation/repository.spec.ts": "4ed1ee10c54f9f311e5d1e62fd661f537e88b72b8a55f77ea1354691b64e6c5e",
+    "tests/rules/firestore.rules.spec.ts": "a4f31573eb0a1b1b561181a15565392445d0305e98116cd6fdba798165e45a8a",
+    "tests/rules/probe.spec.ts": "707f7aacf84f181bd070f8e6c6ccb5f1adf9512bbcb447610c86168f28610332"
+  },
+  "manualRevision": "8273bc29b0b6c8b9b03ff4877a47fa93cd4607f2",
+  "originalModelOutcome": "failed-gates-after-model-repairs-and-explicit-human-revision",
+  "benchmark": {
+    "manualIntervention": true,
+    "modelOnlyComparisonEligible": false,
+    "originalModelHistoryPreserved": true,
+    "subsequentJudgmentsAssess": "manually-repaired-candidate-A"
+  },
+  "changedFiles": [
+    "pulsar-unified/firestore.rules",
+    "pulsar-unified/src/features/curation/model.spec.ts",
+    "pulsar-unified/src/features/curation/model.ts",
+    "pulsar-unified/src/features/curation/repository.spec.ts",
+    "pulsar-unified/src/features/curation/repository.ts",
+    "pulsar-unified/src/features/curation/types.ts",
+    "pulsar-unified/tests/rules/curation-repository.integration.spec.ts",
+    "pulsar-unified/tests/rules/firestore.rules.spec.ts",
+    "pulsar-unified/tests/rules/probe.spec.ts",
+    "pulsar-unified/vitest.rules.config.ts"
+  ],
+  "afterSha256": {
+    "firestore.rules": "09ead4f8c9278a80b805932fb87dfe64e507345a8dc53e6b300bf33a4877607e",
+    "src/features/curation/model.spec.ts": "7a790a08ee06f7d0cfdad82e4c0589f4d503b568a10b07187aa930d5f146ed59",
+    "src/features/curation/model.ts": "90b72973297bc7ee4212fa60dc63dcd098f682e32177b024ba6e22dade09e595",
+    "src/features/curation/repository.spec.ts": "1c047b469dd6a57f03fed69bba95eff343f2858cc96f837851c44bf5f8849227",
+    "src/features/curation/repository.ts": "48a7b7a09341fbf83c201a4b49a2ce74e50e876d6c6a0da4a1a52c47bf995f6c",
+    "src/features/curation/types.ts": "9875e02cd1c02ec4f3c82318891c578130228c74977de0d1cdd862b5ecc790b1",
+    "tests/rules/curation-repository.integration.spec.ts": "df0d028901b1221e842a6be49e226f0979f8b492050b464ca41313cc96eba0bf",
+    "tests/rules/firestore.rules.spec.ts": "ad768876f8404e41efd65529db0465eb917160e948a371e9ed8ec9467ab7de9a",
+    "tests/rules/probe.spec.ts": null,
+    "vitest.rules.config.ts": "7a678f7f7d68c32f6dd179ae85bd52ca253967672178dc31ea67dba61639a6d2"
+  },
+  "validation": {
+    "typecheck": "passed",
+    "lint": "passed",
+    "unitTests": 286,
+    "functionTests": 15,
+    "rulesAndRepositoryIntegrationTests": 182,
+    "deletionEmulatorTests": 7,
+    "build": "passed",
+    "browserTests": 36,
+    "totalTestsPassed": 526,
+    "failedTests": 0,
+    "note": "Final rule-test/config formatting only restores the original semicolon style; no assertions changed after the full verification."
+  },
+  "testAmendmentApproval": {
+    "status": "approved-by-operator",
+    "files": [
+      "pulsar-unified/src/features/curation/model.spec.ts",
+      "pulsar-unified/src/features/curation/repository.spec.ts",
+      "pulsar-unified/tests/rules/firestore.rules.spec.ts"
+    ],
+    "reason": "Composite IDs, atomic transaction mocks and a valid Unicode boundary fixture replace the incompatible original expectations; negative security coverage retained.",
+    "eventSequence": 534
+  },
+  "financial": {
+    "additionalHarnessInferenceCalls": 0,
+    "stageLimitMicros": "5000000",
+    "reservedMicros": "4050000",
+    "availableMicros": "950000",
+    "remainingHumanRevisionReservationMicros": "0",
+    "confirmedProviderChargesMicros": "0"
+  },
+  "preservedCandidateB": {
+    "revision": "b969b5baf7418d435ae9e31b9a04bb51cd6d7a33",
+    "changed": false
+  },
+  "harnessValidation": {
+    "allGatesPassed": true,
+    "gateEventSequences": [
+      536,
+      537,
+      538,
+      539,
+      540,
+      541
+    ],
+    "earlyContractVerified": true
+  },
+  "judgmentProgress": {
+    "judge-a": {
+      "callId": "e5133f72-045a-4272-8f8d-5a422fa3b9e6",
+      "formatRecoveredOffline": true,
+      "findings": 10,
+      "major": 2,
+      "blocker": 1,
+      "minor": 7,
+      "approvalBlockedByFindings": true
+    },
+    "judge-b": {
+      "status": "completed",
+      "callId": "6e7327d1-2178-4ff8-bd85-5e02ae21fe57",
+      "findings": 3,
+      "severities": {
+        "minor": 2,
+        "major": 1
+      },
+      "approvalBlockedByFindings": true
+    }
+  },
+  "localAdjudication": {
+    "analysis": "analise-pareceres-curation-storage-A.json",
+    "applicationUnchanged": true,
+    "confirmedDefect": "Stored-document guards accept invalid identity fields",
+    "outdatedOrIncorrectJudgmentsPreserved": true,
+    "additionalHarnessInferenceCalls": 0
+  },
+  "followUp": "manual-intervention-storage-A-2.json"
+}

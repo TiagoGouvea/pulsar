@@ -151,3 +151,8 @@ Não dar resume na etapa 3 para iniciar esta comparação. Suas duas tarefas já
 ## Verificação deste bloco
 
 Na preparação inicial passaram 91 testes. Na preparação operacional da etapa 4 passaram 97 testes; TypeScript, ESLint e build aprovados. Extensões, sobreposição de ferramentas, fases, famílias, tarefa grande e subprocesso com prazo renovado verificados localmente. Nenhuma inferência paga. A política ainda precisa ser observada no próximo piloto real, sem prometer ganho de qualidade ou prazo.
+
+
+## Instrumentação de performance
+
+Usar o [contrato de campos e objetivos de medição](performance.md) para comparar GLM, Codex-mid e julgadores. Separar vazão de tokens, esforço de raciocínio, ferramentas e tempo até aprovação. Comparações de gateway exigem o mesmo modelo nas duas rotas; o log sozinho não isola esse efeito. Novos registros preservam provedor desconhecido como `null`.

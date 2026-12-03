@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "reports": [
+    {
+      "candidate": "A",
+      "legacyPacketExactlyPreserved": true,
+      "markdownDocuments": [
+        "pulsar-unified/.task-001-implementation-plan.md",
+        "pulsar-unified/AGENTS.md",
+        "pulsar-unified/HARNESS_COMMANDS.md",
+        "pulsar-unified/README.md",
+        "pulsar-unified/docs/AUTH-SETUP.md",
+        "pulsar-unified/docs/DECISIONS.md",
+        "pulsar-unified/docs/IMPLEMENTATION-STATUS-TASK-002.md",
+        "pulsar-unified/docs/IMPLEMENTATION-STATUS-TASK-003.md",
+        "pulsar-unified/docs/IMPLEMENTATION-STATUS-TASK-004.md",
+        "pulsar-unified/docs/IMPLEMENTATION-STATUS-TASK-005.md",
+        "pulsar-unified/docs/IMPLEMENTATION-STATUS-TASK-006.md",
+        "pulsar-unified/docs/IMPLEMENTATION-STATUS-TASK-007.md",
+        "pulsar-unified/docs/IMPLEMENTATION-STATUS.md",
+        "pulsar-unified/docs/SECURITY.md"
+      ],
+      "sourceCharacters": 230816
+    },
+    {
+      "candidate": "B",
+      "legacyPacketExactlyPreserved": true,
+      "markdownDocuments": [
+        "pulsar-unified/.task-001-implementation-plan.md",
+        "pulsar-unified/AGENTS.md",
+        "pulsar-unified/HARNESS_COMMANDS.md",
+        "pulsar-unified/README.md",
+        "pulsar-unified/docs/AUTH-SETUP.md",
+        "pulsar-unified/docs/DECISIONS.md",
+        "pulsar-unified/docs/IMPLEMENTATION-STATUS-TASK-002.md",
+        "pulsar-unified/docs/IMPLEMENTATION-STATUS-TASK-003.md",
+        "pulsar-unified/docs/IMPLEMENTATION-STATUS-TASK-004.md",
+        "pulsar-unified/docs/IMPLEMENTATION-STATUS-TASK-005.md",
+        "pulsar-unified/docs/IMPLEMENTATION-STATUS-TASK-006.md",
+        "pulsar-unified/docs/IMPLEMENTATION-STATUS-TASK-007.md",
+        "pulsar-unified/docs/IMPLEMENTATION-STATUS.md",
+        "pulsar-unified/docs/SECURITY.md"
+      ],
+      "sourceCharacters": 370254
+    },
+    {
+      "task": "curation-dislike",
+      "version": 2,
+      "markdownDocuments": 14,
+      "officialReferences": 2,
+      "sourceCharacters": 175758,
+      "withinLimit": true
+    }
+  ],
+  "additionalInferenceCalls": 0,
+  "additionalReservations": 0
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "stageId": "4-curadoria",
+  "basis": "relative-scope",
+  "assignedAt": "2026-11-29",
+  "timingBasis": false,
+  "note": "Pesos de escopo atribuídos durante a etapa. Metadados de apresentação; não alteram o plano fixado, prompts, critérios, aprovações ou evidências do benchmark.",
+  "tasks": [
+    { "taskId": "curation-storage", "weightPercent": 25, "reason": "Fundação transversal: contratos, persistência atômica, idempotência, isolamento e Security Rules." },
+    { "taskId": "curation-like", "weightPercent": 15, "reason": "Primeiro fluxo completo de curadoria, com escrita, estado assíncrono e restauração." },
+    { "taskId": "curation-dislike", "weightPercent": 8, "reason": "Ação delimitada, reaproveitando persistência e estados do fluxo anterior." },
+    { "taskId": "curation-dedup", "weightPercent": 12, "reason": "Regras de identidade, versões e evidência material com casos de borda." },
+    { "taskId": "curation-timeline", "weightPercent": 15, "reason": "Nova listagem navegável de conclusões salvas e seus estados." },
+    { "taskId": "curation-history", "weightPercent": 10, "reason": "Detalhes históricos e fidelidade dos snapshots após alterações dos dados." },
+    { "taskId": "curation-privacy", "weightPercent": 7, "reason": "Aplicação transversal dos padrões existentes de privacidade e estados." },
+    { "taskId": "curation-integration", "weightPercent": 8, "reason": "Integração final e regressões dos fluxos implementados nas tarefas anteriores." }
+  ]
+}

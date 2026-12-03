@@ -1,6 +1,9 @@
 import { elapsedLabel } from "./terminal.js";
 
 export type TurnLimitReason = "time" | "cost";
+export class ExecutionLimitError extends Error {
+  constructor(message: string, readonly detail: { alias: string; role: string; reason: TurnLimitReason; reservationMicros: string; timeoutMinutes: number; estimatedCostUsd: number | null; correction: boolean }) { super(message); }
+}
 
 /** Keep the first limit reached, even if aborting produces more events. */
 export class TurnLimit {

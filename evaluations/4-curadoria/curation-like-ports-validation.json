@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "sourceRevision": "c525898ef82a98663fafde64a875874219ee6c0b",
+  "sourceUnchanged": true,
+  "productiveCallsBeforeAndAfter": 18,
+  "reservationsBeforeAndAfter": 32,
+  "additionalInferenceCalls": 0,
+  "additionalReservations": 0,
+  "paidCandidateBStarted": false,
+  "harnessFullSuiteTestsPassed": 136,
+  "finalTargetedTestsPassed": 8,
+  "finalChecks": [
+    "typecheck",
+    "lint",
+    "build"
+  ],
+  "portsIssueResolved": true,
+  "remainingIssue": "INC-4-014: E2E REST reads missing authentication",
+  "next": "yarn harness resume curation-like",
+  "diagnosisPassedToNextRepairOnlyForMatchingRevision": true
+}

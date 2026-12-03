@@ -35,10 +35,18 @@ await test("revision check suggests the exact additional dollars only when funds
     assert.equal(shortage.affordable, false);
     assert.match(shortage.message, /adicional necessário: US\$ 1\.35/);
     assert.match(shortage.message, /yarn harness budget add 1\.35(?:\n|$)/);
+    assert.match(shortage.nextStep, /saldo ainda não cobre/);
+    assert.match(shortage.nextStep, /yarn harness revise dashboard B --check$/);
     config.budget.limitMicros = String(BigInt(config.budget.limitMicros) + 1350000n);
     const funded = humanRevisionCost(store, config, request);
     assert.equal(funded.affordable, true);
     assert.doesNotMatch(funded.message, /budget add/);
+    assert.match(funded.nextStep, /👤 Consulta encerrada/);
+    assert.match(funded.nextStep, /implementar|implementador de B/);
+    assert.match(funded.nextStep, /yarn harness revise dashboard B$/);
+    assert.doesNotMatch(funded.nextStep, /budget add|resume dashboard/);
+    assert.match(humanRevisionCost(store, config, { ...request, mode: "manual" }).nextStep, /yarn harness review dashboard B$/);
+    assert.match(humanRevisionCost(store, config, { ...request, stageId: "4-curadoria" }).message, /Todas as chamadas entram na etapa 4-curadoria/);
     assert.equal(store.events.filter(event => event.type === "budget.reserved").length, 1);
   } finally { store.close(); rmSync(root, { recursive: true, force: true }); }
 });

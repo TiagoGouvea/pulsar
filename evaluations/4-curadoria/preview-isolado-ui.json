@@ -1,0 +1,30 @@
+{
+  "verifiedAt": "2026-11-29T14:06:55.731Z",
+  "results": [
+    {
+      "candidate": "A",
+      "projectId": "demo-pulsar-codex-a",
+      "frontendPort": 3124,
+      "authResponseFromOwnBackend": true,
+      "liked": true,
+      "savedSnapshots": 1,
+      "feedbackDocuments": 1,
+      "restoredAfterReload": true,
+      "sameSnapshotAfterReload": true,
+      "browserErrors": []
+    },
+    {
+      "candidate": "B",
+      "projectId": "demo-pulsar-codex",
+      "frontendPort": 3123,
+      "authResponseFromOwnBackend": true,
+      "liked": true,
+      "savedSnapshots": 1,
+      "feedbackDocuments": 1,
+      "restoredAfterReload": true,
+      "sameSnapshotAfterReload": true,
+      "browserErrors": []
+    }
+  ],
+  "additionalInferenceCalls": 0
+}

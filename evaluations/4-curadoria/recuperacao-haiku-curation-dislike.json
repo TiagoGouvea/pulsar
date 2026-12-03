@@ -1,0 +1,44 @@
+{
+  "taskId": "curation-dislike",
+  "caseId": "a51ca39beec6e0990d93c841cc32f632ceb509d0371b84dbd79e2929f598cc9d",
+  "callId": "2d73ec04-e800-48c5-b67b-851073d6c752",
+  "before": {
+    "calls": 35,
+    "reservations": 58,
+    "originalHashes": {
+      "harness-unified/.harness/runs/4-curadoria/calls/2d73ec04-e800-48c5-b67b-851073d6c752/result.json": "3801cbd474c21ab801911f6db63d55e2976734794058e3bb984e33cd376125ff",
+      "harness-unified/.harness/runs/4-curadoria/calls/2d73ec04-e800-48c5-b67b-851073d6c752/request.json": "66f1e58fd956cada6b6cec07b2eb45afcf53233fec733311fbe815cf4e28e398",
+      "harness-unified/.harness/runs/4-curadoria/json-repair/cases/a51ca39beec6e0990d93c841cc32f632ceb509d0371b84dbd79e2929f598cc9d.json": "ef05683d3bb6cf36032ccbac2f3f0a4ba96c0dcb2de61ee1b45942d43886ed2c"
+    }
+  },
+  "after": {
+    "calls": 35,
+    "reservations": 58,
+    "originalHashes": {
+      "harness-unified/.harness/runs/4-curadoria/calls/2d73ec04-e800-48c5-b67b-851073d6c752/result.json": "3801cbd474c21ab801911f6db63d55e2976734794058e3bb984e33cd376125ff",
+      "harness-unified/.harness/runs/4-curadoria/calls/2d73ec04-e800-48c5-b67b-851073d6c752/request.json": "66f1e58fd956cada6b6cec07b2eb45afcf53233fec733311fbe815cf4e28e398",
+      "harness-unified/.harness/runs/4-curadoria/json-repair/cases/a51ca39beec6e0990d93c841cc32f632ceb509d0371b84dbd79e2929f598cc9d.json": "ef05683d3bb6cf36032ccbac2f3f0a4ba96c0dcb2de61ee1b45942d43886ed2c"
+    }
+  },
+  "additionalInferenceCalls": 0,
+  "additionalReservations": 0,
+  "originalArtifactsUnchanged": true,
+  "eligible": [
+    "B"
+  ],
+  "repairs": [
+    "relocate-unanimous-candidate-comparison-fields",
+    "preserve-serialized-adr-context-order"
+  ],
+  "contradictoryMajorPreserved": true,
+  "validationLog": "validacao-haiku-nested-comparison-completa.log",
+  "validation": {
+    "testsPassed": 178,
+    "typecheck": "passed",
+    "lint": "passed",
+    "build": "passed",
+    "realOfflineRecovery": "passed",
+    "diffCheck": "passed",
+    "initialSandboxRestriction": "Full tests require local socket listening; rerun with permission passed."
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-29T14:05:59.479Z",
+  "candidateRevisions": {
+    "A": "07c778d4a54e203c6f80344e0dc3044743550417",
+    "B": "ab9302f75b922c14450c9adcf0f5a8d8625d78a0"
+  },
+  "usesActualCandidateDraftBuilders": true,
+  "cases": {
+    "AWithOwnBackend": 200,
+    "AWithBBackend": 403,
+    "BWithOwnBackend": 200
+  },
+  "wrongBackendError": "\nevaluation error at L663:24 for 'create' @ L663, false for 'create' @ L709, false for 'update' @ L669, false for 'update' @ L709, evaluation error at L540:24 for 'create' @ L540, false for 'create' @ L709, evaluation error at L544:24 for 'update' @ L544, false for 'update' @ L709, Property evidenceJson is undefined on object. for 'create' @ L663, false for 'create' @ L709",
+  "crossBackendDocuments": 0,
+  "interpretation": "Environmental incompatibility reproduced. The historic human click error itself had no captured network trace; do not attribute that observation to a model defect.",
+  "additionalInferenceCalls": 0
+}

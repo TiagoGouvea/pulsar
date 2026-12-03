@@ -3,7 +3,7 @@
   "stageId": "4-curadoria",
   "currency": "USD",
   "limitMicros": "5000000",
-  "scope": "pilot",
+  "scope": "stage",
   "pilotTaskCount": 2,
   "executor": "pi",
   "accessMode": "api",
@@ -12,8 +12,54 @@
   "activationStatus": "active",
   "allowedTaskIds": [
     "curation-storage",
-    "curation-like"
+    "curation-like",
+    "curation-dislike",
+    "curation-dedup",
+    "curation-timeline",
+    "curation-history",
+    "curation-privacy",
+    "curation-integration"
   ],
   "operationalConfig": "../../harness.config.json",
-  "openaiRoute": "direct-api"
+  "openaiRoute": "direct-api",
+  "executionScope": "all-eight-tasks-with-minimal-privacy-and-integration",
+  "initialPilot": {
+    "taskIds": [
+      "curation-storage",
+      "curation-like"
+    ],
+    "limitMicros": "5000000",
+    "authorizationDate": "2026-11-28"
+  },
+  "limitNote": "limitMicros records the original authorization; active cap and later operator changes are in harness.config.json and the stage ledger.",
+  "continuationAuthorizations": [
+    {
+      "date": "2026-11-29",
+      "source": "operator-conversation",
+      "authorizationText": "adicionei, pode liberar.",
+      "taskIds": [
+        "curation-dislike"
+      ],
+      "models": "Existing A/B and two judges unchanged",
+      "stageLimitMicros": "12620500",
+      "requiredBlockMicros": "4000000",
+      "additionalLimitChangedByAgent": false,
+      "operatorStartsExecution": true
+    },
+    {
+      "date": "2026-12-01",
+      "source": "operator-conversation",
+      "authorizationText": "Pode seguir coordenando o harnesse executando as tarefas 4 5 e 6, não aumente o orçamento. Me avise quando elas tereminarem.",
+      "taskIds": [
+        "curation-dedup",
+        "curation-timeline",
+        "curation-history"
+      ],
+      "models": "Existing A/B and two judges unchanged",
+      "stageLimitMicros": "22972823",
+      "requiredBlockMicros": "12000000",
+      "additionalLimitChangedByAgent": false,
+      "operatorStartsExecution": false
+    }
+  ]
 }

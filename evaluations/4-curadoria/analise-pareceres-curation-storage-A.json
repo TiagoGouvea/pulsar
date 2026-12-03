@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-28",
+  "taskId": "curation-storage",
+  "candidateId": "A",
+  "revision": "8273bc29b0b6c8b9b03ff4877a47fa93cd4607f2",
+  "reviewer": "assistant-local-adjudication",
+  "additionalHarnessInferenceCalls": 0,
+  "applicationCodeChanged": false,
+  "realRepositoryDiagnostic": {
+    "productionSourceUnchanged": true,
+    "maximumSnapshotAndFeedbackConcurrentLikes": "passed",
+    "indicatorReferences": 32,
+    "detailLines": 16,
+    "duplicatedSnapshots": 0,
+    "invalidSubstringType": "denied",
+    "zeroNullEmptyDetailRealRepository": "passed",
+    "malformedFeedbackReadGuard": "accepted-invalid",
+    "malformedSavedSnapshotReadGuard": "accepted-invalid"
+  },
+  "officialSources": [
+    "https://firebase.google.com/docs/reference/rules/rules.String#matches",
+    "https://firebase.google.com/docs/firestore/manage-data/transactions"
+  ],
+  "findings": [
+    {
+      "id": "D1",
+      "judge": "judge-1",
+      "status": "confirmed-defect",
+      "subject": "Read guards accept unknown hypothesis formats and slash-containing evidence versions",
+      "evidence": "model.ts isInsightFeedbackDocument/isSavedInsightDocument use size checks rather than validateInsightFeedbackInput; diagnostic accepted both invalid documents."
+    },
+    {
+      "id": "D2",
+      "judge": "judge-1",
+      "status": "contradicted-technical-claim",
+      "subject": "Parallel transaction reads are forbidden",
+      "evidence": "Firestore requires reads before writes, not serial reads. Installed SDK checks pending mutations. Actual repository concurrent likes passed with maximum snapshot and feedback."
+    },
+    {
+      "id": "D3",
+      "judge": "judge-1",
+      "status": "contradicted-by-code",
+      "subject": "Duplicate ID prefixes in tests",
+      "evidence": "Both production helpers and rule fixtures build fb/si + hypothesisKey + # + evidenceVersion; each prefix occurs once. Repetition inside evidenceVersion is not an extra prefix."
+    },
+    {
+      "id": "D4",
+      "judge": "judge-1",
+      "status": "not-reproduced",
+      "subject": "Maximum combined snapshot and feedback exceed the expression budget",
+      "evidence": "Isolated actual-repository run passed two concurrent likes with 32 references, 16 details and maximal text fields, yielding one snapshot/feedback pair."
+    },
+    {
+      "id": "D5",
+      "judge": "judge-1",
+      "status": "contradicted-by-documentation-and-emulator",
+      "subject": "String.matches accepts partial strings without anchors",
+      "evidence": "Official Rules String docs specify whole-string matching. Emulator denied xdayPortraitx in an otherwise valid snapshot."
+    },
+    {
+      "id": "D6",
+      "judge": "judge-1",
+      "status": "partially-supported-coverage-gap",
+      "subject": "Historical edits and account deletion coverage",
+      "evidence": "Real-repository test preserves prior snapshot after changed headline/sample input; actual raw-entry/indicator mutation is not explicit. Account-deletion tests already seed and delete both savedInsights and insightFeedback."
+    },
+    {
+      "id": "D7",
+      "judge": "judge-1",
+      "status": "coverage-gap",
+      "subject": "Late callbacks after unsubscribe/session change",
+      "evidence": "Implementation has active guard; tests cover scope/errors and rules isolation but do not explicitly invoke a queued callback after unsubscribe."
+    },
+    {
+      "id": "D8",
+      "judge": "judge-1",
+      "status": "partially-supported-coverage-gap",
+      "subject": "Missing invalid IDs and hypothesis tests",
+      "evidence": "Rule test verifies valid payloads rejected under wrong IDs; add explicit wrong-known-pattern hypothesis regression. Do not remove the original schema-less denied assertions."
+    },
+    {
+      "id": "D9",
+      "judge": "judge-1",
+      "status": "partially-supported-coverage-gap",
+      "subject": "No waitForPendingWrites failure or SDK contention coverage",
+      "evidence": "Repository unit test already rejects waitForPendingWrites; actual concurrent likes pass. Explicit retry counting under forced contention is not present."
+    },
+    {
+      "id": "D10",
+      "judge": "judge-1",
+      "status": "diagnostic-passed-regression-to-retain",
+      "subject": "No real-repository zero/null/empty detail persistence",
+      "evidence": "New isolated diagnostic persisted/read sampleSize=0, sigil=null and detail=[] through the unchanged actual repository."
+    },
+    {
+      "id": "H1",
+      "judge": "judge-2",
+      "status": "coverage-improvement",
+      "subject": "Retry after failed atomic transaction",
+      "evidence": "Additional deterministic contention/failed-commit regression can strengthen evidence; no current partial-write defect reproduced."
+    },
+    {
+      "id": "H2",
+      "judge": "judge-2",
+      "status": "contradicted-by-current-gates",
+      "subject": "Rules suite still fails six scenarios",
+      "evidence": "All six current gates pass. Saved Haiku prompt includes current gatesPassed=true/test.code=0 and old feedback saying gates currently fail six cases. This finding contradicts the current evidence."
+    },
+    {
+      "id": "H3",
+      "judge": "judge-2",
+      "status": "unsupported-after-manual-review",
+      "subject": "Test changes may weaken assertions / bfb ID",
+      "evidence": "Exact test-byte approval and manual intervention are documented; fb/si prefix is applied once. No bfb helper exists in the current rule tests."
+    }
+  ],
+  "proposedNextSteps": [
+    "Fix read identity guards by sharing the existing input contract; retain all valid formats.",
+    "Add permanent regressions for invalid stored identities and late callbacks after unsubscribe.",
+    "Retain maximum atomic and zero/null diagnostic cases as permanent real-repository tests.",
+    "Label old human feedback as historical and supply authoritative current gate facts tied to the candidate revision.",
+    "Provide a declared manual-review path that invokes only judges for already implemented manual revisions, without another GLM implementation.",
+    "Run local checks at the end of that implementation block; rejudge only after those fixes, preserving original benchmark evidence."
+  ]
+}

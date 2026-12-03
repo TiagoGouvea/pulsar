@@ -285,17 +285,14 @@
       "id": "curation-privacy",
       "stageId": "4-curadoria",
       "title": "Privacidade e estados completos",
-      "description": "Implementar apenas privacidade e estados completos na base aprovada da tarefa anterior. Ler os contratos existentes, completar lacunas e demonstrar os cinco critérios; não refazer o motor ou a interface já aceita. Consultar docs/etapa-4-curadoria.md no contexto fornecido para regras comuns e escopo.",
+      "description": "Implementar apenas privacidade e estados completos na base aprovada da tarefa anterior. Ler os contratos existentes, completar lacunas e demonstrar os critérios desta versão mínima; não refazer o motor ou a interface já aceita. Consultar docs/etapa-4-curadoria.md no contexto fornecido para regras comuns e escopo.",
       "dependencies": [
         "curation-dedup",
         "curation-history"
       ],
       "criteria": [
-        "Auditar e corrigir privacidade dos novos fluxos desde a entrada: siglas no dashboard, timeline, detalhes, nomes acessíveis, legendas e títulos de SVG; nenhuma exposição de nomes/emojis em modo privado.",
-        "Assegurar limpeza de subscriptions e dados em memória ao sair/trocar de usuário e não mostrar snapshots/rejeições da conta anterior durante carregamento.",
-        "Cobrir estados vazios, carregamento, erro de leitura, escrita pendente, escrita negada e recuperação com rótulos/ações curtos, distinguindo ausência de dados de falha.",
-        "Verificar celular 390/430px e teclado, foco, contraste e alvos de 44px dos controles de curadoria, preservando gráficos e layout aprovados.",
-        "Acrescentar testes focados nos casos encontrados e evidências de privacidade na troca de preferência/conta e após recarga. Não substituir assertions corretas nem inventar textos explicativos de interface."
+        "Em modo privado por siglas, nenhum nome ou emoji de indicador aparece nos fluxos novos de curadoria (dashboard, timeline e detalhes), incluindo nomes acessíveis e títulos de SVG; números permanecem visíveis, desde o primeiro render e após recarga.",
+        "Ao sair ou trocar de usuário, assinaturas e dados em memória são descartados e snapshots ou rejeições da conta anterior não aparecem nem durante o carregamento. Acrescentar testes focados nesses dois casos, sem enfraquecer assertions existentes nem inventar textos explicativos."
       ],
       "requirementIds": [
         "REQ-4-001"
@@ -333,16 +330,12 @@
       "id": "curation-integration",
       "stageId": "4-curadoria",
       "title": "Integração e regressões da curadoria",
-      "description": "Implementar apenas integração e regressões da curadoria na base aprovada da tarefa anterior. Ler os contratos existentes, completar lacunas e demonstrar os cinco critérios; não refazer o motor ou a interface já aceita. Consultar docs/etapa-4-curadoria.md no contexto fornecido para regras comuns e escopo.",
+      "description": "Implementar apenas integração e regressões da curadoria na base aprovada da tarefa anterior. Ler os contratos existentes, completar lacunas e demonstrar os critérios desta versão mínima; não refazer o motor ou a interface já aceita. Consultar docs/etapa-4-curadoria.md no contexto fornecido para regras comuns e escopo.",
       "dependencies": [
         "curation-privacy"
       ],
       "criteria": [
-        "Criar fixtures determinísticas e E2Es Chrome/Safari que cubram dashboard com insight real, like, recarga, timeline e detalhes históricos da mesma conclusão.",
-        "Cobrir dislike persistido, repetição sem dados novos, reaparecimento por evidência material válida e cartões sem reação que não criam pendências; verificar valores e IDs de hipótese/versão.",
-        "Cobrir duplicação/concorrência, falha de gravação/recuperação e isolamento entre dois usuários autenticados, com evidência de Security Rules e limpeza de sessão.",
-        "Demonstrar que editar/excluir registros ou renomear/arquivar indicador após o like preserva o snapshot, e que privacidade por siglas funciona no dashboard, timeline e detalhes em 390/430px.",
-        "Executar os gates integrados preservando regressões das etapas anteriores. Registrar cenários verificados e pendências reais; não realizar deploy, nova inferência de IA do produto ou alterações fora da aplicação."
+        "Criar fixtures determinísticas e um E2E Chrome/Safari com dois usuários autenticados cobrindo, com valores e IDs verificados: curtir, recarregar, a mesma conclusão na timeline e nos detalhes históricos, e dislike persistido com isolamento entre as contas. Executar os gates integrados e registrar o cenário verificado e as pendências reais; sem deploy nem alterações fora da aplicação."
       ],
       "requirementIds": [
         "REQ-4-001"

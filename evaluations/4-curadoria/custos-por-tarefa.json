@@ -1,0 +1,391 @@
+{
+  "schemaVersion": 1,
+  "stageId": "4-curadoria",
+  "generatedAt": "2026-11-29T13:43:09.716539+00:00",
+  "throughEventSequence": 1264,
+  "costStatus": "estimated-not-invoice",
+  "method": "Sum productive session cost in each result.json (including failed calls and recovery) plus separately instrumented reflection request costs; do not add productive request totals again. No new provider lookups or inference.",
+  "limitations": [
+    "Two older storage calls have SDK session totals higher than captured primary request rows by a combined USD 0.0187599223. Use the saved session totals for productive estimates; the per-call discrepancy is retained.",
+    "Amounts do not prove provider charges and exclude the orchestrator conversation and human time.",
+    "No monetary value is assigned to manual corrections.",
+    "Manual interventions are not counted as model-only successes."
+  ],
+  "totalEstimatedUsd": "5.28768441470000020195",
+  "reconciledChargesUsd": "0.017193",
+  "tasks": [
+    {
+      "taskId": "curation-storage",
+      "title": "Persistência e segurança",
+      "productiveEstimatedUsd": "2.52716720680000016395",
+      "reflectionEstimatedUsd": "0.3324808350999999998",
+      "totalEstimatedUsd": "2.85964804190000016375",
+      "calls": [
+        {
+          "callId": "76033ad1-6998-4c50-94dd-b25641a60e60",
+          "alias": "coder-a",
+          "role": "implementer",
+          "modelId": "z-ai/glm-5.3",
+          "productiveEstimatedUsd": "0.3987898810000001",
+          "reflectionEstimatedUsd": "0.0067766861",
+          "productiveRequestRowsEstimatedUsd": "0.3866454468000000028",
+          "sessionMinusRequestRowsUsd": "0.0121444342000000972",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/76033ad1-6998-4c50-94dd-b25641a60e60/result.json"
+        },
+        {
+          "callId": "abddacc3-6ecd-4e25-b840-fe6ca3111bd5",
+          "alias": "coder-b",
+          "role": "implementer",
+          "modelId": "gpt-6.1-terra",
+          "productiveEstimatedUsd": "0.49123665000000005",
+          "reflectionEstimatedUsd": "0.128493",
+          "productiveRequestRowsEstimatedUsd": "0.4912366500000000310",
+          "sessionMinusRequestRowsUsd": "1.90E-17",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/abddacc3-6ecd-4e25-b840-fe6ca3111bd5/result.json"
+        },
+        {
+          "callId": "4b3222a6-eb1a-45ef-9732-09e1d1e52c88",
+          "alias": "judge-a",
+          "role": "judge",
+          "modelId": "deepseek/deepseek-v4.1-flash-1017",
+          "productiveEstimatedUsd": "0.018958499999999996",
+          "reflectionEstimatedUsd": "0.0011826179999999999",
+          "productiveRequestRowsEstimatedUsd": "0.018958499999999996",
+          "sessionMinusRequestRowsUsd": "0E-18",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/4b3222a6-eb1a-45ef-9732-09e1d1e52c88/result.json"
+        },
+        {
+          "callId": "1ef52ae1-bfd3-4fb5-8d7f-cccc1c8993ab",
+          "alias": "judge-b",
+          "role": "judge",
+          "modelId": "anthropic/claude-haiku-5.5",
+          "productiveEstimatedUsd": "0.119266375",
+          "reflectionEstimatedUsd": "0",
+          "productiveRequestRowsEstimatedUsd": "0.119266375",
+          "sessionMinusRequestRowsUsd": "0E-9",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/1ef52ae1-bfd3-4fb5-8d7f-cccc1c8993ab/result.json"
+        },
+        {
+          "callId": "a4c548f8-6513-44ee-8fd1-6515aa8f2156",
+          "alias": "coder-b",
+          "role": "implementer",
+          "modelId": "gpt-6.1-terra",
+          "productiveEstimatedUsd": "0.23462565000000002",
+          "reflectionEstimatedUsd": "0.0887355",
+          "productiveRequestRowsEstimatedUsd": "0.2346256500000000203",
+          "sessionMinusRequestRowsUsd": "-3E-19",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/a4c548f8-6513-44ee-8fd1-6515aa8f2156/result.json"
+        },
+        {
+          "callId": "4c802690-5ecb-4d15-be49-9e656ec05b10",
+          "alias": "coder-b",
+          "role": "implementer",
+          "modelId": "gpt-6.1-terra",
+          "productiveEstimatedUsd": "0.23515515",
+          "reflectionEstimatedUsd": "0.07865925",
+          "productiveRequestRowsEstimatedUsd": "0.2351551500000000114",
+          "sessionMinusRequestRowsUsd": "-1.14E-17",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/4c802690-5ecb-4d15-be49-9e656ec05b10/result.json"
+        },
+        {
+          "callId": "07c5d2d9-fb47-4f62-a072-da5105c1f842",
+          "alias": "judge-a",
+          "role": "judge",
+          "modelId": "deepseek/deepseek-v4.1-flash-1017",
+          "productiveEstimatedUsd": "0.01199055",
+          "reflectionEstimatedUsd": "0.0007761479999999999",
+          "productiveRequestRowsEstimatedUsd": "0.01199055",
+          "sessionMinusRequestRowsUsd": "0E-8",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/07c5d2d9-fb47-4f62-a072-da5105c1f842/result.json"
+        },
+        {
+          "callId": "143028ac-b181-43ad-a13d-118ecfa04b5c",
+          "alias": "judge-b",
+          "role": "judge",
+          "modelId": "anthropic/claude-haiku-5.5",
+          "productiveEstimatedUsd": "0.073306375",
+          "reflectionEstimatedUsd": "0.0085398",
+          "productiveRequestRowsEstimatedUsd": "0.073306375",
+          "sessionMinusRequestRowsUsd": "0E-9",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/143028ac-b181-43ad-a13d-118ecfa04b5c/result.json"
+        },
+        {
+          "callId": "b594844f-bcef-4449-ac62-d8779c95596e",
+          "alias": "coder-a",
+          "role": "implementer",
+          "modelId": "z-ai/glm-5.3",
+          "productiveEstimatedUsd": "0.2511710312",
+          "reflectionEstimatedUsd": "0",
+          "productiveRequestRowsEstimatedUsd": "0.2511710311999999984",
+          "sessionMinusRequestRowsUsd": "1.6E-18",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/b594844f-bcef-4449-ac62-d8779c95596e/result.json"
+        },
+        {
+          "callId": "1bfaaa5b-99a1-4662-8cb4-bf1742470720",
+          "alias": "coder-a",
+          "role": "implementer",
+          "modelId": "z-ai/glm-5.3",
+          "productiveEstimatedUsd": "0.2567831523",
+          "reflectionEstimatedUsd": "0",
+          "productiveRequestRowsEstimatedUsd": "0.2567831523000000024",
+          "sessionMinusRequestRowsUsd": "-2.4E-18",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/1bfaaa5b-99a1-4662-8cb4-bf1742470720/result.json"
+        },
+        {
+          "callId": "6f9217ca-304d-4d35-a31e-810b5f55d586",
+          "alias": "judge-a",
+          "role": "judge",
+          "modelId": "deepseek/deepseek-v4.1-flash-1017",
+          "productiveEstimatedUsd": "0.00037469999999999995",
+          "reflectionEstimatedUsd": "0.000438876",
+          "productiveRequestRowsEstimatedUsd": "0.00037469999999999995",
+          "sessionMinusRequestRowsUsd": "0E-20",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/6f9217ca-304d-4d35-a31e-810b5f55d586/result.json"
+        },
+        {
+          "callId": "b9281bb3-51e6-4380-bb47-05474fd4d2cf",
+          "alias": "coder-a",
+          "role": "human-revision",
+          "modelId": "z-ai/glm-5.3",
+          "productiveEstimatedUsd": "0.2507391173",
+          "reflectionEstimatedUsd": "0",
+          "productiveRequestRowsEstimatedUsd": "0.2441236292000000017",
+          "sessionMinusRequestRowsUsd": "0.0066154880999999983",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/b9281bb3-51e6-4380-bb47-05474fd4d2cf/result.json"
+        },
+        {
+          "callId": "e5133f72-045a-4272-8f8d-5a422fa3b9e6",
+          "alias": "judge-a",
+          "role": "judge",
+          "modelId": "deepseek/deepseek-v4.1-flash-1017",
+          "productiveEstimatedUsd": "0.013690049999999999",
+          "reflectionEstimatedUsd": "0.000899208",
+          "productiveRequestRowsEstimatedUsd": "0.013690049999999999",
+          "sessionMinusRequestRowsUsd": "0E-18",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/e5133f72-045a-4272-8f8d-5a422fa3b9e6/result.json"
+        },
+        {
+          "callId": "6e7327d1-2178-4ff8-bd85-5e02ae21fe57",
+          "alias": "judge-b",
+          "role": "judge",
+          "modelId": "anthropic/claude-haiku-5.5",
+          "productiveEstimatedUsd": "0.079873875",
+          "reflectionEstimatedUsd": "0.008765825000000001",
+          "productiveRequestRowsEstimatedUsd": "0.079873875",
+          "sessionMinusRequestRowsUsd": "0E-9",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/6e7327d1-2178-4ff8-bd85-5e02ae21fe57/result.json"
+        },
+        {
+          "callId": "5c2d4729-3f68-4068-ac3e-0352f415855e",
+          "alias": "judge-a",
+          "role": "judge",
+          "modelId": "deepseek/deepseek-v4.1-flash-1017",
+          "productiveEstimatedUsd": "0.012759149999999999",
+          "reflectionEstimatedUsd": "0.000860874",
+          "productiveRequestRowsEstimatedUsd": "0.012759149999999999",
+          "sessionMinusRequestRowsUsd": "0E-18",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/5c2d4729-3f68-4068-ac3e-0352f415855e/result.json"
+        },
+        {
+          "callId": "b59f6b5e-7ce8-4e52-be11-9fe609d0955b",
+          "alias": "judge-b",
+          "role": "judge",
+          "modelId": "anthropic/claude-haiku-5.5",
+          "productiveEstimatedUsd": "0.078447",
+          "reflectionEstimatedUsd": "0.008353049999999999",
+          "productiveRequestRowsEstimatedUsd": "0.078447",
+          "sessionMinusRequestRowsUsd": "0.000000",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/b59f6b5e-7ce8-4e52-be11-9fe609d0955b/result.json"
+        }
+      ],
+      "acceptedCandidate": "A",
+      "eligibleCandidates": [
+        "A"
+      ],
+      "preference": "A",
+      "failedCalls": 4
+    },
+    {
+      "taskId": "curation-like",
+      "title": "Curtir e salvar",
+      "productiveEstimatedUsd": "2.142935484600000019",
+      "reflectionEstimatedUsd": "0.2851008882000000192",
+      "totalEstimatedUsd": "2.4280363728000000382",
+      "calls": [
+        {
+          "callId": "e0fd4066-b23e-46ee-bb7f-213838140be6",
+          "alias": "coder-a",
+          "role": "implementer",
+          "modelId": "z-ai/glm-5.3",
+          "productiveEstimatedUsd": "0.34945369509999996",
+          "reflectionEstimatedUsd": "0.008075637799999999",
+          "productiveRequestRowsEstimatedUsd": "0.3494536951000000047",
+          "sessionMinusRequestRowsUsd": "-4.47E-17",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/e0fd4066-b23e-46ee-bb7f-213838140be6/result.json"
+        },
+        {
+          "callId": "51b63fc8-dc09-44b4-95d4-fc1c5a9657c8",
+          "alias": "coder-a",
+          "role": "implementer",
+          "modelId": "z-ai/glm-5.3",
+          "productiveEstimatedUsd": "0.039299487499999994",
+          "reflectionEstimatedUsd": "0.0036764114000000002",
+          "productiveRequestRowsEstimatedUsd": "0.0392994874999999998",
+          "sessionMinusRequestRowsUsd": "-5.8E-18",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/51b63fc8-dc09-44b4-95d4-fc1c5a9657c8/result.json"
+        },
+        {
+          "callId": "c135c6d3-5cdf-40ed-b789-ba9ad6038580",
+          "alias": "coder-a",
+          "role": "implementer",
+          "modelId": "z-ai/glm-5.3",
+          "productiveEstimatedUsd": "0.124109152",
+          "reflectionEstimatedUsd": "0",
+          "productiveRequestRowsEstimatedUsd": "0.1241091520000000004",
+          "sessionMinusRequestRowsUsd": "-4E-19",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/c135c6d3-5cdf-40ed-b789-ba9ad6038580/result.json"
+        },
+        {
+          "callId": "73d4bb76-8622-44e2-beec-90940179c2da",
+          "alias": "coder-b",
+          "role": "implementer",
+          "modelId": "gpt-6.1-terra",
+          "productiveEstimatedUsd": "0.39911395",
+          "reflectionEstimatedUsd": "0.15452675000000002",
+          "productiveRequestRowsEstimatedUsd": "0.3991139500000000147",
+          "sessionMinusRequestRowsUsd": "-1.47E-17",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/73d4bb76-8622-44e2-beec-90940179c2da/result.json"
+        },
+        {
+          "callId": "73f46cbd-6501-4dfc-aa70-1de474f221cb",
+          "alias": "judge-a",
+          "role": "judge",
+          "modelId": "deepseek/deepseek-v4.1-flash-1017",
+          "productiveEstimatedUsd": "0.020642399999999998",
+          "reflectionEstimatedUsd": "0.000807",
+          "productiveRequestRowsEstimatedUsd": "0.020642399999999998",
+          "sessionMinusRequestRowsUsd": "0E-18",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/73f46cbd-6501-4dfc-aa70-1de474f221cb/result.json"
+        },
+        {
+          "callId": "3350bc84-8f62-4f81-a3e3-d01a9e569548",
+          "alias": "judge-b",
+          "role": "judge",
+          "modelId": "anthropic/claude-haiku-5.5",
+          "productiveEstimatedUsd": "0.128112625",
+          "reflectionEstimatedUsd": "0.013520775",
+          "productiveRequestRowsEstimatedUsd": "0.128112625",
+          "sessionMinusRequestRowsUsd": "0E-9",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/3350bc84-8f62-4f81-a3e3-d01a9e569548/result.json"
+        },
+        {
+          "callId": "180e253d-74c1-4714-92a8-6cf22adb2bbf",
+          "alias": "coder-b",
+          "role": "implementer",
+          "modelId": "gpt-6.1-terra",
+          "productiveEstimatedUsd": "0.19694355000000002",
+          "reflectionEstimatedUsd": "0.09283925",
+          "productiveRequestRowsEstimatedUsd": "0.1969435500000000066",
+          "sessionMinusRequestRowsUsd": "1.34E-17",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/180e253d-74c1-4714-92a8-6cf22adb2bbf/result.json"
+        },
+        {
+          "callId": "c336e665-bc83-4fad-9d2a-8f6114d1ef32",
+          "alias": "judge-a",
+          "role": "judge",
+          "modelId": "deepseek/deepseek-v4.1-flash-1017",
+          "productiveEstimatedUsd": "0.021229949999999997",
+          "reflectionEstimatedUsd": "0",
+          "productiveRequestRowsEstimatedUsd": "0.021229949999999997",
+          "sessionMinusRequestRowsUsd": "0E-18",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/c336e665-bc83-4fad-9d2a-8f6114d1ef32/result.json"
+        },
+        {
+          "callId": "7168eac4-dcdd-4608-bdad-3b45f1539a15",
+          "alias": "judge-b",
+          "role": "judge",
+          "modelId": "anthropic/claude-haiku-5.5",
+          "productiveEstimatedUsd": "0.130005125",
+          "reflectionEstimatedUsd": "0",
+          "productiveRequestRowsEstimatedUsd": "0.130005125",
+          "sessionMinusRequestRowsUsd": "0E-9",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/7168eac4-dcdd-4608-bdad-3b45f1539a15/result.json"
+        },
+        {
+          "callId": "679e2421-5fdb-4754-b893-2a2272ddc410",
+          "alias": "coder-b",
+          "role": "implementer",
+          "modelId": "gpt-6.1-terra",
+          "productiveEstimatedUsd": "0.21189155000000004",
+          "reflectionEstimatedUsd": "0",
+          "productiveRequestRowsEstimatedUsd": "0.2118915500000000060",
+          "sessionMinusRequestRowsUsd": "3.40E-17",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/679e2421-5fdb-4754-b893-2a2272ddc410/result.json"
+        },
+        {
+          "callId": "82ba7227-12f9-4b38-a259-dd41c7daa43c",
+          "alias": "judge-a",
+          "role": "judge",
+          "modelId": "deepseek/deepseek-v4.1-flash-1017",
+          "productiveEstimatedUsd": "0.02146185",
+          "reflectionEstimatedUsd": "0",
+          "productiveRequestRowsEstimatedUsd": "0.02146185",
+          "sessionMinusRequestRowsUsd": "0E-8",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/82ba7227-12f9-4b38-a259-dd41c7daa43c/result.json"
+        },
+        {
+          "callId": "8e6b5b90-3dc7-4f8c-a23d-f666a9ede46b",
+          "alias": "judge-b",
+          "role": "judge",
+          "modelId": "anthropic/claude-haiku-5.5",
+          "productiveEstimatedUsd": "0.13323074999999998",
+          "reflectionEstimatedUsd": "0",
+          "productiveRequestRowsEstimatedUsd": "0.13323074999999998",
+          "sessionMinusRequestRowsUsd": "0E-17",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/8e6b5b90-3dc7-4f8c-a23d-f666a9ede46b/result.json"
+        },
+        {
+          "callId": "f53a6971-a150-4297-aebe-1ae70a6fd7dc",
+          "alias": "coder-b",
+          "role": "human-revision",
+          "modelId": "gpt-6.1-terra",
+          "productiveEstimatedUsd": "0.25330695000000003",
+          "reflectionEstimatedUsd": "0",
+          "productiveRequestRowsEstimatedUsd": "0.2533069500000000131",
+          "sessionMinusRequestRowsUsd": "1.69E-17",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/f53a6971-a150-4297-aebe-1ae70a6fd7dc/result.json"
+        },
+        {
+          "callId": "cc1e6323-27dc-47e1-a1ad-80adb28abe1e",
+          "alias": "judge-a",
+          "role": "judge",
+          "modelId": "deepseek/deepseek-v4.1-flash-1017",
+          "productiveEstimatedUsd": "0.01593495",
+          "reflectionEstimatedUsd": "0.000807414",
+          "productiveRequestRowsEstimatedUsd": "0.01593495",
+          "sessionMinusRequestRowsUsd": "0E-8",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/cc1e6323-27dc-47e1-a1ad-80adb28abe1e/result.json"
+        },
+        {
+          "callId": "56a3d1e5-6297-47d2-bfc6-a0d79fe55fda",
+          "alias": "judge-b",
+          "role": "judge",
+          "modelId": "anthropic/claude-haiku-5.5",
+          "productiveEstimatedUsd": "0.0981995",
+          "reflectionEstimatedUsd": "0.01084765",
+          "productiveRequestRowsEstimatedUsd": "0.0981995",
+          "sessionMinusRequestRowsUsd": "0E-7",
+          "result": "harness-unified/.harness/runs/4-curadoria/calls/56a3d1e5-6297-47d2-bfc6-a0d79fe55fda/result.json"
+        }
+      ],
+      "acceptedCandidate": null,
+      "eligibleCandidates": [
+        "B"
+      ],
+      "preference": "B",
+      "failedCalls": 2
+    }
+  ],
+  "additionalInferenceCalls": 0,
+  "additionalReservations": 0
+}

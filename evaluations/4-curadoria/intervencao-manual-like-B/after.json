@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "originalRevision": "98baf51fbb4eddd16e8b62a9e6f94d626f2b361b",
+  "modelCallId": "f53a6971-a150-4297-aebe-1ae70a6fd7dc",
+  "authorization": "Operator explicitly selected documented local correction in this conversation.",
+  "filesBefore": {
+    "firestore.rules": "e04e940a9686efab0a83a70b5d9e1381dc9c422366235072da773e335aa68c60",
+    "tests/rules/curation-repository.integration.spec.ts": "b0ab8ca96ea5bdf73ba640c665e1654f037e1a8fa6966064e62ff43416a43e13",
+    "src/features/curation/repository.spec.ts": "1c047b469dd6a57f03fed69bba95eff343f2858cc96f837851c44bf5f8849227",
+    "src/features/curation/like-ui.test.tsx": "35bd25232d574fa79e6030c47e3edbac63bdd9e1b2455a02924dcc8a265ab613",
+    "src/pages/dashboard/DashboardPage.test.tsx": "11592e742b4c00003e8a8acdcf1165140ebd347115fefd62797b2e38307a0f85",
+    "tests/rules/firestore.rules.spec.ts": "ad768876f8404e41efd65529db0465eb917160e948a371e9ed8ec9467ab7de9a"
+  },
+  "additionalInferenceCalls": 0,
+  "revision": "ab9302f75b922c14450c9adcf0f5a8d8625d78a0",
+  "filesAfter": {
+    "firestore.rules": "0170896cb235096c966bd4cab843407155ece911e49f060a8afb5ad9138f159b",
+    "tests/rules/curation-repository.integration.spec.ts": "fa3a1e836790a27ccd0199081dd8fa86c41485fd55ec7e62a161f91286b2da7c",
+    "src/features/curation/repository.spec.ts": "8310bf6a63c1378c93ea46c87ce77a2b83db5ffd78ffab6f3f0f8d5d3ad6a2a9",
+    "src/features/curation/like-ui.test.tsx": "e7674d0ffb368c6c6ea754ae9fc254dfe04004371cc8753bfa2ae20c971a0158",
+    "src/pages/dashboard/DashboardPage.test.tsx": "ec3d094c53960da3464bb1596854a72448e230bc7b9cf62b3085804f53499d38",
+    "tests/rules/firestore.rules.spec.ts": "8f6f927a49f73c023d80d07ad7bb62ed539fb43da737b6cd7d84d7abc57786c5"
+  },
+  "originalResultsPreserved": true,
+  "callsStarted": 29,
+  "reservations": 47,
+  "budget": {
+    "confirmedMicros": "17193",
+    "reservedMicros": "8203307",
+    "uncertainMicros": "8203307",
+    "availableMicros": "629500"
+  },
+  "localGates": [
+    {
+      "command": "typecheck",
+      "code": 0,
+      "timedOut": false,
+      "started": "2026-11-29T13:25:44.654Z",
+      "ended": "2026-11-29T13:25:47.217Z"
+    },
+    {
+      "command": "lint",
+      "code": 0,
+      "timedOut": false,
+      "started": "2026-11-29T13:25:47.217Z",
+      "ended": "2026-11-29T13:25:48.650Z"
+    },
+    {
+      "command": "test",
+      "code": 0,
+      "timedOut": false,
+      "started": "2026-11-29T13:23:12.857Z",
+      "ended": "2026-11-29T13:23:43.944Z"
+    },
+    {
+      "command": "build",
+      "code": 0,
+      "timedOut": false,
+      "started": "2026-11-29T13:23:43.946Z",
+      "ended": "2026-11-29T13:23:49.229Z"
+    },
+    {
+      "command": "test:e2e:emulators",
+      "code": 0,
+      "timedOut": false,
+      "started": "2026-11-29T13:23:49.230Z",
+      "ended": "2026-11-29T13:24:54.231Z"
+    }
+  ],
+  "testApprovalPending": true,
+  "judgmentsPending": true,
+  "harnessValidation": {
+    "testsPassed": 169,
+    "checks": [
+      "typecheck",
+      "lint",
+      "test",
+      "build"
+    ]
+  },
+  "appValidation": {
+    "contract": 13,
+    "unit": 311,
+    "functions": 15,
+    "rules": 216,
+    "deletion": 7,
+    "e2e": 44
+  },
+  "remainingReviewReservationMicros": "500000",
+  "additionalBudgetRequiredMicros": "0"
+}

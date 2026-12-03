@@ -1,0 +1,18 @@
+Tempos da etapa 4-curadoria · até 2026-11-29T12:16:25.205Z
+
+Atividade | Minutos | % do tempo instrumentado
+Requisições de implementação/correção | 66.79 | 48.19%
+Requisições dos julgadores | 2.22 | 1.60%
+Ferramentas dos agentes (inclui testes internos) | 31.63 | 22.82%
+Reflexões | 2.78 | 2.00%
+Preparação das sessões | 0.03 | 0.02%
+Intervalos não atribuídos nas sessões | 0.15 | 0.11%
+Gates locais do controlador | 34.99 | 25.25%
+Total | 138.59 | 100%
+
+Cobertura: 26/26 sessões; 90/90 gates; 590 requisições (7 com encerramento incompleto).
+Ferramentas com categoria: 41/729. Requisições com detalhe do provedor: 23.
+Percentuais usam somente o tempo instrumentado: sessões mais gates. Ferramentas sobrepostas não são contadas duas vezes.
+Requisições incluem espera, rede e geração do provedor; não permitem separar processamento interno do modelo.
+Tempo fora dos intervalos medidos inclui pausas e atividades não instrumentadas, sem atribuição automática ao humano.
+Classificação detalhada das ferramentas e métricas de rede só existem nas chamadas instrumentadas com esses campos; a cobertura é informada.
